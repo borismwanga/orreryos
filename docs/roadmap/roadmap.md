@@ -1,42 +1,53 @@
-# Roadmap
+# Roadmap — Orrery OS V1
 
-Each phase ends with something that runs and can be seen. Order follows the brief: Linux desktop and browser homepage first.
+Each phase ends with something that runs and can be seen.
+**Order (owner-agreed 2026-12-10):** Windows first, because development happens on the Windows PC and every
+result can be tested there. Then the web pieces, the engine, and the remaining platforms.
 
-## Phase 0 — Discovery ✅ (2026-12-06)
-Inventory, reference catalog, architecture proposal, this roadmap. → `docs/discovery`, `docs/design-system`, `docs/architecture`.
+## Phase 0 — Discovery ✅ 2026-12-06
+Inventory, reference catalog, architecture proposal, palette study.
 
-## Phase 1 — Identity & tokens (in progress since 2026-12-10)
-Done: steps 1–3 and 6 (structure, tokens with 3 palettes × 2 type modes, generator, Linux rice + NOMAD on tokens).
-Open: step 4 (written conventions), step 5 (logo), visual check of NOMAD and of palettes B/C on Linux.
-1. `git init`, create the approved structure, move `example/` → `references/desktop/REF-001-orreryos-desktop.png`.
-2. `orrery.tokens.json` (colour, type scale, spacing grid, rule lengths, motion durations, z-layers).
-3. Token generator → CSS, TS, Go, Conky Lua, kitty, KDE `.colors`, Windows Terminal, Starship.
-4. Written conventions: panel grammar, key naming (`CPU.LOAD`), units, time notation, host IDs, states (`NO.SIGNAL`, `STALE`, `FAULT`).
-5. Logo mark derived from the orrery widget.
-6. Import orrery-rice → `platforms/linux/`; its colours and host ID come from generated files.
-**Done when:** NOMAD Control Center and orrery-rice both build from the generated tokens and look identical; style guide page renders all tokens.
+## Phase 1 — Identity & tokens (finishing)
+- ✅ Structure, tokens (3 palettes × 2 type modes), zero-dep generator with `--check`.
+- ✅ Linux rice and NOMAD Control Center read generated tokens.
+- ✅ Written conventions → `docs/design-system/conventions.md`.
+- ⏳ Logo: six candidates in `docs/design-system/previews/logo-study-v1.html`, **owner picks one**.
+- ⏳ Visual check of NOMAD on the stick; palettes B/C on the Debian laptop.
 
-## Phase 2 — Web foundation (`@orrery/ui` + homepage)
-1. Components: Panel, Header, Rule, KV/Readout, Table, Progress, StatusDot, Orrery (real ephemeris), Clock/Chrono, Command bar, Tabs, Modal, Tooltip, Toast.
-2. Living style guide (also the visual regression baseline, Playwright screenshots).
-3. **Orrery Web homepage v1:** chrono, search/command bar, shortcuts, bookmarks, orrery, optional weather (Open-Meteo, no key), settings import/export.
-**Done when:** set as the new-tab page in Zen/Brave and used daily, at both 1080p and on a phone.
+## Phase 2 — Windows 11 (`platforms/windows/`) · tested on 0xD01
+Hardware: main 2560×1440 + two portrait 1080×1920 screens.
+1. Windows Terminal colour schemes A/B/C + profile defaults (font, padding, no acrylic).
+2. Starship prompt (shared config with Linux) for PowerShell; PowerShell 7 optional.
+3. fastfetch config (shared with Linux, fixes the missing stage 10).
+4. Rainmeter skins: PROCS, SYS, CHRONO, ORBIT, NET, using the same panel grammar; layout for the 3-monitor setup.
+5. Wallpapers (flat ground + optional orrery) at 2560×1440 and 1080×1920.
+6. `install.ps1`: user-level only, reversible, `-Palette a|b|c`.
+**Done when:** a fresh install on this PC matches the Linux desktop's look in all three palettes.
 
-## Phase 3 — Orrery Engine v1
-1. Headless Blender script: model → Freestyle SVG (visible silhouette/crease/border + hidden lines as a separate layer).
-2. Restyle pass + SVGO; presets: wireframe, hidden-line, silhouette, blueprint; ortho + isometric cameras.
-3. 3 test models (CC0 satellite, planet sphere with graticule, a workstation/computer).
-4. Draw-on and scan animations in `@orrery/ui`.
-**Done when:** one command regenerates all illustrations deterministically; the satellite appears on the homepage with a draw-on.
+## Phase 3 — Orrery Web homepage (`web/`)
+1. `@orrery/ui` components on `dist/tokens.css`: Panel, Rule, KV, Table, Bar, StatusDot, Orrery, Chrono, CommandBar, Tabs, Modal, Toast.
+2. Living style guide (also the screenshot-test baseline).
+3. Homepage v1: chrono, command bar, shortcuts, weather (Open-Meteo, no key), settings import/export, palette/type switch.
+**Done when:** it's the new-tab page in your browsers, at 1440p, on the portrait screens and on a phone.
 
-## Phase 4 — Platform experiences
-- **4a Linux:** orrery-rice (already imported and token-driven in Phase 1) gets defects R1–R10 fixed, so `rice-status` is all-OK on a fresh Debian 13 VM. Then add: KDE colour scheme, SDDM, Plymouth boot animation (engine-rendered), icon set, fastfetch, real-ephemeris orbit. Decide on Quickshell for native Wayland panels.
-- **4b Orrery Control:** Go API (Proxmox, Docker, probes) + dashboard. Starts read-only.
-- **4c Windows:** Terminal + Starship + Rainmeter corner panels + icons + wallpapers + `install.ps1`.
-- **4d macOS:** terminal themes, Starship, Übersicht widgets, wallpapers.
+## Phase 4 — Orrery Control (`server/` + `web/apps/control`)
+Go service with read-only API tokens (Proxmox PVEAuditor, Portainer read-only), HTTP probes for AdGuard, Dozzle,
+NPM, ntfy; WebSocket telemetry; Docker image deployable as a Portainer stack.
+**Needs:** local URLs, API tokens in a local `.env` (never committed).
+**Done when:** it runs in your Portainer and every value on screen is live or marked `NO.SIGNAL`.
 
-## Phase 5 — Integration
-Shared settings file (host ID, location, units, bookmarks) read by all surfaces; homepage ↔ Control links; one-command theme rebuild.
+## Phase 5 — Orrery Engine (`engine/`)
+Blender 5.1 headless → Freestyle SVG → restyle → SVGO. Presets: wireframe, hidden-line, silhouette, blueprint.
+Outputs icons, illustrations, wallpapers, boot frames. Draw-on animations for the web.
 
-## Phase 6 — Polish
-Performance budgets, accessibility (contrast ≥ 4.5:1 for text, reduced motion), installers, docs, release tags.
+## Phase 6 — Debian (`platforms/linux/`)
+Fix R1–R10 (can be pulled forward anytime: small text fixes, tested on 0xL13). Host code at deploy time.
+KDE colour scheme, SDDM, Plymouth (engine frames), icon set, real-ephemeris orbit, Quickshell panels for Wayland.
+
+## Phase 7 — Apple designs, then builds
+macOS (terminal, Starship, Übersicht widgets, wallpapers, icons) · iOS / iPadOS (widgets, wallpapers, tinted icons,
+lock-screen clock style) · watchOS (Orrery watch app + complications).
+
+## Phase 8 — Integration & polish
+Shared settings file (host code, location, units, bookmarks) across surfaces; installers; performance;
+accessibility (text contrast ≥ 4.5:1, reduced motion); release V10.

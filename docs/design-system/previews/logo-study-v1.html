@@ -1,0 +1,156 @@
+<title>Orrery Mark Study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: control rail, then one row per candidate mark: hero drawing | size ladder | in-context uses.
+   Single dark theme by choice; palette tokens copied from design-system/dist/tokens.css. */
+:root{
+  color-scheme:dark;
+  --pg:#151515; --pg-line:#2C2C2C; --pg-text:#E0E0E0; --pg-dim:#8C8C8C; --pg-faint:#5E5E5E; --pg-hi:#FFFFFF;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace; --inter:'Inter',system-ui,'Segoe UI',sans-serif;
+  --sys:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+.pal-a{--bg:#0A0A0A;--surface:#121212;--line:#2A2A2A;--muted:#666666;--header:#888888;--key:#AAAAAA;--value2:#CCCCCC;--bright:#FFFFFF;--accent:#FFFFFF;--mark:#FFFFFF;--orbit:255,255,255}
+.pal-b{--bg:#080A0C;--surface:#101418;--line:#252D33;--muted:#535D66;--header:#87919A;--key:#87919A;--value2:#B4BDC4;--bright:#E5E9EC;--accent:#7DABCA;--mark:#E5E9EC;--orbit:125,171,202}
+.pal-c{--bg:#0A0A0A;--surface:#121212;--line:#2A2A2A;--muted:#666666;--header:#888888;--key:#AAAAAA;--value2:#CCCCCC;--bright:#FFFFFF;--accent:#7DABCA;--mark:#FFFFFF;--orbit:255,255,255}
+html,body{background:var(--pg)}
+body{margin:0;color:var(--pg-text);font-family:var(--mono);font-size:13px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--pg)}
+.wrap{max-width:1320px;margin:0 auto}
+:focus-visible{outline:1px solid var(--pg-hi);outline-offset:2px}
+.top{padding-block:40px 18px;display:grid;gap:10px}
+.eyebrow{color:var(--pg-dim);letter-spacing:.04em}
+h1{margin:0;font-size:clamp(22px,3vw,32px);font-weight:500;color:var(--pg-hi);text-wrap:balance}
+.lede{margin:0;max-width:76ch;color:var(--pg-dim);font-family:var(--inter);font-size:14px}
+.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--pg);border-bottom:1px solid var(--pg-line);
+  padding-block:10px;display:flex;gap:10px 24px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg>span{color:var(--pg-faint);font-size:11px;letter-spacing:.06em}
+.seg button{font:inherit;font-size:12px;background:none;color:var(--pg-dim);border:1px solid var(--pg-line);padding:5px 10px;cursor:pointer}
+.seg button:hover{color:var(--pg-text)}
+.seg button[aria-pressed="true"]{background:var(--pg-hi);color:#0A0A0A;border-color:var(--pg-hi)}
+.list{display:grid;gap:14px;padding-top:24px}
+.opt{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);border:1px solid var(--pg-line);background:var(--bg);color:var(--key)}
+@media (max-width:900px){.opt{grid-template-columns:minmax(0,1fr)}}
+.hero{display:grid;place-items:center;padding:28px;border-right:1px solid var(--line);aspect-ratio:1;max-width:100%;position:relative}
+@media (max-width:900px){.hero{border-right:0;border-bottom:1px solid var(--line);aspect-ratio:auto;padding:36px}}
+.hero .tag{position:absolute;left:14px;top:10px;color:var(--header);font-size:11px}
+.body{padding:20px 22px;display:grid;gap:18px;align-content:start;min-width:0}
+.body h2{margin:0;font-size:13px;font-weight:500;color:var(--bright);letter-spacing:.04em}
+.body p{margin:0;font-family:var(--inter);font-size:13px;color:var(--key);max-width:70ch}
+.lbl{color:var(--muted);font-size:10.5px;letter-spacing:.06em;margin-bottom:8px}
+.ladder{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap}
+.ladder figure{margin:0;display:grid;justify-items:center;gap:6px;color:var(--mark)}
+.ladder figcaption{color:var(--muted);font-size:10px}
+.ctx{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.ctx>div{display:grid;gap:6px;justify-items:center}
+.ctx small{color:var(--muted);font-size:10px}
+.tile{display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--mark)}
+.tab{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-bottom:0;padding:7px 12px;color:var(--value2);font-size:11px;font-family:var(--sys);color:var(--mark)}
+.tab span{color:var(--value2)}
+.hdr{display:grid;gap:6px;min-width:220px;color:var(--mark)}
+.hdr .row{display:flex;gap:10px;align-items:center;color:var(--bright);letter-spacing:.08em}
+.hdr .row em{font-style:normal;color:var(--muted);letter-spacing:0}
+.hdr i{height:1px;background:var(--header);display:block}
+.watch{width:86px;height:102px;border-radius:24px;background:#000;border:1px solid var(--line);display:grid;place-items:center;color:var(--mark)}
+.verdict{border-top:1px solid var(--line);padding-top:12px;font-size:11.5px;color:var(--muted)}
+.verdict b{color:var(--value2);font-weight:400}
+svg.mk{display:block;overflow:visible}
+svg.mk .o{fill:none;stroke:currentColor}
+svg.mk .f{fill:currentColor}
+svg.mk .faint{stroke:rgba(var(--orbit),.35)}
+.note{margin-top:28px;border:1px solid var(--pg-line);padding:16px;font-family:var(--inter);font-size:13px;color:var(--pg-dim);display:grid;gap:6px}
+.note b{color:var(--pg-text);font-weight:500;font-family:var(--mono);font-size:12px}
+@media (prefers-reduced-motion:reduce){.spin{animation:none!important}}
+.spin{transform-box:view-box;transform-origin:32px 32px;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">// ORRERY OS V1 — MARK.STUDY · 2026-12-10</div>
+    <h1>Six candidate marks, from the orbit widget</h1>
+    <p class="lede">Each mark is shown large, at real icon sizes from 16 px up, and where it will live: app icon, browser tab, panel header and watch. Line weight adapts by size, as real icon sets do. In the large view the planets move; they stay still if your system asks for reduced motion.</p>
+  </header>
+  <div class="rail" role="toolbar" aria-label="Palette">
+    <div class="seg" id="seg"><span>PALETTE</span>
+      <button data-pal="a" aria-pressed="true">A · MONO · DEFAULT</button>
+      <button data-pal="b" aria-pressed="false">B · BLUE</button>
+      <button data-pal="c" aria-pressed="false">C · SIGNAL</button>
+    </div>
+  </div>
+  <div id="list" class="list pal-a"></div>
+  <div class="note"><b>// NEXT</b>Pick one, or combine parts of two. The chosen mark becomes an SVG master in <code>assets/brand/</code>, with exports for favicon, Windows .ico, macOS/iOS icon sets, Linux hicolor icons and a Plymouth boot frame.</div>
+</div>
+
+<script>
+/* Each mark is drawn on a 64×64 grid. sw = stroke width in grid units, chosen so the
+   rendered line stays ~1.4 px at small sizes and becomes a hairline-like 2 px at large ones. */
+const swFor = px => (px <= 32 ? 1.4 : px <= 64 ? 1.6 : 2) * 64 / px;
+const dash = (px, on, off) => px < 48 ? '' : `stroke-dasharray="${on} ${off}"`;
+const MARKS = [
+  { id:'01', name:'ORBIT', desc:'The simplest reduction: a sun, one orbit and one planet. It reads at 16 px and still looks like an instrument at full size.',
+    verdict:'Most legible at every size. Least specific to Orrery on its own.',
+    draw:(px,sw,anim)=>`<circle class="o" cx="32" cy="32" r="22" stroke-width="${sw}" ${dash(px,1.5,3)}/>
+      <circle class="f" cx="32" cy="32" r="${px<=24?6:5}"/>
+      <g class="${anim?'spin':''}"><circle class="f" cx="54" cy="32" r="${px<=24?4.5:3.5}"/></g>` },
+  { id:'02', name:'ORRERY', desc:'The full widget in miniature: sun, Earth with the Moon, Mars on an outer orbit. The closest to your desktop.',
+    verdict:'The most faithful. Too busy below 24 px, so it needs a simplified small-size version.',
+    draw:(px,sw,anim)=>px<=24
+      ? `<circle class="o" cx="32" cy="32" r="16" stroke-width="${sw}"/><circle class="o" cx="32" cy="32" r="28" stroke-width="${sw}"/><circle class="f" cx="32" cy="32" r="6"/><circle class="f" cx="48" cy="32" r="4"/><circle class="f" cx="12.2" cy="12.2" r="4"/>`
+      : `<circle class="o faint" cx="32" cy="32" r="30" stroke-width="${sw*.7}"/>
+      <circle class="o" cx="32" cy="32" r="15" stroke-width="${sw}" ${dash(px,1.2,2.4)}/><circle class="o" cx="32" cy="32" r="25" stroke-width="${sw}" ${dash(px,1,3)}/>
+      <circle class="f" cx="32" cy="32" r="4.2"/><circle class="o faint" cx="32" cy="32" r="7" stroke-width="${sw*.7}"/>
+      <g class="${anim?'spin':''}" style="animation-duration:24s"><circle class="f" cx="47" cy="32" r="2.6"/><circle class="o faint" cx="47" cy="32" r="5" stroke-width="${sw*.7}"/><circle class="f" cx="47" cy="27" r="1.3"/></g>
+      <g class="${anim?'spin':''}" style="animation-duration:45s"><circle class="f" cx="14.3" cy="14.3" r="2.2"/></g>` },
+  { id:'03', name:'DIAL', desc:'The outer frame ring of the widget with its 24 tick marks around the sun. An instrument face more than a solar system.',
+    verdict:'Strong as a technical badge. The ticks turn to a grey blur below 32 px.',
+    draw:(px,sw)=>{let t='';const n=px<=32?8:24;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),l=i%(n/4)===0?7:4;
+      t+=`<line class="o" x1="${32+c*(29-l)}" y1="${32+s*(29-l)}" x2="${32+c*29}" y2="${32+s*29}" stroke-width="${sw}"/>`;}
+      return `<circle class="o" cx="32" cy="32" r="29" stroke-width="${sw}"/>${t}<circle class="f" cx="32" cy="32" r="${px<=24?7:5.5}"/><circle class="o" cx="32" cy="32" r="${px<=24?12:10}" stroke-width="${sw}"/>`;} },
+  { id:'04', name:'ARM', desc:'A mechanical orrery seen from above: a rigid arm from the sun carries the planet along a partial orbit. It points at the brass-and-gears origin of the name.',
+    verdict:'The most distinctive. The arm also works as a loading indicator: it sweeps around the arc.',
+    draw:(px,sw,anim)=>`<path class="o" d="M 32 6 A 26 26 0 1 1 9.5 45" stroke-width="${sw}" stroke-linecap="square"/>
+      <g class="${anim?'spin':''}" style="animation-duration:30s"><line class="o" x1="32" y1="32" x2="50.4" y2="13.6" stroke-width="${sw}"/><circle class="f" cx="50.4" cy="13.6" r="${px<=24?5:4}"/></g>
+      <circle class="f" cx="32" cy="32" r="${px<=24?6:5}"/>` },
+  { id:'05', name:'ECLIPTIC', desc:'An orbit tilted into perspective, like the brass ring of a real orrery seen from the side. Adds depth without shading.',
+    verdict:'Elegant and three-dimensional. The thin ellipse gets fragile at 16 px.',
+    draw:(px,sw,anim)=>`<ellipse class="o" cx="32" cy="32" rx="28" ry="10" transform="rotate(-18 32 32)" stroke-width="${sw}"/>
+      <circle class="f" cx="32" cy="32" r="${px<=24?7:6}"/>
+      <circle class="f" cx="57" cy="24" r="${px<=24?4.5:3.4}"/>` },
+  { id:'06', name:'0x', desc:'Typographic: the host-code prefix in JetBrains Mono, with the zero drawn as an orbit carrying a planet. It ties the mark to the 0xL13 naming.',
+    verdict:'Unique to this system. Reads as code before it reads as astronomy.',
+    draw:(px,sw,anim)=>`<ellipse class="o" cx="22" cy="34" rx="${px<=24?12:11}" ry="17" stroke-width="${px<=24?sw*1.6:sw*1.3}"/>
+      <circle class="f" cx="22" cy="34" r="${px<=24?4:3}"/>
+      <line class="o" x1="40" y1="24" x2="58" y2="50" stroke-width="${px<=24?sw*1.6:sw*1.3}" stroke-linecap="square"/>
+      <line class="o" x1="58" y1="24" x2="40" y2="50" stroke-width="${px<=24?sw*1.6:sw*1.3}" stroke-linecap="square"/>
+      <circle class="f" cx="29.8" cy="22" r="${px<=24?3.4:2.6}"/>` },
+];
+const svg = (m, px, anim=false) => `<svg class="mk" viewBox="0 0 64 64" width="${px}" height="${px}" aria-hidden="true">${m.draw(px, swFor(px), anim)}</svg>`;
+
+function row(m){
+  const sizes=[16,24,32,48,64,128];
+  return `<article class="opt" aria-label="Mark ${m.id} ${m.name}">
+    <div class="hero" style="color:var(--mark)"><span class="tag">// MARK.${m.id}</span>${svg(m,220,true)}</div>
+    <div class="body">
+      <h2>${m.id} — ${m.name}</h2><p>${m.desc}</p>
+      <div><div class="lbl">SIZES</div><div class="ladder">${sizes.map(s=>`<figure>${svg(m,s)}<figcaption>${s}</figcaption></figure>`).join('')}</div></div>
+      <div><div class="lbl">IN CONTEXT</div><div class="ctx">
+        <div><div class="tile" style="width:64px;height:64px;border-radius:4px">${svg(m,36)}</div><small>WINDOWS</small></div>
+        <div><div class="tile" style="width:64px;height:64px;border-radius:15px">${svg(m,34)}</div><small>MACOS · IOS</small></div>
+        <div><div class="tab">${svg(m,16)}<span>Orrery // Home</span></div><small>BROWSER TAB</small></div>
+        <div class="hdr"><div class="row">${svg(m,18)}ORRERY OS <em>V1</em></div><i></i><small style="justify-self:start">PANEL HEADER</small></div>
+        <div><div class="watch">${svg(m,52)}</div><small>WATCH</small></div>
+      </div></div>
+      <div class="verdict"><b>READ:</b> ${m.verdict}</div>
+    </div></article>`;
+}
+document.getElementById('list').innerHTML = MARKS.map(row).join('');
+const list=document.getElementById('list');
+function setPal(k){list.className='list pal-'+k;document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pal===k));try{localStorage.setItem('orrery.mark.pal',k)}catch(e){}}
+document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>setPal(b.dataset.pal)));
+try{const k=localStorage.getItem('orrery.mark.pal');if(k)setPal(k)}catch(e){}
+</script>
