@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kitty (Orrery)
+Comment=Default terminal for Orrery rice — autostart on Plasma login
+Exec=sh -c "sleep 6 && exec kitty"
+Icon=kitty
+Terminal=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

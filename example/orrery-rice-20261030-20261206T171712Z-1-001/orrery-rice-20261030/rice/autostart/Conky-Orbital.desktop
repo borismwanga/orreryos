@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Conky Orbital (Orrery)
+Comment=Rotating sun/earth/moon widget — Cairo via XWayland on Plasma 6
+Exec=sh -c "sleep 12 && exec /home/boris/.local/bin/conky-launch orbital.conf"
+Icon=conky
+Terminal=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel
