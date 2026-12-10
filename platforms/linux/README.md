@@ -17,18 +17,37 @@ Named after a mechanical model of the solar system — the central orbital widge
 
 | Stage | Component | Config path |
 |-------|-----------|-------------|
-| 06 | Plank dock (transparent, dodge-maximized) | `rice/plank/dock.theme` |
-| 07–15 | Conky (4 widgets) | `rice/conky/` |
+| 06 | Plank dock (transparent, dodge-maximized) | `src/rice/plank/dock.theme` |
+| 07–15 | Conky (4 widgets) | `src/rice/conky/` |
 | 08 | Wallpaper (solid `#0a0a0a`) | applied via deploy script |
-| 09 | Kitty terminal | `rice/kitty/kitty.conf` |
-| 11 | Starship prompt | `rice/starship.toml` |
-| 13 | Orbital widget (Cairo/Lua) | `rice/conky/orbital.{conf,lua}` |
-| 16 | Borderless windows (KWin) | `rice/kde/kwinrulesrc` |
-| 17 | Clock + weather (wttr.in) | `rice/conky/clock.conf` |
-| 20 | Polonium BSP tiler | `rice/polonium/` |
-| — | Waybar (Hyprland) | `rice/waybar/` |
-| — | Hyprland WM | `rice/hypr/hyprland.conf` |
-| — | Launcher wrappers + rice-status | `rice/bin/` |
+| 09 | Kitty terminal | `src/rice/kitty/kitty.conf` |
+| 11 | Starship prompt | `src/rice/starship.toml` |
+| 13 | Orbital widget (Cairo/Lua) | `src/rice/conky/orbital.{conf,lua}` |
+| 16 | Borderless windows (KWin) | `src/rice/kde/kwinrulesrc` |
+| 17 | Clock + weather (wttr.in) | `src/rice/conky/clock.conf` |
+| 20 | Polonium BSP tiler | `src/rice/polonium/` |
+| — | Waybar (Hyprland) | `src/rice/waybar/` |
+| — | Hyprland WM | `src/rice/hypr/hyprland.conf` |
+| — | Launcher wrappers + rice-status | `src/rice/bin/` |
+
+---
+
+## Palettes and generated configs
+
+`src/rice/` holds the configs as templates: every colour is a token such as `{{muted}}` or `{{bg|plank}}`.
+`dist/palette-a|b|c/` holds the rendered configs. Don't edit them; edit `src/` or
+`design-system/tokens/orrery.tokens.json`, then run from the repo root:
+
+```bash
+node design-system/build/build.mjs          # regenerate
+node design-system/build/build.mjs --check  # verify nothing is stale
+```
+
+| Palette | Look | Install |
+|---|---|---|
+| **a** (default) | strict mono, V1 desktop | `bash orrery-deploy.sh` |
+| b | blue-tinted greys, blue accent | `ORRERY_PALETTE=b bash orrery-deploy.sh` |
+| c | mono, blue only for focus/caret/selection | `ORRERY_PALETTE=c bash orrery-deploy.sh` |
 
 ---
 
@@ -84,9 +103,9 @@ These are auto-detected by `orrery-deploy.sh` but can be set manually if detecti
 
 | Value | Default | Where used |
 |-------|---------|------------|
-| Network interface | `wlp0s20f3` | `rice/conky/orrery.conf`, `rice/waybar/config` |
-| Battery name | `BAT0` | `rice/conky/orrery.conf`, `rice/waybar/config` |
-| Keyboard layout | `be` (Belgian) | `rice/hypr/hyprland.conf` — edit `kb_layout` |
+| Network interface | `wlp0s20f3` | `src/rice/conky/orrery.conf`, `rice/waybar/config` |
+| Battery name | `BAT0` | `src/rice/conky/orrery.conf`, `rice/waybar/config` |
+| Keyboard layout | `be` (Belgian) | `src/rice/hypr/hyprland.conf` — edit `kb_layout` |
 
 ---
 

@@ -1,0 +1,29 @@
+[General]
+count=2
+rules=orrery-borderless,kitty-centered
+
+[orrery-borderless]
+Description=Orrery — borderless all
+noborder=true
+noborderrule=2
+wmclass=.*
+wmclassmatch=3
+wmclasscomplete=false
+types=1
+
+[kitty-centered]
+Description=Kitty — centered 1200x700
+wmclass=kitty
+wmclassmatch=1
+wmclasscomplete=true
+types=1
+size=1200,700
+sizerule=2
+position=360,190
+positionrule=2
+placement=Centered
+placementrule=2
+maximizehoriz=false
+maximizehorizrule=2
+maximizevert=false
+maximizevertrule=2

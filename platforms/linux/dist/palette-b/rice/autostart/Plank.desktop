@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Plank
+Comment=Stupidly simple dock (forced under XWayland on Plasma 6)
+Exec=sh -c "sleep 8 && exec /home/boris/.local/bin/plank-launch"
+Icon=plank
+Terminal=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

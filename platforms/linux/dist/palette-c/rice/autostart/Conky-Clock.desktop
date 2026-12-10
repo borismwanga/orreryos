@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Conky Clock (Orrery)
+Comment=Bottom-left time/date/weather widget
+Exec=sh -c "sleep 16 && exec /home/boris/.local/bin/conky-launch clock.conf"
+Icon=conky
+Terminal=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

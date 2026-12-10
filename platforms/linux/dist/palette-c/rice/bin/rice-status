@@ -1,0 +1,198 @@
+#!/bin/sh
+# rice-status — health check for the Orrery Debian rice (stages 6-17 + 20). SDDM owned by user.
+
+OK=$(printf '\033[97m  OK\033[0m')
+FAIL=$(printf '\033[90mFAIL\033[0m')
+DIM=$(printf '\033[90m')
+RST=$(printf '\033[0m')
+HDR=$(printf '\033[97m')
+
+check() {
+    label=$1
+    status=$2
+    detail=$3
+    printf "  %s %-20s %s%s%s\n" "$status" "$label" "$DIM" "$detail" "$RST"
+}
+
+printf "\n${HDR}// RICE.STATUS — ORRERY.0xL13${RST}\n"
+printf "${DIM}────────────────────────────────────────${RST}\n"
+
+# --- Stage 6: Plank dock ---
+if pgrep -x plank >/dev/null 2>&1; then
+    theme=$(gsettings get net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/ theme 2>/dev/null | tr -d "'")
+    L="$HOME/.config/plank/dock1/launchers"
+    total=$(ls "$L"/*.dockitem 2>/dev/null | wc -l)
+    pinned=$(grep -l '^Launcher=file:' "$L"/*.dockitem 2>/dev/null | wc -l)
+    broken=$((total - pinned))
+    if [ "$theme" != "Orrery" ]; then
+        check "STAGE.06 PLANK" "$FAIL" "running but theme=$theme (want Orrery)"
+    elif [ "$pinned" -eq 0 ]; then
+        check "STAGE.06 PLANK" "$FAIL" "running, theme=$theme, 0 pinned (dock is empty)"
+    elif [ "$broken" -gt 0 ]; then
+        check "STAGE.06 PLANK" "$FAIL" "running, theme=$theme, $pinned pinned, $broken broken (empty Launcher=)"
+    else
+        check "STAGE.06 PLANK" "$OK" "running, theme=$theme, $pinned pinned"
+    fi
+else
+    check "STAGE.06 PLANK" "$FAIL" "not running"
+fi
+
+# --- Stage 7: Conky overlay ---
+if pgrep -x conky >/dev/null 2>&1; then
+    if [ -f "$HOME/.config/conky/orrery.conf" ]; then
+        check "STAGE.07 CONKY" "$OK" "running, config present"
+    else
+        check "STAGE.07 CONKY" "$FAIL" "running but orrery.conf missing"
+    fi
+else
+    check "STAGE.07 CONKY" "$FAIL" "not running"
+fi
+
+# --- Stage 8: Wallpaper ---
+CFG="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+if grep -q "wallpaperplugin=org.kde.color" "$CFG" 2>/dev/null && \
+   grep -q "Color=10,10,10" "$CFG" 2>/dev/null; then
+    check "STAGE.08 WALL" "$OK" "plain color #0a0a0a"
+else
+    plugin=$(grep -m1 "^wallpaperplugin=" "$CFG" 2>/dev/null | cut -d= -f2)
+    check "STAGE.08 WALL" "$FAIL" "plugin=${plugin:-unknown}, color drift"
+fi
+
+# --- Stage 9: Kitty ---
+if command -v kitty >/dev/null 2>&1; then
+    if [ -f "$HOME/.config/kitty/kitty.conf" ]; then
+        ver=$(kitty --version 2>/dev/null | awk '{print $2}')
+        check "STAGE.09 KITTY" "$OK" "v$ver, config present"
+    else
+        check "STAGE.09 KITTY" "$FAIL" "installed but kitty.conf missing"
+    fi
+else
+    if [ -f "$HOME/.config/kitty/kitty.conf" ]; then
+        check "STAGE.09 KITTY" "$FAIL" "config ready, run: sudo apt install kitty"
+    else
+        check "STAGE.09 KITTY" "$FAIL" "not installed, no config"
+    fi
+fi
+
+# --- Stage 10: Fastfetch ---
+if command -v fastfetch >/dev/null 2>&1; then
+    cfg="$HOME/.config/fastfetch/config.jsonc"
+    if [ -f "$cfg" ] && grep -q "Orrery" "$cfg" 2>/dev/null; then
+        if fastfetch -c "$cfg" --logo none >/dev/null 2>&1; then
+            check "STAGE.10 FASTFETCH" "$OK" "config valid"
+        else
+            check "STAGE.10 FASTFETCH" "$FAIL" "config present but parse error"
+        fi
+    else
+        check "STAGE.10 FASTFETCH" "$FAIL" "not the Orrery config"
+    fi
+else
+    check "STAGE.10 FASTFETCH" "$FAIL" "not installed"
+fi
+
+# --- Stage 11: Plank floating + transparent ---
+hide=$(gsettings get net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/ hide-mode 2>/dev/null | tr -d "'")
+theme_file="$HOME/.local/share/plank/themes/Orrery/dock.theme"
+fill_alpha=$(grep '^FillStartColor=' "$theme_file" 2>/dev/null | sed 's/.*;;//')
+bot_pad=$(grep '^BottomPadding=' "$theme_file" 2>/dev/null | cut -d= -f2)
+if [ "$hide" = "dodge-maximized" ] && [ "$fill_alpha" = "0" ]; then
+    check "STAGE.11 FLOAT" "$OK" "dock transparent, lift=${bot_pad}, hides-on-maximize"
+elif [ "$hide" != "dodge-maximized" ]; then
+    check "STAGE.11 FLOAT" "$FAIL" "hide-mode=$hide (want dodge-maximized)"
+else
+    check "STAGE.11 FLOAT" "$FAIL" "bg alpha=$fill_alpha (want 0)"
+fi
+
+# --- Stage 12: Starship prompt ---
+if command -v starship >/dev/null 2>&1; then
+    if [ -f "$HOME/.config/starship.toml" ] && grep -q 'starship init zsh' "$HOME/.zshrc" 2>/dev/null; then
+        sver=$(starship --version 2>/dev/null | head -1 | awk '{print $2}')
+        check "STAGE.12 PROMPT" "$OK" "starship v$sver, zshrc wired"
+    else
+        check "STAGE.12 PROMPT" "$FAIL" "installed but config/zshrc not wired"
+    fi
+else
+    check "STAGE.12 PROMPT" "$FAIL" "starship not installed"
+fi
+
+# --- Stage 13: Orbital widget (sun · earth · moon · mars, centered, below) ---
+if pgrep -f 'conky.*orbital.conf' >/dev/null 2>&1; then
+    below=$(grep -c ',below,' "$HOME/.config/conky/orbital.conf" 2>/dev/null)
+    wtype=$(grep -E "^\s*own_window_type" "$HOME/.config/conky/orbital.conf" 2>/dev/null | grep -oE "'[a-z]+'" | tr -d "'")
+    align=$(grep "alignment = " "$HOME/.config/conky/orbital.conf" 2>/dev/null | grep -oE "'[a-z_]+'" | tr -d "'")
+    if grep -q '"MARS"' "$HOME/.config/conky/orbital.lua" 2>/dev/null && \
+       [ "$below" -ge 1 ] && [ "$wtype" = "normal" ] && [ -n "$align" ]; then
+        check "STAGE.13 ORBIT" "$OK" "4 bodies, WM-below, align=${align}"
+    else
+        check "STAGE.13 ORBIT" "$FAIL" "drift (type=$wtype, align=$align, want normal+below+mars)"
+    fi
+else
+    check "STAGE.13 ORBIT" "$FAIL" "not running"
+fi
+
+# --- Stage 14: Top-right enriched (battery + wifi) ---
+if grep -q 'battery_percent' "$HOME/.config/conky/orrery.conf" 2>/dev/null && \
+   grep -q 'WIFI.SSID' "$HOME/.config/conky/orrery.conf" 2>/dev/null; then
+    batt=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null)
+    ssid=$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+    check "STAGE.14 TELEMETRY" "$OK" "batt=${batt:-?}% wifi=${ssid:-none}"
+else
+    check "STAGE.14 TELEMETRY" "$FAIL" "orrery.conf missing battery or wifi lines"
+fi
+
+# --- Stage 15: Top-left process table (WM-managed below) ---
+if pgrep -f 'conky.*procs.conf' >/dev/null 2>&1; then
+    below=$(grep -c ',below,' "$HOME/.config/conky/procs.conf" 2>/dev/null)
+    wtype=$(grep -E "^\s*own_window_type" "$HOME/.config/conky/procs.conf" 2>/dev/null | grep -oE "'[a-z]+'" | tr -d "'")
+    if [ -f "$HOME/.config/conky/procs.conf" ] && \
+       [ -f "$HOME/.config/autostart/Conky-Procs.desktop" ] && \
+       [ "$below" -ge 1 ] && [ "$wtype" = "normal" ]; then
+        nproc_active=$(ps -e --no-headers | wc -l)
+        check "STAGE.15 PROCS" "$OK" "ranked by cpu, ${nproc_active} active, WM-below"
+    else
+        check "STAGE.15 PROCS" "$FAIL" "config/type/below drift (type=$wtype)"
+    fi
+else
+    check "STAGE.15 PROCS" "$FAIL" "not running"
+fi
+
+# --- Stage 16: Borderless apps (KWin) ---
+if grep -q '^BorderSize=None' "$HOME/.config/kwinrc" 2>/dev/null && \
+   grep -q '^noborder=true' "$HOME/.config/kwinrulesrc" 2>/dev/null; then
+    check "STAGE.16 BORDERLESS" "$OK" "kwin border=None + global noborder rule"
+else
+    check "STAGE.16 BORDERLESS" "$FAIL" "kwinrc or kwinrulesrc missing borderless setup"
+fi
+
+# --- Stage 17: Clock + weather widget ---
+if pgrep -f 'conky.*clock.conf' >/dev/null 2>&1; then
+    if [ -f "$HOME/.config/conky/clock.conf" ] && \
+       [ -f "$HOME/.config/autostart/Conky-Clock.desktop" ] && \
+       grep -q 'wttr.in' "$HOME/.config/conky/clock.conf" 2>/dev/null; then
+        loc=$(curl -s --max-time 3 'wttr.in/?format=%l' 2>/dev/null | head -c 40)
+        check "STAGE.17 CHRONO" "$OK" "clock + weather, loc=${loc:-?}"
+    else
+        check "STAGE.17 CHRONO" "$FAIL" "config or autostart missing"
+    fi
+else
+    check "STAGE.17 CHRONO" "$FAIL" "not running"
+fi
+
+# --- Stage 20: Tiler (Polonium) + kitty-centered Window Rule ---
+polonium_meta="$HOME/.local/share/kwin/scripts/polonium/metadata.json"
+polonium_installed=0
+[ -f "$polonium_meta" ] && polonium_installed=1
+polonium_enabled=$(grep -c '^poloniumEnabled=true' "$HOME/.config/kwinrc" 2>/dev/null)
+kitty_rule=$(grep -c '^\[kitty-centered\]' "$HOME/.config/kwinrulesrc" 2>/dev/null)
+if [ "$polonium_installed" -eq 1 ] && [ "$polonium_enabled" -ge 1 ] && [ "$kitty_rule" -ge 1 ]; then
+    pver=$(grep -m1 '"Version"' "$polonium_meta" 2>/dev/null | grep -oE '[0-9][^"]*' | head -1)
+    check "STAGE.20 TILE" "$OK" "polonium v${pver:-?} enabled, kitty-centered rule live"
+elif [ "$polonium_installed" -eq 0 ]; then
+    check "STAGE.20 TILE" "$FAIL" "polonium not installed in ~/.local/share/kwin/scripts/"
+elif [ "$polonium_enabled" -lt 1 ]; then
+    check "STAGE.20 TILE" "$FAIL" "polonium present but not enabled in kwinrc [Plugins]"
+else
+    check "STAGE.20 TILE" "$FAIL" "[kitty-centered] rule missing from kwinrulesrc"
+fi
+
+printf "${DIM}────────────────────────────────────────${RST}\n\n"

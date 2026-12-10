@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Conky (Orrery)
+Comment=Orrery FUI overlay (forced under XWayland on Plasma 6)
+Exec=sh -c "sleep 10 && exec /home/boris/.local/bin/conky-launch"
+Icon=conky
+Terminal=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

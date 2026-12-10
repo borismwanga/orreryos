@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Conky Procs (Orrery)
+Comment=Top-left process table for the Orrery rice
+Exec=sh -c "sleep 14 && exec /home/boris/.local/bin/conky-launch procs.conf"
+Icon=conky
+Terminal=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

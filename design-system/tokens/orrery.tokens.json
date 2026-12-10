@@ -1,0 +1,113 @@
+{
+  "$description": "Orrery OS design tokens — the single source of truth. Edit here, then run `node design-system/build/build.mjs`. Colour values are hex (#RRGGBB) or rgba() for translucent web-only highlights.",
+  "version": "V1",
+
+  "palette": {
+    "a": {
+      "$description": "Strict mono. DEFAULT. The V1 desktop: neutral greys, brightness carries focus and selection.",
+      "default": true,
+      "color": {
+        "bg":               { "$type": "color", "$value": "#0A0A0A", "$description": "ground: wallpaper, terminal, panels" },
+        "surface":          { "$type": "color", "$value": "#121212", "$description": "raised areas: dock, selected row, inputs" },
+        "hover":            { "$type": "color", "$value": "#1D1D1D", "$description": "pointer hover, inactive window edge" },
+        "selection":        { "$type": "color", "$value": "#2A2A2A", "$description": "solid text-selection background" },
+        "line":             { "$type": "color", "$value": "#2A2A2A", "$description": "hairlines, input borders, scrollbars" },
+        "disabled":         { "$type": "color", "$value": "#3A3A3A" },
+        "faint":            { "$type": "color", "$value": "#555555", "$description": "inactive workspace, disconnected" },
+        "muted":            { "$type": "color", "$value": "#666666", "$description": "captions, column heads, qualifiers" },
+        "link":             { "$type": "color", "$value": "#808080" },
+        "header":           { "$type": "color", "$value": "#888888", "$description": "// NAME headers and rules" },
+        "key":              { "$type": "color", "$value": "#AAAAAA", "$description": "keys, body rows" },
+        "value2":           { "$type": "color", "$value": "#CCCCCC", "$description": "secondary values" },
+        "text":             { "$type": "color", "$value": "#E0E0E0", "$description": "running text, terminal foreground" },
+        "bright":           { "$type": "color", "$value": "#FFFFFF", "$description": "live values, clock" },
+        "accent":           { "$type": "color", "$value": "#FFFFFF", "$description": "focus, caret, selection marker, active border" },
+        "accentInk":        { "$type": "color", "$value": "#0A0A0A", "$description": "text on an accent fill" },
+        "fill":             { "$type": "color", "$value": "#AAAAAA", "$description": "progress and usage bars" },
+        "ok":               { "$type": "color", "$value": "#FFFFFF", "$description": "nominal / safe state" },
+        "highlight":        { "$type": "color", "$value": "rgba(255, 255, 255, 0.09)", "$description": "translucent selection (web)" },
+        "orbit":            { "$type": "color", "$value": "#FFFFFF", "$description": "orrery line work, used with orbit alphas" },
+        "orbitLabel":       { "$type": "color", "$value": "#A8A8A8" },
+        "orbitLabelBright": { "$type": "color", "$value": "#D9D9D9" }
+      },
+      "ansi": ["#1A1A1A", "#8A8A8A", "#B0B0B0", "#D0D0D0", "#707070", "#909090", "#A8A8A8", "#D8D8D8",
+               "#404040", "#A0A0A0", "#C8C8C8", "#E0E0E0", "#909090", "#B0B0B0", "#C0C0C0", "#F0F0F0"]
+    },
+
+    "b": {
+      "$description": "Blue. OPTIONAL. The project-brief palette: cool-tinted greys, blue accent used broadly.",
+      "color": {
+        "bg":               { "$type": "color", "$value": "#080A0C" },
+        "surface":          { "$type": "color", "$value": "#101418" },
+        "hover":            { "$type": "color", "$value": "#182026" },
+        "selection":        { "$type": "color", "$value": "#1F2B34" },
+        "line":             { "$type": "color", "$value": "#252D33" },
+        "disabled":         { "$type": "color", "$value": "#303A42" },
+        "faint":            { "$type": "color", "$value": "#434D56" },
+        "muted":            { "$type": "color", "$value": "#535D66" },
+        "link":             { "$type": "color", "$value": "#7DABCA" },
+        "header":           { "$type": "color", "$value": "#87919A" },
+        "key":              { "$type": "color", "$value": "#87919A" },
+        "value2":           { "$type": "color", "$value": "#B4BDC4" },
+        "text":             { "$type": "color", "$value": "#E5E9EC" },
+        "bright":           { "$type": "color", "$value": "#E5E9EC" },
+        "accent":           { "$type": "color", "$value": "#7DABCA" },
+        "accentInk":        { "$type": "color", "$value": "#080A0C" },
+        "fill":             { "$type": "color", "$value": "#7DABCA" },
+        "ok":               { "$type": "color", "$value": "#7DABCA" },
+        "highlight":        { "$type": "color", "$value": "rgba(125, 171, 202, 0.15)" },
+        "orbit":            { "$type": "color", "$value": "#7DABCA" },
+        "orbitLabel":       { "$type": "color", "$value": "#87919A" },
+        "orbitLabelBright": { "$type": "color", "$value": "#B4BDC4" }
+      },
+      "ansi": ["#282E33", "#888F93", "#A9AFB4", "#C4CBCF", "#72787D", "#8D9498", "#A2A8AD", "#CBD2D6",
+               "#494F53", "#9BA2A6", "#BEC4C8", "#D2D9DD", "#8D9498", "#A9AFB4", "#B7BDC1", "#E0E6EB"]
+    },
+
+    "c": {
+      "$description": "Mono + signal. OPTIONAL. Palette A with blue reserved for interaction: focus, caret, selection.",
+      "extends": "a",
+      "color": {
+        "selection":        { "$type": "color", "$value": "#1C2A33" },
+        "accent":           { "$type": "color", "$value": "#7DABCA" },
+        "highlight":        { "$type": "color", "$value": "rgba(125, 171, 202, 0.13)" }
+      }
+    }
+  },
+
+  "state": {
+    "$description": "Hue is only for state, identical in every palette.",
+    "warn":   { "$type": "color", "$value": "#E6C97A", "$description": "attention soon" },
+    "danger": { "$type": "color", "$value": "#FF5555", "$description": "act now — the one red, everywhere" }
+  },
+
+  "orbitAlpha": {
+    "$description": "Opacity steps for orrery line work over `orbit` (from orbital.lua).",
+    "faint": 0.06, "dim": 0.12, "mid": 0.35, "hi": 0.95
+  },
+
+  "font": {
+    "mono": { "$type": "fontFamily", "$value": ["JetBrains Mono", "ui-monospace", "Cascadia Mono", "Consolas", "monospace"] },
+    "sans": { "$type": "fontFamily", "$value": ["Inter", "system-ui", "Segoe UI", "Roboto", "sans-serif"] }
+  },
+
+  "type": {
+    "mono": { "$description": "DEFAULT. Mono everywhere.", "default": true, "read": "mono" },
+    "sans": { "$description": "OPTIONAL. Inter for long reading text only (notifications, notes, descriptions). Data, labels and panels stay mono.", "read": "sans" }
+  },
+
+  "size": {
+    "$description": "Type scale in px at 1× (Conky 9 pt ≈ 12 px).",
+    "caption": 10, "body": 12, "lead": 14, "clock": 44, "display": 72
+  },
+
+  "space": {
+    "$description": "Layout grid in px.",
+    "unit": 4, "panelGap": 30, "panelTop": 50, "ruleShort": 12, "ruleLong": 30
+  },
+
+  "motion": {
+    "$description": "Durations in ms; one easing curve. Honour reduced-motion everywhere.",
+    "fast": 120, "base": 200, "slow": 300, "ease": "cubic-bezier(0.25, 0.1, 0.25, 1)"
+  }
+}
