@@ -29,13 +29,13 @@ All decisions: `docs/architecture/decisions.md`.
 
 - Component conventions → `docs/design-system/conventions.md`.
 - Logo study, six marks → `docs/design-system/previews/logo-study-v1.html` (https://claude.ai/artifact/Fs9UQwWvnFCGJJHwsUVZy7).
+- Logo chosen: **ARM** (04). SVG masters, PNGs for all palettes, app tiles and `favicon.ico` → `assets/brand/`.
 - Build order agreed: Windows → browser homepage → Orrery Control → Engine → Debian → Apple (see roadmap).
 
 ## In progress / next
-1. Owner picks a logo mark (01–06).
-2. Visual check of NOMAD on the stick (palette A shifts: line, accent, cool, danger — see its README).
-3. Test palettes B and C on the Debian laptop (generated but not yet run on Linux).
-4. Phase 2: Windows 11 on 0xD01.
+1. Visual check of NOMAD on the stick (palette A shifts: line, accent, cool, danger — see its README).
+2. Test palettes B and C on the Debian laptop (generated but not yet run on Linux).
+3. Phase 2: Windows 11 on 0xD01.
 
 ## Inputs needed from owner
 - Still missing from the rice: fastfetch config, Plank launchers, dock icon theme name, SDDM theme.

@@ -11,7 +11,7 @@ Inventory, reference catalog, architecture proposal, palette study.
 - ✅ Structure, tokens (3 palettes × 2 type modes), zero-dep generator with `--check`.
 - ✅ Linux rice and NOMAD Control Center read generated tokens.
 - ✅ Written conventions → `docs/design-system/conventions.md`.
-- ⏳ Logo: six candidates in `docs/design-system/previews/logo-study-v1.html`, **owner picks one**.
+- ✅ Logo: ARM (04) → `assets/brand/`.
 - ⏳ Visual check of NOMAD on the stick; palettes B/C on the Debian laptop.
 
 ## Phase 2 — Windows 11 (`platforms/windows/`) · tested on 0xD01

@@ -15,3 +15,4 @@ Accepted 2026-12-10 by the owner. Proposals and context: `proposal.md`.
 | D9 | Host code per machine: screen size for single built-in screen, index otherwise, Proxmox VMID for VMs. | Accepted |
 | D10 | Versions count in binary: V1, V10, V11, V100 … | Accepted |
 | D11 | Apple platforms: design first; scope limited to what Apple allows (widgets, fonts in widgets, icons, lock-screen clock style, complications, watch app). | Accepted |
+| D12 | Logo: the ARM mark (study option 04). Masters and exports in `assets/brand/`, built by `assets/brand/build.mjs`. | Done |
