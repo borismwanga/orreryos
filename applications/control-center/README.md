@@ -14,6 +14,25 @@ Stack: **Go + Fyne**, with a single codebase for Windows, macOS and Linux (x64 a
 | `launch.go` | Path confinement to `Apps/`, SHA-256 check, per-OS launching |
 | `tools/gen-manifest.ps1` | Regenerates `Config/apps.json` (with hashes) after apps change |
 
+## Orrery tokens
+Colours come from `orrery_tokens.go`, generated from `design-system/tokens/orrery.tokens.json`
+(run `node design-system/build/build.mjs` from the repo root; never edit the generated file).
+Pick a palette at launch with `ORRERY_PALETTE=a|b|c`: `a` strict mono (default), `b` blue, `c` mono + blue signal.
+
+Moving to the tokens changed palette A slightly compared with the 2026-11 builds. The old values had been
+sampled from a screenshot; the tokens use the exact values from the Linux configs:
+
+| Role | Before | Now (A) |
+|---|---|---|
+| line | `#2E2E2E` | `#2A2A2A` |
+| accent (nav marker `›`, focus) | khaki `#ADAF8C` | white `#FFFFFF` |
+| cool (offline / loopback readouts) | steel `#97A1A2` | white `#FFFFFF` (`ok` token) |
+| danger | `#D06A5E` | `#FF5555` |
+| selection highlight | white at 5% | white at 9% |
+
+In this repo, build into `bin\` (git-ignored) instead of the stick root:
+`go build -ldflags "-H=windowsgui -s -w" -o bin\NOMAD-ControlCenter.exe .`
+
 ## Design rules
 - **Offline:** no network code, no telemetry.
 - **No writes to the stick** while running. Fyne keeps its own small settings folder on the host.

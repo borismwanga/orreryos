@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"image/color"
+	"os"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
@@ -19,22 +20,31 @@ var (
 	resBold    = fyne.NewStaticResource("JetBrainsMono-Bold.ttf", fontBold)
 )
 
-// NOMAD palette, matched to orreryOS (sampled from its desktop): flat #0A0A0A ground,
-// grey type hierarchy, white for live values, faint khaki/steel accents. Red only for danger.
+// NOMAD palette comes from the Orrery design tokens (orrery_tokens.go, generated; never edit it by hand).
+// ORRERY_PALETTE=a|b|c picks one: a = strict mono (default), b = blue, c = mono + blue signal.
+var pal = pickPalette(os.Getenv("ORRERY_PALETTE"))
+
 var (
-	colBackground = color.NRGBA{0x0A, 0x0A, 0x0A, 0xFF}
-	colSurface    = color.NRGBA{0x12, 0x12, 0x12, 0xFF}
-	colHover      = color.NRGBA{0x1D, 0x1D, 0x1D, 0xFF}
-	colLine       = color.NRGBA{0x2E, 0x2E, 0x2E, 0xFF}
-	colHeader     = color.NRGBA{0x88, 0x88, 0x88, 0xFF} // section headers and rules
-	colText       = color.NRGBA{0xAA, 0xAA, 0xAA, 0xFF} // keys and body
-	colBright     = color.NRGBA{0xFF, 0xFF, 0xFF, 0xFF} // live values, clock
-	colMuted      = color.NRGBA{0x66, 0x66, 0x66, 0xFF} // column heads, captions
-	colDisabled   = color.NRGBA{0x3A, 0x3A, 0x3A, 0xFF}
-	colAccent     = color.NRGBA{0xAD, 0xAF, 0x8C, 0xFF} // khaki, used sparingly
-	colCool       = color.NRGBA{0x97, 0xA1, 0xA2, 0xFF} // steel, used sparingly
-	colDanger     = color.NRGBA{0xD0, 0x6A, 0x5E, 0xFF}
+	colBackground = pal.Bg
+	colSurface    = pal.Surface
+	colHover      = pal.Hover
+	colLine       = pal.Line
+	colHeader     = pal.Header // section headers and rules
+	colText       = pal.Key    // keys and body
+	colBright     = pal.Bright // live values, clock
+	colMuted      = pal.Muted  // column heads, captions
+	colDisabled   = pal.Disabled
+	colAccent     = pal.Accent // selection marker and focus
+	colCool       = pal.Ok     // safe states: offline, loopback only
+	colDanger     = pal.Danger
 )
+
+func pickPalette(id string) orreryPalette {
+	if p, ok := orreryPalettes[id]; ok {
+		return p
+	}
+	return orreryPalettes[orreryDefaultPalette]
+}
 
 type nomadTheme struct{}
 
@@ -58,12 +68,14 @@ func (nomadTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color 
 		return colMuted
 	case theme.ColorNameDisabled, theme.ColorNameDisabledButton:
 		return colDisabled
-	case theme.ColorNamePrimary, theme.ColorNameFocus:
+	case theme.ColorNamePrimary:
 		return colBright
+	case theme.ColorNameFocus:
+		return colAccent
 	case theme.ColorNameSelection:
-		return color.NRGBA{0xFF, 0xFF, 0xFF, 0x0C}
+		return pal.Highlight
 	case theme.ColorNameForegroundOnPrimary:
-		return colBackground
+		return pal.AccentInk
 	case theme.ColorNameError:
 		return colDanger
 	case theme.ColorNameScrollBar:
