@@ -1,0 +1,17 @@
+# Architecture Decisions
+
+Accepted 2026-12-10 by the owner. Proposals and context: `proposal.md`.
+
+| # | Decision | Status |
+|---|---|---|
+| D1 | Monorepo `orreryos/` on GitHub (`borismwanga/orreryos`, branch `master`). Generated outputs are committed so platforms install without Node. | Done |
+| D2 | Tokens in one JSON file (`design-system/tokens/orrery.tokens.json`); zero-dependency generator `design-system/build/build.mjs` with a `--check` mode. | Done |
+| D3 | NOMAD Control Center lives in `applications/control-center/` (imported from backup `2026-11-16_1554`) and reads generated Go tokens. | Done |
+| D4 | Linux: the V1 rice lives in `platforms/linux/`; configs are templates in `src/`, rendered per palette into `dist/`. Defects R1–R10 and the Wayland widget layer come in Phase 4a. | Templates done |
+| D5 | Web: React + Vite + plain CSS on `dist/tokens.css`; no Next.js, Tailwind or shadcn. | Phase 2 |
+| D6 | Server backend in Go; read-only credentials; secrets only in git-ignored `.env` files. | Phase 4b |
+| D7 | Engine: Blender Freestyle → SVG → Python restyle → SVGO. | Phase 3 |
+| D8 | All three palettes ship on every device: A (strict mono) default, B and C optional. Type: mono default, mono + Inter optional. | Done in tokens |
+| D9 | Host code per machine: screen size for single built-in screen, index otherwise, Proxmox VMID for VMs. | Accepted |
+| D10 | Versions count in binary: V1, V10, V11, V100 … | Accepted |
+| D11 | Apple platforms: design first; scope limited to what Apple allows (widgets, fonts in widgets, icons, lock-screen clock style, complications, watch app). | Accepted |

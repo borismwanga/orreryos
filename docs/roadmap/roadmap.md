@@ -5,7 +5,9 @@ Each phase ends with something that runs and can be seen. Order follows the brie
 ## Phase 0 — Discovery ✅ (2026-12-06)
 Inventory, reference catalog, architecture proposal, this roadmap. → `docs/discovery`, `docs/design-system`, `docs/architecture`.
 
-## Phase 1 — Identity & tokens
+## Phase 1 — Identity & tokens (in progress since 2026-12-10)
+Done: steps 1–3 and 6 (structure, tokens with 3 palettes × 2 type modes, generator, Linux rice + NOMAD on tokens).
+Open: step 4 (written conventions), step 5 (logo), visual check of NOMAD and of palettes B/C on Linux.
 1. `git init`, create the approved structure, move `example/` → `references/desktop/REF-001-orreryos-desktop.png`.
 2. `orrery.tokens.json` (colour, type scale, spacing grid, rule lengths, motion durations, z-layers).
 3. Token generator → CSS, TS, Go, Conky Lua, kitty, KDE `.colors`, Windows Terminal, Starship.

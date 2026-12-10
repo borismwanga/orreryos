@@ -1,56 +1,45 @@
-# PROJECT STATUS — Orrery OS
+# PROJECT STATUS — Orrery OS V1
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-10_
 
 ## Current phase
-**Phase 0 — Discovery: complete.** Waiting for owner approval of the architecture and the open design decisions
-before Phase 1.
+**Phase 1 — Identity & tokens: in progress.** Token source, generator, Linux templates and NOMAD migration done.
 
-## Rules confirmed by owner (2026-12-06)
-- **Version:** this is **V1**. Releases count in binary: V1, V10, V11, V100, V101 …
-- **Host code:** every machine stamps its own code in panel headers. `0xL13` = laptop, 13-inch screen. Other
-  machines get their own code (proposed scheme `0x<form><size>`, see palette study §05).
-- **Platforms added:** iOS, iPadOS and watchOS. watchOS allows no third-party faces, so the plan is an Orrery watch
-  app plus complications.
-- **Server today:** Proxmox → Debian VM → Portainer → AdGuard Home, Dozzle, Nginx Proxy Manager, ntfy, all on
-  custom local URLs.
+## Rules (owner-confirmed)
+- **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
+- **Palettes:** A strict mono (default), B blue, C mono + signal — all three on every device. Type: mono default, mono + Inter optional.
+- **Host code per machine:** `0xL13` laptop 13" · `0xT11` · `0xP61` · `0xW46` · `0xD01` Windows PC (multi-monitor) · `0xS01` Proxmox host · `0xV100` Debian VM · `0xU01` NOMAD.
+- **Platforms:** Linux, macOS, Windows 11, browser homepage, server homepage, iOS, iPadOS, watchOS (design first, build later; only what Apple lets us control).
+- **Server today:** Proxmox → Debian VM → Portainer → AdGuard Home, Dozzle, Nginx Proxy Manager, ntfy (custom local URLs).
+
+All decisions: `docs/architecture/decisions.md`.
 
 ## Completed
-- Visual palette study (A/B/C × every surface) → `docs/design-system/previews/palette-study-v1.html`,
-  published at https://claude.ai/artifact/DG6jPoX5nL6L2D4bHhEGfo
-- Repository inventory and survey of related work → `docs/discovery/inventory.md`
-- Reference analysis of REF-001 (orreryOS desktop) → `docs/design-system/reference-catalog.md`
-- Architecture + directory structure proposal → `docs/architecture/proposal.md`
-- Phased roadmap → `docs/roadmap/roadmap.md`
-- Analysis of the orrery-rice Linux config bundle (REF-002): exact palette, panel grammar, defects R1–R10
-  → reference catalog + inventory §1.1
+- Phase 0 discovery: inventory, reference catalog, architecture proposal, roadmap.
+- Palette study, all surfaces × A/B/C → `docs/design-system/previews/palette-study-v1.html`
+  (https://claude.ai/artifact/DG6jPoX5nL6L2D4bHhEGfo).
+- Repo restructured: `references/`, `platforms/linux/`, `applications/control-center/`, `design-system/`.
+- `design-system/tokens/orrery.tokens.json`: 3 palettes, 2 type modes, state, ANSI, orbit, sizes, space, motion.
+- `design-system/build/build.mjs`: generates CSS, JSON, Go, and 3 Linux config trees; `--check` detects stale output.
+- Linux rice templated. Palette A output matches V1 byte-for-byte in 28 of 31 files; 3 files carry 4 intended
+  snaps to the shared scale (Waybar text/red, kitty inactive tab, Hyprland inactive border).
+- Deploy picks a palette: `ORRERY_PALETTE=a|b|c bash platforms/linux/orrery-deploy.sh`.
+- NOMAD Control Center reads generated tokens (`ORRERY_PALETTE`). `gofmt` and `go vet` clean, `go test` passes,
+  Windows build OK (25.8 MB).
 
-## In progress
-— (blocked on approval)
-
-## Decided
-- Palettes: A default, B and C optional, on every device. Type: mono default, mono + Inter optional. (proposal §6)
-
-## Awaiting owner decision
-1. Host-code scheme: size for single-screen devices, index for multi-monitor/headless, VMID for VMs. Real codes
-   for the Windows PC, Mac(s), iPhone, iPad, Watch.
-2. Approval of the structure and decisions D1–D7 (incl. `git init` and importing the NOMAD Control Center).
+## In progress / next in Phase 1
+1. Visual check of NOMAD on the stick (palette A shifts: line, accent, cool, danger — see its README).
+2. Test palettes B and C on the Debian laptop (generated but not yet run on Linux).
+3. Logo mark derived from the orrery widget.
+4. Written component conventions (states `NO.SIGNAL` / `STALE` / `FAULT`, units, time notation).
 
 ## Inputs needed from owner
-- ~~Linux dotfiles~~ received. Still missing: fastfetch config, Plank launchers, dock icon theme name, SDDM theme
-- Additional reference images (apps, file manager, homepage, server dashboard, icons)
-- Home-server inventory (Proxmox nodes, VMs/LXCs, Docker hosts, services, existing monitoring)
+- Still missing from the rice: fastfetch config, Plank launchers, dock icon theme name, SDDM theme.
+- More reference images (apps, file manager, homepage, server dashboard, icons), if any.
+- Real local URLs for the server services.
 
 ## Known issues / risks
-- Repo not under version control.
 - orrery-rice fails on a fresh install (R1 aborts the deploy; R2/R3 fail rice-status). See inventory §1.1.
+- Host code `0xL13` is still hard-coded in the Linux templates (R7); becomes a deploy-time value in Phase 4a.
 - Conky and Plank only run through X11/XWayland; the Hyprland session has no corner panels yet.
-- Only one reference image; directions for apps, file manager and server UI are extrapolated.
-
-## Next priorities (after approval)
-1. `git init` + structure + tokens + generator (Phase 1)
-2. NOMAD Control Center switched to generated tokens (validation that tokens work)
-3. `@orrery/ui` + style guide + homepage v1 (Phase 2)
-
-## Architectural decisions
-Proposed D1–D7 in `docs/architecture/proposal.md` §5. None accepted yet.
+- Repo is **public**: never commit server credentials (`.env` is git-ignored). The REF-001 screenshot shows your Wi-Fi SSID and city.
