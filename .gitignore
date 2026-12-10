@@ -1,0 +1,14 @@
+# secrets — server credentials live only in local .env files
+.env
+.env.*
+!.env.example
+
+# dependencies and build output
+node_modules/
+*.exe
+applications/control-center/bin/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

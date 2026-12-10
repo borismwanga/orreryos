@@ -6,8 +6,8 @@ Phase 0 · 2026-12-06 · read-only investigation, nothing was moved or modified.
 
 | Path | What it is |
 |---|---|
-| `example/jtooyiosg8ph1.png` | 1920×1080 screenshot of the live orreryOS Linux desktop (192 KB). |
-| `example/orrery-rice-20261030-…/orrery-rice-20261030/` | **The Linux desktop itself** ("orrery-rice"): Conky ×4, kitty, Plank, Starship, KWin rules, Polonium, plus a Hyprland/Waybar session, `orrery-deploy.sh` and the `rice-status` health check. Added 2026-12-06. |
+| `example/jtooyiosg8ph1.png` | 1920×1080 screenshot of the live orreryOS Linux desktop (192 KB). Now `references/desktop/REF-001-linux-desktop-0xL13.png`. |
+| `example/orrery-rice-20261030-…/orrery-rice-20261030/` | **The Linux desktop itself** ("orrery-rice"): Conky ×4, kitty, Plank, Starship, KWin rules, Polonium, plus a Hyprland/Waybar session, `orrery-deploy.sh` and the `rice-status` health check. Added 2026-12-06. Now `platforms/linux/`. |
 
 The repository is not under version control yet (`git` not initialised).
 

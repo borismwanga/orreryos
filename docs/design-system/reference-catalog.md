@@ -8,8 +8,8 @@ pick up anti-aliasing and compression colour fringes).
 
 | ID | Path | Group | Status |
 |---|---|---|---|
-| REF-001 | `example/jtooyiosg8ph1.png` | Desktop · System panels · Orrery widget | Analysed |
-| REF-002 | `example/orrery-rice-20261030-…/orrery-rice-20261030/` | Linux desktop source: Conky, kitty, Plank, Starship, KWin, Hyprland, Waybar | Analysed |
+| REF-001 | `references/desktop/REF-001-linux-desktop-0xL13.png` | Desktop · System panels · Orrery widget | Analysed |
+| REF-002 | `platforms/linux/` (imported from the orrery-rice bundle) | Linux desktop source: Conky, kitty, Plank, Starship, KWin, Hyprland, Waybar | Analysed |
 | — | *(none yet)* | Applications · File managers · Browser homepages · Server dashboards · Icons & illustrations | **Needed** |
 
 ---
