@@ -5,3 +5,8 @@ platforms/linux/** text eol=lf
 *.ttf binary
 design-system/dist/** text eol=lf
 applications/control-center/orrery_tokens.go text eol=lf
+*.ps1 text eol=crlf
+platforms/shared/** text eol=lf
+platforms/windows/** text eol=lf
+*.ps1 text eol=crlf
+*.ico binary

@@ -1,0 +1,59 @@
+# Orrery OS — Windows 11
+
+The V1 Linux desktop, rebuilt with supported Windows mechanisms. User-level only, nothing in system folders,
+fully reversible.
+
+| Piece | How | Source |
+|---|---|---|
+| Corner panels PROCS · SYS · CHRONO · ORBIT | Rainmeter skins, same grammar and rows as Conky | `src/rainmeter/Orrery/` |
+| Terminal | Windows Terminal fragment: profile **Orrery** + schemes **Orrery A/B/C** | generated: `dist/terminal/orrery.json` |
+| Prompt | Starship, same config as Linux (only loaded inside the Orrery profile) | `../shared/src/starship.toml` |
+| System info | fastfetch, same config as Linux | `../shared/src/fastfetch/config.jsonc` |
+| Wallpaper | flat palette ground | written by `install.ps1` |
+
+## Install
+Needs Rainmeter and Starship: `winget install Rainmeter.Rainmeter` and `winget install Starship.Starship`.
+
+```powershell
+# first install: give this machine's host code (see design-system/README.md)
+powershell -ExecutionPolicy Bypass -File platforms\windows\install.ps1 -HostCode 0xD01
+
+# later: switch palette or layout (host code is remembered)
+powershell -ExecutionPolicy Bypass -File platforms\windows\install.ps1 -Palette c
+powershell -ExecutionPolicy Bypass -File platforms\windows\install.ps1 -Layout sides
+
+# remove everything and restore the previous setup
+powershell -ExecutionPolicy Bypass -File platforms\windows\uninstall.ps1
+```
+
+| Option | Values | Default |
+|---|---|---|
+| `-Palette` | `a` strict mono · `b` blue · `c` mono + signal | `a` |
+| `-Layout` | `main`: four corners of the primary screen · `sides`: PROCS/CHRONO on the leftmost screen, SYS/ORBIT on the rightmost | `main` |
+| `-HostCode` | e.g. `0xD01` | remembered |
+| `-NoWallpaper` | leave the wallpaper alone | off |
+
+Screen positions are measured from the real monitors at install time (physical pixels, taskbar excluded).
+After changing monitors, run `install.ps1` again.
+
+## What install.ps1 changes (and backs up first)
+All backups and state live in `%USERPROFILE%\.config\orrery\`.
+- `Documents\Rainmeter\Skins\Orrery\`, plus Rainmeter layouts `Orrery` and `Orrery-Previous` (your setup before the first install).
+- `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\OrreryOS\orrery.json`. In `settings.json` only the
+  `defaultProfile` value changes (as text; nothing else is reformatted). The original value is restored on uninstall.
+- `%USERPROFILE%\.config\fastfetch\config.jsonc` (an existing non-Orrery config is backed up).
+- Wallpaper path and style in `HKCU\Control Panel\Desktop`.
+
+## Notes
+- Rainmeter reads Unicode only from UTF-16 LE files, so the installer converts `.ini`/`.inc` from the UTF-8 sources.
+- Rainmeter values passed into Lua use the nested form `[&mMeasure:]`, not `[mMeasure:]`.
+- **No GPU row:** Rainmeter's UsageMonitor plugin has no total for GPU engines, and its wildcard filter doesn't
+  match. A per-instance reading would not equal Task Manager's figure, so the row stays out until there is a
+  correct source.
+- Weather comes from wttr.in (located by IP, no key) every 30 minutes; on failure the caption reads `NO.SIGNAL`.
+- When starting Windows Terminal from a script, `;` separates *Terminal* commands (new tab). Escape it as `\;`.
+
+## Verified on 0xD01 (2026-12-10)
+Windows 11 Pro 26H2, Rainmeter 4.5.28, Starship (winget), fastfetch 2.71, Windows Terminal 1.25; main screen
+2560×1440 + two portrait 1080×1920. Palette A, layout `main`: every panel shows live values; Terminal accepted
+the Orrery profile as default. Palettes B/C and the `sides` layout are generated but not yet viewed on screen.

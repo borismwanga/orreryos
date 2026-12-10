@@ -8,7 +8,8 @@
 //   design-system/dist/tokens.css               CSS custom properties, [data-palette] / [data-type] switches
 //   design-system/dist/tokens.json              resolved flat tokens per palette
 //   applications/control-center/orrery_tokens.go
-//   platforms/linux/dist/palette-{a,b,c}/       rendered from platforms/linux/src ({{token|filter}} templates)
+//   platforms/{linux,windows}/dist/palette-{a,b,c}/  rendered from platforms/{linux,windows,shared}/src ({{token|filter}} templates)
+//   platforms/windows/dist/terminal/orrery.json  Windows Terminal fragment (all palettes)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,13 +67,21 @@ const FILTERS = {
   rgbc:  c => rgba(c).slice(0, 3).join(','),                       // 10,10,10
   plank: c => rgba(c).slice(0, 3).join(';;'),                      // 10;;10;;10
   rgb01: c => rgba(c).slice(0, 3).map(n => num(n / 255)).join(', '), // 1, 1, 1
+  ansi:  c => rgba(c).slice(0, 3).join(';'),                       // 10;10;10 (for 38;2;r;g;b)
+};
+const NUM_FILTERS = {
+  '':   v => String(v),
+  a255: v => String(Math.round(v * 255)),                          // 0.06 → 15 (alpha byte)
 };
 
 function render(text, tokens, where) {
   return text.replace(/\{\{([a-zA-Z0-9.]+)(?:\|([a-z0-9]+))?\}\}/g, (_, name, filter = '') => {
     if (!(name in tokens)) throw new Error(`${where}: unknown token {{${name}}}`);
     const v = tokens[name];
-    if (typeof v !== 'string') return String(v);
+    if (typeof v === 'number') {
+      if (!(filter in NUM_FILTERS)) throw new Error(`${where}: filter |${filter} doesn't apply to number {{${name}}}`);
+      return NUM_FILTERS[filter](v);
+    }
     if (!(filter in FILTERS)) throw new Error(`${where}: unknown filter |${filter}`);
     return FILTERS[filter](v);
   });
@@ -181,23 +190,71 @@ ${IDS.map(id => `\t"${id}": {\n${names.map(n => `\t\t${(field(n) + ':').padEnd(w
   emit('applications/control-center/orrery_tokens.go', go);
 }
 
-// ── target: Linux rice (one rendered tree per palette) ───────────────────────
+// ── target: platform trees (one rendered tree per palette) ───────────────────
+// Each source tree is rendered into dist/palette-<id>/<into>. Shared configs (Starship, fastfetch)
+// are rendered into every platform so Linux and Windows run the same files.
 
 {
-  const srcDir = path.join(ROOT, 'platforms/linux/src');
-  const COPY_ONLY = ['rice/polonium/'];          // third-party code, never templated
-  for (const id of IDS) {
-    for (const f of fs.readdirSync(srcDir, { recursive: true })) {
-      const rel = f.split(path.sep).join('/');
-      const p = path.join(srcDir, f);
-      if (fs.statSync(p).isDirectory()) continue;
-      const out = `platforms/linux/dist/palette-${id}/${rel}`;
-      if (COPY_ONLY.some(d => rel.startsWith(d))) { emit(out, fs.readFileSync(p)); continue; }
-      emit(out, render(fs.readFileSync(p, 'utf8'), PAL[id], rel));
+  const TREES = [
+    { src: 'platforms/linux/src',   dist: 'platforms/linux/dist',   into: '' },
+    { src: 'platforms/shared/src',  dist: 'platforms/linux/dist',   into: 'rice/' },
+    { src: 'platforms/windows/src', dist: 'platforms/windows/dist', into: '' },
+    { src: 'platforms/shared/src',  dist: 'platforms/windows/dist', into: '' },
+  ];
+  const COPY_ONLY = ['rice/polonium/'];                     // third-party code, never templated
+  const BINARY = /\.(png|ico|ttf|otf|woff2?)$/i;
+  for (const t of TREES) {
+    const srcDir = path.join(ROOT, t.src);
+    for (const id of IDS) {
+      for (const f of fs.readdirSync(srcDir, { recursive: true })) {
+        const rel = f.split(path.sep).join('/');
+        const p = path.join(srcDir, f);
+        if (fs.statSync(p).isDirectory()) continue;
+        const out = `${t.dist}/palette-${id}/${t.into}${rel}`;
+        if (BINARY.test(rel) || COPY_ONLY.some(d => rel.startsWith(d))) { emit(out, fs.readFileSync(p)); continue; }
+        emit(out, render(fs.readFileSync(p, 'utf8'), PAL[id], `${t.src}/${rel}`));
+      }
     }
   }
-  prune('platforms/linux/dist');
 }
+
+// ── target: Windows Terminal (all palettes in one fragment) ──────────────────
+// install.ps1 fills in the __PLACEHOLDERS__ (paths and the chosen scheme) when it copies this file.
+
+{
+  const KEYS = ['black', 'red', 'green', 'yellow', 'blue', 'purple', 'cyan', 'white',
+    'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightPurple', 'brightCyan', 'brightWhite'];
+  const scheme = id => {
+    const t = PAL[id], s = { name: `Orrery ${id.toUpperCase()}`, background: t.bg, foreground: t.text,
+      cursorColor: t.accent, selectionBackground: t.selection };
+    KEYS.forEach((k, i) => (s[k] = t[`ansi.${i}`]));
+    return s;
+  };
+  const fragment = {
+    $comment: BANNER,
+    profiles: [{
+      guid: '{0f0b1c3a-5d2e-5b7a-9c1e-0a0a0a0a0a01}',
+      name: 'Orrery',
+      commandline: '__COMMANDLINE__',
+      icon: '__ICON__',
+      startingDirectory: '%USERPROFILE%',
+      colorScheme: '__SCHEME__',
+      font: { face: val(src.font.mono)[0], size: 10, cellHeight: '1.1' },
+      padding: '13',
+      cursorShape: 'filledBox',
+      opacity: 92,
+      useAcrylic: false,
+      tabTitle: 'ORRERY',
+      suppressApplicationTitle: true,
+      bellStyle: 'none',
+    }],
+    schemes: IDS.map(scheme),
+  };
+  emit('platforms/windows/dist/terminal/orrery.json', JSON.stringify(fragment, null, 2) + '\n');
+}
+
+prune('platforms/linux/dist');
+prune('platforms/windows/dist');
 
 if (CHECK) {
   if (stale) { console.error(`\n${stale} generated file(s) out of date. Run: node design-system/build/build.mjs`); process.exit(1); }

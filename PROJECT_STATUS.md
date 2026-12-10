@@ -32,10 +32,16 @@ All decisions: `docs/architecture/decisions.md`.
 - Logo chosen: **ARM** (04). SVG masters, PNGs for all palettes, app tiles and `favicon.ico` → `assets/brand/`.
 - Build order agreed: Windows → browser homepage → Orrery Control → Engine → Debian → Apple (see roadmap).
 
+- **Phase 2 Windows (first pass), installed on 0xD01:** Rainmeter PROCS/SYS/CHRONO/ORBIT with live data, Windows
+  Terminal profile + schemes A/B/C, Starship + fastfetch (configs shared with Linux), flat wallpaper,
+  `install.ps1` (palette, layout main|sides, host code) and `uninstall.ps1`. See `platforms/windows/README.md`.
+- Linux deploy now installs fastfetch (fixes R3).
+
 ## In progress / next
-1. Visual check of NOMAD on the stick (palette A shifts: line, accent, cool, danger — see its README).
-2. Test palettes B and C on the Debian laptop (generated but not yet run on Linux).
-3. Phase 2: Windows 11 on 0xD01.
+1. Owner looks at the Windows desktop; try `-Palette b|c` and `-Layout sides`.
+2. Windows still to do: icon pack, wallpaper with the mark (optional), uninstall test.
+3. Visual check of NOMAD on the stick; palettes B and C on the Debian laptop.
+4. Phase 3: Orrery Web homepage.
 
 ## Inputs needed from owner
 - Still missing from the rice: fastfetch config, Plank launchers, dock icon theme name, SDDM theme.

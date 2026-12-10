@@ -97,6 +97,11 @@ else
     ok "Starship already in .zshrc"
 fi
 
+info "Installing fastfetch config..."
+run mkdir -p "$TARGET_HOME/.config/fastfetch"
+run cp "$RICE_DIR/fastfetch/config.jsonc" "$TARGET_HOME/.config/fastfetch/config.jsonc"
+ok "fastfetch config installed"
+
 info "Installing Waybar config..."
 run sed \
     -e "s|wlp0s20f3|$NET_IF|g" \

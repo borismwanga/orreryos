@@ -1,0 +1,57 @@
+﻿<#
+.SYNOPSIS
+  Remove the Orrery OS desktop from Windows and restore what install.ps1 replaced.
+  Rainmeter and Starship themselves stay installed (remove them with winget if you want).
+#>
+$ErrorActionPreference = 'Stop'
+function Ok($msg) { Write-Host "  OK  $msg" -ForegroundColor White }
+
+$State  = Join-Path $env:USERPROFILE '.config\orrery'
+$Backup = Join-Path $State 'backup'
+$Record = Join-Path $State 'install.json'
+$Utf8   = New-Object System.Text.UTF8Encoding($false)
+$rec = $null
+if (Test-Path $Record) { $rec = Get-Content $Record -Raw | ConvertFrom-Json }
+
+Write-Host "`n// ORRERY.UNINSTALL — WINDOWS" -ForegroundColor White
+Write-Host "────────────────────────────────────────" -ForegroundColor DarkGray
+
+# Rainmeter: back to the layout that was active before the first install
+$Rainmeter = "$env:ProgramFiles\Rainmeter\Rainmeter.exe"
+$rmData = Join-Path $env:APPDATA 'Rainmeter'
+if (Test-Path (Join-Path $rmData 'Layouts\Orrery-Previous\Rainmeter.ini')) {
+  if (Get-Process Rainmeter -ErrorAction SilentlyContinue) { Start-Process $Rainmeter -ArgumentList '!LoadLayout', 'Orrery-Previous'; Start-Sleep 2 }
+  else { Copy-Item (Join-Path $rmData 'Layouts\Orrery-Previous\Rainmeter.ini') (Join-Path $rmData 'Rainmeter.ini') -Force }
+}
+Remove-Item (Join-Path $rmData 'Layouts\Orrery'), (Join-Path $rmData 'Layouts\Orrery-Previous') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Rainmeter\Skins\Orrery') -Recurse -Force -ErrorAction SilentlyContinue
+Ok "rainmeter skins removed, previous layout restored"
+
+# Windows Terminal: remove the fragment, put the old default profile back
+Remove-Item (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\OrreryOS') -Recurse -Force -ErrorAction SilentlyContinue
+$settings = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
+if ($rec -and $rec.wtDefaultProfile -and (Test-Path $settings)) {
+  $text = [IO.File]::ReadAllText($settings).Replace('{0f0b1c3a-5d2e-5b7a-9c1e-0a0a0a0a0a01}', $rec.wtDefaultProfile)
+  [IO.File]::WriteAllText($settings, $text, $Utf8)
+}
+Ok "windows terminal profile removed"
+
+# fastfetch: restore the user's own config if there was one
+$ffCfg = Join-Path $env:USERPROFILE '.config\fastfetch\config.jsonc'
+if (Test-Path (Join-Path $Backup 'fastfetch-config.jsonc')) { Copy-Item (Join-Path $Backup 'fastfetch-config.jsonc') $ffCfg -Force }
+elseif ((Test-Path $ffCfg) -and (Select-String -Path $ffCfg -Pattern 'Orrery' -Quiet)) { Remove-Item $ffCfg }
+Ok "fastfetch config restored"
+
+# wallpaper
+if ($rec -and $rec.wallpaper) {
+  $desk = 'HKCU:\Control Panel\Desktop'
+  Set-ItemProperty $desk -Name WallpaperStyle -Value ([string]$rec.wallpaper.style)
+  Set-ItemProperty $desk -Name TileWallpaper -Value ([string]$rec.wallpaper.tile)
+  Add-Type -Namespace Orrery -Name Wall -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d);'
+  [void][Orrery.Wall]::SystemParametersInfo(0x14, 0, [string]$rec.wallpaper.path, 3)
+  Ok "wallpaper restored"
+}
+
+Remove-Item $State -Recurse -Force
+Ok "removed $State"
+Write-Host "────────────────────────────────────────`n" -ForegroundColor DarkGray

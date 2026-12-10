@@ -1,0 +1,51 @@
+-- Orrery formatting helpers for Rainmeter skins (units follow docs/design-system/conventions.md §3).
+-- Called inline: [&mLua:bytes([mNetIn:])] with DynamicVariables=1.
+
+local UNITS = { 'B', 'KIB', 'MIB', 'GIB', 'TIB' }
+local CORES = tonumber(os.getenv('NUMBER_OF_PROCESSORS')) or 1
+
+function Initialize() end
+
+-- 3205 -> "3.13KIB"; under 1 KiB -> "235B"
+function bytes(n, dec)
+  n = tonumber(n) or 0
+  local i = 1
+  while n >= 1024 and i < #UNITS do n = n / 1024; i = i + 1 end
+  if i == 1 then return string.format('%dB', n) end
+  return string.format('%.' .. (dec or 2) .. 'f%s', n, UNITS[i])
+end
+
+-- "9.8 / 32GIB": used and total share one unit (the total's)
+function ratio(used, total)
+  used, total = tonumber(used) or 0, tonumber(total) or 0
+  local i, div = 1, 1
+  while total / div >= 1024 and i < #UNITS do div = div * 1024; i = i + 1 end
+  local fmt = (total / div) >= 100 and '%.0f / %.0f%s' or '%.1f / %.1f%s'
+  return string.format(fmt, used / div, total / div, UNITS[i])
+end
+
+-- seconds -> two units, largest first: "41D 06H", "3H 12M", "13M 42S"
+function dur(s)
+  s = math.floor(tonumber(s) or 0)
+  local d, h, m = math.floor(s / 86400), math.floor(s % 86400 / 3600), math.floor(s % 3600 / 60)
+  if d > 0 then return string.format('%dD %02dH', d, h) end
+  if h > 0 then return string.format('%dH %02dM', h, m) end
+  return string.format('%dM %02dS', m, s % 60)
+end
+
+-- per-process CPU from "% Processor Time" (summed over cores) -> share of the whole machine
+function cpu(v) return string.format('%.1f', (tonumber(v) or 0) / CORES) end
+
+function pct(part, whole)
+  part, whole = tonumber(part) or 0, tonumber(whole) or 0
+  if whole <= 0 then return '--' end
+  return string.format('%.1f', part / whole * 100)
+end
+
+-- performance-counter instance "msedge#3" -> "msedge", cut to n characters
+function name(s, n)
+  s = tostring(s or ''):gsub('#%d+$', '')
+  n = tonumber(n) or 16
+  if #s > n then s = s:sub(1, n - 1) .. '~' end
+  return s
+end

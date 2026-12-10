@@ -1,0 +1,31 @@
+// Orrery fastfetch config — palette {{palette}} · ORRERY OS {{version}}
+// Rendered from platforms/shared/src by design-system/build/build.mjs. Same layout on Linux and Windows.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": { "type": "none" },
+  "display": {
+    "separator": "",
+    "brightColor": false,
+    "key": { "width": 13 },
+    "color": { "keys": "38;2;{{key|ansi}}", "output": "38;2;{{bright|ansi}}", "separator": "38;2;{{muted|ansi}}" },
+    "bar": { "char": { "elapsed": "■", "total": "·" } },
+    "percent": { "type": 2, "color": { "green": "38;2;{{bright|ansi}}", "yellow": "38;2;{{warn|ansi}}", "red": "38;2;{{danger|ansi}}" } }
+  },
+  "modules": [
+    { "type": "custom", "format": "\u001b[38;2;{{header|ansi}}m// SYSINFO — ORRERY OS {{version}}" },
+    { "type": "custom", "format": "\u001b[38;2;{{header|ansi}}m──────────────────────────────────────" },
+    { "type": "os",       "key": "OS" },
+    { "type": "host",     "key": "HOST" },
+    { "type": "kernel",   "key": "KERNEL" },
+    { "type": "uptime",   "key": "UPTIME" },
+    { "type": "shell",    "key": "SHELL" },
+    { "type": "terminal", "key": "TERMINAL" },
+    { "type": "cpu",      "key": "CPU" },
+    { "type": "gpu",      "key": "GPU" },
+    { "type": "memory",   "key": "MEM.ALLOC" },
+    { "type": "disk",     "key": "DISK.{mountpoint}" },
+    { "type": "localip",  "key": "NET.IP" },
+    { "type": "custom", "format": "\u001b[38;2;{{header|ansi}}m──────────────────────────────────────" },
+    { "type": "custom", "format": "\u001b[38;2;{{muted|ansi}}mPALETTE — {{palette|upper}}" }
+  ]
+}

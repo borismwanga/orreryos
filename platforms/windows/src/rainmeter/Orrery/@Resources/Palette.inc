@@ -1,0 +1,22 @@
+; Orrery palette {{palette}} — rendered by design-system/build/build.mjs. Colours are R,G,B(,A).
+[Variables]
+Bg={{bg|rgbc}}
+Surface={{surface|rgbc}}
+Line={{line|rgbc}}
+Muted={{muted|rgbc}}
+Header={{header|rgbc}}
+Key={{key|rgbc}}
+Value2={{value2|rgbc}}
+Text={{text|rgbc}}
+Bright={{bright|rgbc}}
+Accent={{accent|rgbc}}
+Fill={{fill|rgbc}}
+Warn={{warn|rgbc}}
+Danger={{danger|rgbc}}
+OrbitFaint={{orbit|rgbc}},{{orbitAlpha.faint|a255}}
+OrbitDim={{orbit|rgbc}},{{orbitAlpha.dim|a255}}
+OrbitMid={{orbit|rgbc}},{{orbitAlpha.mid|a255}}
+OrbitHi={{orbit|rgbc}},{{orbitAlpha.hi|a255}}
+OrbitLabel={{orbitLabel|rgbc}}
+OrbitLabelBright={{orbitLabelBright|rgbc}}
+Version={{version}}

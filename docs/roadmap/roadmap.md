@@ -14,7 +14,8 @@ Inventory, reference catalog, architecture proposal, palette study.
 - ✅ Logo: ARM (04) → `assets/brand/`.
 - ⏳ Visual check of NOMAD on the stick; palettes B/C on the Debian laptop.
 
-## Phase 2 — Windows 11 (`platforms/windows/`) · tested on 0xD01
+## Phase 2 — Windows 11 (`platforms/windows/`) · tested on 0xD01 — first pass installed 2026-12-10
+Done: 1–4 and 6 (Terminal schemes/profile, Starship, fastfetch, Rainmeter panels, installer with main|sides layout). Open: icons, mark wallpaper.
 Hardware: main 2560×1440 + two portrait 1080×1920 screens.
 1. Windows Terminal colour schemes A/B/C + profile defaults (font, padding, no acrylic).
 2. Starship prompt (shared config with Linux) for PowerShell; PowerShell 7 optional.
