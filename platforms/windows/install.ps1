@@ -53,17 +53,18 @@ if (-not $HostCode) { Fail "first install needs -HostCode (e.g. -HostCode 0xD01)
 Ok "host code $HostCode"
 
 # ── tools ────────────────────────────────────────────────────────────────────
-$Rainmeter = @("$env:ProgramFiles\Rainmeter\Rainmeter.exe", "${env:ProgramFiles(x86)}\Rainmeter\Rainmeter.exe") |
-  Where-Object { Test-Path $_ } | Select-Object -First 1
+# ORRERY_RAINMETER: path to Rainmeter.exe for portable installs; when set, only that path is checked
+$candidates = if ($env:ORRERY_RAINMETER) { @($env:ORRERY_RAINMETER) } else { @("$env:ProgramFiles\Rainmeter\Rainmeter.exe", "${env:ProgramFiles(x86)}\Rainmeter\Rainmeter.exe") }
+$Rainmeter = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $Rainmeter) { Fail "Rainmeter not found. Install: winget install Rainmeter.Rainmeter" }
 $Starship = (Get-Command starship -ErrorAction SilentlyContinue).Source
 if (-not $Starship) {
   $Starship = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter starship.exe -ErrorAction SilentlyContinue |
     Select-Object -First 1 -ExpandProperty FullName
 }
-if (-not $Starship) { Fail "Starship not found. Install: winget install Starship.Starship" }
 $WtState = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState'
-Ok "rainmeter, starship$(if (Test-Path $WtState) { ', windows terminal' })"
+Ok "rainmeter$(if ($Starship) { ', starship' })$(if (Test-Path $WtState) { ', windows terminal' })"
+if (-not $Starship) { Say "starship not found: the terminal profile uses the plain prompt (winget install Starship.Starship)" }
 
 function Backup-Once($path, $name) {
   $dest = Join-Path $Backup $name
@@ -85,7 +86,10 @@ if (Test-Path $WtState) {
   New-Item -ItemType Directory -Force $fragDir | Out-Null
   $icon = Join-Path $State 'orrery.ico'
   Copy-Item (Join-Path $Repo 'assets\brand\favicon.ico') $icon -Force
-  $cmd  = "powershell.exe -NoLogo -NoExit -Command `"`$env:STARSHIP_CONFIG='$State\starship.toml'; Invoke-Expression (& '$Starship' init powershell --print-full-init | Out-String)`""
+  $cmd  = 'powershell.exe -NoLogo'
+  if ($Starship) {
+    $cmd = "powershell.exe -NoLogo -NoExit -Command `"`$env:STARSHIP_CONFIG='$State\starship.toml'; Invoke-Expression (& '$Starship' init powershell --print-full-init | Out-String)`""
+  }
   $frag = [IO.File]::ReadAllText((Join-Path $Here 'dist\terminal\orrery.json'))
   $frag = $frag.Replace('"__COMMANDLINE__"', (ConvertTo-Json $cmd)).Replace('"__ICON__"', (ConvertTo-Json $icon)).
                Replace('__SCHEME__', "Orrery $($Palette.ToUpper())")

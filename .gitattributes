@@ -10,3 +10,4 @@ platforms/shared/** text eol=lf
 platforms/windows/** text eol=lf
 *.ps1 text eol=crlf
 *.ico binary
+*.cmd text eol=crlf

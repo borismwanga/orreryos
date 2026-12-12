@@ -12,7 +12,18 @@ fully reversible.
 | Wallpaper | flat palette ground | written by `install.ps1` |
 
 ## Install
-Needs Rainmeter and Starship: `winget install Rainmeter.Rainmeter` and `winget install Starship.Starship`.
+**Double-click `Install Orrery.cmd`.** The guided setup:
+1. checks what's installed. **Rainmeter is required**: if it's missing, the setup shows how to install it
+   (`winget install Rainmeter.Rainmeter` or rainmeter.net) and stops without changing anything. Starship, Windows
+   Terminal and fastfetch are optional.
+2. asks the host code (suggested: `0xD01` for a desktop, `0xL…` for a laptop; remembered afterwards),
+3. shows the three palettes as colour swatches and asks A, B or C (Enter = A),
+4. asks MAIN or SIDES (only when more than one screen is connected),
+5. asks whether to set the flat wallpaper, then runs `install.ps1`.
+
+Portable Rainmeter: set `ORRERY_RAINMETER` to its `Rainmeter.exe` before running the setup.
+
+Without questions (scripts, or to change one setting):
 
 ```powershell
 # first install: give this machine's host code (see design-system/README.md)
