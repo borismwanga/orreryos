@@ -20,8 +20,10 @@ param(
   [ValidateSet('main', 'sides')] [string] $Layout = 'main',
   # Host code for panel headers, e.g. 0xD01. Remembered after the first install.
   [ValidatePattern('^0x[0-9A-Z]{2,5}$')] [string] $HostCode,
-  # flat: palette ground · orrery: ground + the ARM mark drawn faintly, planet in the accent colour · keep: don't touch
-  [ValidateSet('flat', 'orrery', 'keep')] [string] $Wallpaper = 'flat',
+  # flat: the palette's ground colour (A black, B dark blue, C charcoal) · keep: don't touch
+  [ValidateSet('flat', 'keep')] [string] $Wallpaper = 'flat',
+  # a moving orrery behind the panels, centred on the main screen (Rainmeter skin Orrery\Backdrop)
+  [switch] $Backdrop,
   # all: Orrery colours and font on every Terminal profile (cmd, PowerShell, WSL) · orrery: only the Orrery profile
   [ValidateSet('all', 'orrery')] [string] $Terminal = 'all',
   # don't run fastfetch when the Orrery terminal opens
@@ -191,6 +193,12 @@ $pos = [ordered]@{
   'Orrery\Chrono' = @{ X = $left.Left + 30;     Y = $left.Bottom - 40;   AX = '0%';   AY = '100%' }
   'Orrery\Orbit'  = @{ X = $right.Right - 20;   Y = $right.Bottom - 20;  AX = '100%'; AY = '100%' }
 }
+if ($Backdrop) {
+  # centred on the main screen, 92% of its height, drawn behind the panels (lowest LoadOrder)
+  $b = $primary.Bounds
+  $pos['Orrery\Backdrop'] = @{ X = $b.Left + [int]($b.Width / 2); Y = $b.Top + [int]($b.Height / 2); AX = '50%'; AY = '50%'; Order = -10 }
+  [IO.File]::WriteAllText((Join-Path $skins '@Resources\Screen.inc'), "[Variables]`r`nSize=$([int]($b.Height * 0.92))`r`n", [Text.Encoding]::Unicode)
+}
 
 $rmData = Join-Path $env:APPDATA 'Rainmeter'
 $rmIni = Join-Path $rmData 'Rainmeter.ini'
@@ -215,17 +223,15 @@ foreach ($k in $pos.Keys) {
   $p = $pos[$k]
   $ini += "[$k]", 'Active=1', "WindowX=$($p.X)", "WindowY=$($p.Y)", "AnchorX=$($p.AX)", "AnchorY=$($p.AY)",
           'AlwaysOnTop=-2', 'ClickThrough=1', 'Draggable=0', 'SnapEdges=0', 'KeepOnScreen=0',
-          'SavePosition=1', 'LoadOrder=0', 'FadeDuration=250', ''
+          'SavePosition=1', "LoadOrder=$(if ($p.Order) { $p.Order } else { 0 })", 'FadeDuration=250', ''
 }
 $layoutDir = Join-Path $rmData 'Layouts\Orrery'
 New-Item -ItemType Directory -Force $layoutDir | Out-Null
 [IO.File]::WriteAllText((Join-Path $layoutDir 'Rainmeter.ini'), ($ini -join "`r`n"), [Text.Encoding]::Unicode)
 Start-Process $Rainmeter -ArgumentList '!LoadLayout', 'Orrery'
-Ok "rainmeter layout '$Layout' loaded"
+Ok "rainmeter layout '$Layout' loaded$(if ($Backdrop) { ' + moving orrery' })"
 
-# ── wallpaper ────────────────────────────────────────────────────────────────
-# flat: the palette ground. orrery: the same ground with the ARM mark (assets/brand) drawn large and faint,
-# centred on the main screen; the planet carries the accent colour, so B and C are visible at a glance.
+# ── wallpaper: the palette's ground colour ───────────────────────────────────
 if ($Wallpaper -ne 'keep') {
   $desk = 'HKCU:\Control Panel\Desktop'
   if (-not $rec.ContainsKey('wallpaper')) {
@@ -234,36 +240,17 @@ if ($Wallpaper -ne 'keep') {
   }
   $tok = Get-Content (Join-Path $Repo 'design-system\dist\tokens.json') -Raw | ConvertFrom-Json
   $pal = $tok.palettes.$Palette
-  $col = { param($hex, $alpha) $c = [System.Drawing.ColorTranslator]::FromHtml($hex); [System.Drawing.Color]::FromArgb([int](255 * $alpha), $c) }
-  $w = 64; $h = 64
-  if ($Wallpaper -eq 'orrery') { $w = $primary.Bounds.Width; $h = $primary.Bounds.Height }
-  $bmp = New-Object System.Drawing.Bitmap $w, $h
+  $bmp = New-Object System.Drawing.Bitmap 64, 64
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.Clear((& $col $pal.bg 1))
-  if ($Wallpaper -eq 'orrery') {
-    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $cx = $w / 2; $cy = $h / 2; $r = $h * 0.30                    # mark geometry: 64-grid, radius 26, arm at -45°
-    # drawn like the orbit widget at wallpaper scale: hairlines and small bodies (sizes in px, as in orbital.lua)
-    $line = New-Object System.Drawing.Pen ((& $col $pal.orbit $pal.'orbitAlpha.mid')), 1.2
-    $faint = New-Object System.Drawing.Pen ((& $col $pal.orbit $pal.'orbitAlpha.dim')), 1
-    $g.DrawArc($line, [float]($cx - $r), [float]($cy - $r), [float](2 * $r), [float](2 * $r), -90, 240)
-    $px = $cx + $r * [Math]::Cos(-[Math]::PI / 4); $py = $cy + $r * [Math]::Sin(-[Math]::PI / 4)
-    $g.DrawLine($faint, [float]$cx, [float]$cy, [float]$px, [float]$py)
-    $dot = { param($x, $y, $rad, $color) $g.FillEllipse((New-Object System.Drawing.SolidBrush $color), [float]($x - $rad), [float]($y - $rad), [float](2 * $rad), [float](2 * $rad)) }
-    $ring = { param($x, $y, $rad, $pen) $g.DrawEllipse($pen, [float]($x - $rad), [float]($y - $rad), [float](2 * $rad), [float](2 * $rad)) }
-    & $dot $cx $cy 7 (& $col $pal.orbit $pal.'orbitAlpha.hi')
-    & $ring $cx $cy 12 $faint
-    & $dot $px $py 5 (& $col $pal.accent $pal.'orbitAlpha.hi')
-    & $ring $px $py 10 $faint
-  }
-  $g.Dispose()
-  $wall = Join-Path $State "wallpaper-$Wallpaper-$Palette.png"
+  $g.Clear([System.Drawing.ColorTranslator]::FromHtml($pal.bg)); $g.Dispose()
+  Get-ChildItem $State -Filter 'wallpaper-*.png' | Remove-Item
+  $wall = Join-Path $State "wallpaper-$Palette.png"
   $bmp.Save($wall, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
   Set-ItemProperty $desk -Name WallpaperStyle -Value '10'
   Set-ItemProperty $desk -Name TileWallpaper -Value '0'
   Add-Type -Namespace Orrery -Name Wall -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d);'
   [void][Orrery.Wall]::SystemParametersInfo(0x14, 0, $wall, 3)
-  Ok "wallpaper $Wallpaper ($($pal.bg))"
+  Ok "wallpaper $($pal.bg)"
 }
 
 # ── record ───────────────────────────────────────────────────────────────────

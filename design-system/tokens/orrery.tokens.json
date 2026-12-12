@@ -35,16 +35,16 @@
     },
 
     "b": {
-      "$description": "Blue. OPTIONAL. The project-brief palette: cool-tinted greys, blue accent used broadly.",
+      "$description": "Blue. OPTIONAL. Dark blue ground, cool greys, blue accent used broadly.",
       "color": {
-        "bg":               { "$type": "color", "$value": "#080A0C" },
-        "surface":          { "$type": "color", "$value": "#101418" },
-        "hover":            { "$type": "color", "$value": "#182026" },
-        "selection":        { "$type": "color", "$value": "#1F2B34" },
-        "line":             { "$type": "color", "$value": "#252D33" },
-        "disabled":         { "$type": "color", "$value": "#303A42" },
-        "faint":            { "$type": "color", "$value": "#434D56" },
-        "muted":            { "$type": "color", "$value": "#535D66" },
+        "bg":               { "$type": "color", "$value": "#0A121B" },
+        "surface":          { "$type": "color", "$value": "#101A24" },
+        "hover":            { "$type": "color", "$value": "#17222D" },
+        "selection":        { "$type": "color", "$value": "#1C2B39" },
+        "line":             { "$type": "color", "$value": "#22303C" },
+        "disabled":         { "$type": "color", "$value": "#2E3B47" },
+        "faint":            { "$type": "color", "$value": "#3F4C58" },
+        "muted":            { "$type": "color", "$value": "#56636F" },
         "link":             { "$type": "color", "$value": "#7DABCA" },
         "header":           { "$type": "color", "$value": "#87919A" },
         "key":              { "$type": "color", "$value": "#87919A" },
@@ -52,7 +52,7 @@
         "text":             { "$type": "color", "$value": "#E5E9EC" },
         "bright":           { "$type": "color", "$value": "#E5E9EC" },
         "accent":           { "$type": "color", "$value": "#7DABCA" },
-        "accentInk":        { "$type": "color", "$value": "#080A0C" },
+        "accentInk":        { "$type": "color", "$value": "#0A121B" },
         "fill":             { "$type": "color", "$value": "#7DABCA" },
         "ok":               { "$type": "color", "$value": "#7DABCA" },
         "highlight":        { "$type": "color", "$value": "rgba(125, 171, 202, 0.15)" },
@@ -65,9 +65,14 @@
     },
 
     "c": {
-      "$description": "Mono + signal. OPTIONAL. Palette A with blue reserved for interaction: focus, caret, selection.",
+      "$description": "Mono + signal. OPTIONAL. Charcoal ground, A's greys, blue for focus, caret, selection and live markers.",
       "extends": "a",
       "color": {
+        "bg":               { "$type": "color", "$value": "#121518", "$description": "dark cool charcoal, lighter than A's black" },
+        "surface":          { "$type": "color", "$value": "#191D21" },
+        "hover":            { "$type": "color", "$value": "#20252A" },
+        "line":             { "$type": "color", "$value": "#2C3237" },
+        "accentInk":        { "$type": "color", "$value": "#121518" },
         "selection":        { "$type": "color", "$value": "#1C2A33" },
         "accent":           { "$type": "color", "$value": "#7DABCA" },
         "highlight":        { "$type": "color", "$value": "rgba(125, 171, 202, 0.13)" }

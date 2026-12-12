@@ -10,9 +10,9 @@ LineWidth=1
 #The color (RGBA) of the outer stroke.
 OuterStrokeColor=255;;255;;255;;0
 #The starting color (RGBA) of the fill gradient.
-FillStartColor=10;;10;;10;;0
+FillStartColor=18;;21;;24;;0
 #The ending color (RGBA) of the fill gradient.
-FillEndColor=10;;10;;10;;0
+FillEndColor=18;;21;;24;;0
 #The color (RGBA) of the inner stroke.
 InnerStrokeColor=0;;0;;0;;0
 

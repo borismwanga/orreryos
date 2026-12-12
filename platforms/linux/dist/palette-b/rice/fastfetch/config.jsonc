@@ -7,7 +7,7 @@
     "separator": "",
     "brightColor": false,
     "key": { "width": 13 },
-    "color": { "keys": "38;2;135;145;154", "output": "38;2;229;233;236", "separator": "38;2;83;93;102" },
+    "color": { "keys": "38;2;135;145;154", "output": "38;2;229;233;236", "separator": "38;2;86;99;111" },
     "bar": { "char": { "elapsed": "■", "total": "·" } },
     "percent": { "type": 2, "color": { "green": "38;2;229;233;236", "yellow": "38;2;230;201;122", "red": "38;2;255;85;85" } }
   },
@@ -26,6 +26,6 @@
     { "type": "disk",     "key": "DISK.{mountpoint}" },
     { "type": "localip",  "key": "NET.IP" },
     { "type": "custom", "format": "\u001b[38;2;135;145;154m──────────────────────────────────────" },
-    { "type": "custom", "format": "\u001b[38;2;125;171;202m› \u001b[38;2;83;93;102mPALETTE — B" }
+    { "type": "custom", "format": "\u001b[38;2;125;171;202m› \u001b[38;2;86;99;111mPALETTE — B" }
   ]
 }

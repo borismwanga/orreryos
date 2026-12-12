@@ -51,8 +51,8 @@ fi
 # --- Stage 8: Wallpaper ---
 CFG="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
 if grep -q "wallpaperplugin=org.kde.color" "$CFG" 2>/dev/null && \
-   grep -q "Color=10,10,10" "$CFG" 2>/dev/null; then
-    check "STAGE.08 WALL" "$OK" "plain color #0a0a0a"
+   grep -q "Color=18,21,24" "$CFG" 2>/dev/null; then
+    check "STAGE.08 WALL" "$OK" "plain color #121518"
 else
     plugin=$(grep -m1 "^wallpaperplugin=" "$CFG" 2>/dev/null | cut -d= -f2)
     check "STAGE.08 WALL" "$FAIL" "plugin=${plugin:-unknown}, color drift"

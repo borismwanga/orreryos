@@ -10,14 +10,14 @@
 }
 
 window#waybar {
-    background: rgba(8, 10, 12, 0.78);
+    background: rgba(10, 18, 27, 0.78);
     color: #e5e9ec;
     border-bottom: 1px solid rgba(229, 233, 236, 0.08);
 }
 
 #workspaces { padding: 0 4px; }
 #workspaces button {
-    color: #434d56;
+    color: #3f4c58;
     padding: 0 6px;
     background: transparent;
 }
@@ -46,7 +46,7 @@ window#waybar {
 
 #battery.warning  { color: #e6c97a; }
 #battery.critical { color: #ff5555; }
-#network.disconnected { color: #434d56; }
+#network.disconnected { color: #3f4c58; }
 
 #tray {
     padding: 0 6px;

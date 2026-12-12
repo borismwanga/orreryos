@@ -2,7 +2,7 @@
 add_newline = false
 
 format = """
-[// ](fg:#535d66)$username[@](fg:#535d66)$hostname[ — ](fg:#535d66)$directory$git_branch$git_status$cmd_duration
+[// ](fg:#56636f)$username[@](fg:#56636f)$hostname[ — ](fg:#56636f)$directory$git_branch$git_status$cmd_duration
 [▸](fg:#7dabca) """
 
 [username]
@@ -24,7 +24,7 @@ truncation_symbol = "…/"
 truncate_to_repo = false
 
 [git_branch]
-format = "[ — ](fg:#535d66)[$branch]($style)"
+format = "[ — ](fg:#56636f)[$branch]($style)"
 style = "fg:#87919a"
 symbol = ""
 
@@ -43,8 +43,8 @@ renamed = " >"
 deleted = " -"
 
 [cmd_duration]
-format = "[ — ](fg:#535d66)[${duration}]($style)"
-style = "fg:#535d66"
+format = "[ — ](fg:#56636f)[${duration}]($style)"
+style = "fg:#56636f"
 min_time = 1000
 
 [character]

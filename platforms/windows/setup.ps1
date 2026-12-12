@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Any answer can be given as a parameter to skip its question:
-    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper orrery -Terminal all -Fastfetch yes
+    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper flat -Backdrop yes -Terminal all -Fastfetch yes
   -DryRun prints the install command instead of running it.
 #>
 [CmdletBinding()]
@@ -13,7 +13,8 @@ param(
   [string] $HostCode,
   [ValidateSet('a', 'b', 'c')] [string] $Palette,
   [ValidateSet('main', 'sides')] [string] $Layout,
-  [ValidateSet('flat', 'orrery', 'keep')] [string] $Wallpaper,
+  [ValidateSet('flat', 'keep')] [string] $Wallpaper,
+  [ValidateSet('yes', 'no')] [string] $Backdrop,
   [ValidateSet('all', 'orrery')] [string] $Terminal,
   [ValidateSet('yes', 'no')] [string] $Fastfetch,
   [switch] $DryRun
@@ -115,16 +116,21 @@ if (-not $Layout) {
 }
 Line ' OK ' 'LAYOUT' $Layout.ToUpper()
 
-# ── 05 wallpaper ─────────────────────────────────────────────────────────────
+# ── 05 wallpaper + moving orrery ─────────────────────────────────────────────
 Head 'WALLPAPER'
 if (-not $Wallpaper) {
-  Write-Host "  1  FLAT    the palette's ground colour, like the Linux desktop"
-  Write-Host "  2  ORRERY  the same ground with the ARM mark drawn faintly; the planet takes the accent colour"
-  Write-Host "  3  KEEP    leave your current wallpaper"
-  do { $c = Ask 'Wallpaper 1, 2 or 3' '1' } until ($c -in '1', '2', '3')
-  $Wallpaper = @{ '1' = 'flat'; '2' = 'orrery'; '3' = 'keep' }[$c]
+  Write-Host "  1  FLAT  the palette's ground colour: A black, B dark blue, C charcoal"
+  Write-Host "  2  KEEP  leave your current wallpaper"
+  do { $c = Ask 'Wallpaper 1 or 2' '1' } until ($c -in '1', '2')
+  $Wallpaper = @{ '1' = 'flat'; '2' = 'keep' }[$c]
 }
 Line ' OK ' 'WALLPAPER' $Wallpaper.ToUpper()
+if (-not $Backdrop) {
+  Write-Host "  A moving orrery (sun, five planets, the Moon) can turn slowly behind the panels on the main screen." -ForegroundColor DarkGray
+  do { $c = (Ask 'Add the moving orrery? Y or N' 'N').ToUpper() } until ($c -in 'Y', 'N')
+  $Backdrop = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
+}
+Line ' OK ' 'MOVING ORRERY' $Backdrop.ToUpper()
 
 # ── 06 terminal ──────────────────────────────────────────────────────────────
 if ($wt) {
@@ -146,6 +152,7 @@ $runArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $He
           '-HostCode', $HostCode, '-Palette', $Palette, '-Layout', $Layout, '-Wallpaper', $Wallpaper)
 if ($Terminal) { $runArgs += '-Terminal', $Terminal }
 if ($Fastfetch -eq 'no') { $runArgs += '-NoFastfetch' }
+if ($Backdrop -eq 'yes') { $runArgs += '-Backdrop' }
 if ($DryRun) { Write-Host "`n  DRY RUN: powershell $($runArgs -join ' ')`n" -ForegroundColor Gray; exit 0 }
 & powershell.exe @runArgs
 exit $LASTEXITCODE

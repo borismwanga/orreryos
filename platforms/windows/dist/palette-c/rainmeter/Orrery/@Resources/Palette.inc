@@ -1,8 +1,8 @@
 ; Orrery palette c — rendered by design-system/build/build.mjs. Colours are R,G,B(,A).
 [Variables]
-Bg=10,10,10
-Surface=18,18,18
-Line=42,42,42
+Bg=18,21,24
+Surface=25,29,33
+Line=44,50,55
 Muted=102,102,102
 Header=136,136,136
 Key=170,170,170

@@ -48,10 +48,10 @@
     },
     {
       "name": "Orrery B",
-      "background": "#080A0C",
+      "background": "#0A121B",
       "foreground": "#E5E9EC",
       "cursorColor": "#7DABCA",
-      "selectionBackground": "#1F2B34",
+      "selectionBackground": "#1C2B39",
       "black": "#282E33",
       "red": "#888F93",
       "green": "#A9AFB4",
@@ -71,7 +71,7 @@
     },
     {
       "name": "Orrery C",
-      "background": "#0A0A0A",
+      "background": "#121518",
       "foreground": "#E0E0E0",
       "cursorColor": "#7DABCA",
       "selectionBackground": "#1C2A33",

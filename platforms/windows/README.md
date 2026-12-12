@@ -10,6 +10,7 @@ fully reversible.
 | Prompt | Starship, same config as Linux (only loaded inside the Orrery profile) | `../shared/src/starship.toml` |
 | System info | fastfetch, same config as Linux | `../shared/src/fastfetch/config.jsonc` |
 | Wallpaper | flat palette ground | written by `install.ps1` |
+| Moving orrery (optional) | Rainmeter skin: Sun, Mercury–Jupiter on real period ratios (Earth = 240 s), Moon, Earth in the accent colour; sized to 92% of the main screen's height | `src/rainmeter/Orrery/Backdrop/` |
 
 ## Install
 **Double-click `Install Orrery.cmd`.** The guided setup:
@@ -19,8 +20,8 @@ fully reversible.
 2. asks the host code (suggested: `0xD01` for a desktop, `0xL…` for a laptop; remembered afterwards),
 3. shows the three palettes as colour swatches and asks A, B or C (Enter = A),
 4. asks MAIN or SIDES (only when more than one screen is connected),
-5. asks the wallpaper: FLAT (palette ground), ORRERY (ground + the ARM mark drawn faintly, planet in the accent
-   colour) or KEEP,
+5. asks the wallpaper: FLAT (the palette's ground: A black `#0A0A0A`, B dark blue `#0A121B`, C charcoal `#121518`)
+   or KEEP, and whether to add the **moving orrery** behind the panels,
 6. asks whether to restyle **every** Terminal profile (cmd, PowerShell, WSL) or only the Orrery profile, and
    whether fastfetch should run when the Orrery terminal opens, then runs `install.ps1`.
 
@@ -45,7 +46,8 @@ powershell -ExecutionPolicy Bypass -File platforms\windows\uninstall.ps1
 | `-Palette` | `a` strict mono · `b` blue · `c` mono + signal | `a` |
 | `-Layout` | `main`: four corners of the primary screen · `sides`: PROCS/CHRONO on the leftmost screen, SYS/ORBIT on the rightmost | `main` |
 | `-HostCode` | e.g. `0xD01` | remembered |
-| `-Wallpaper` | `flat` · `orrery` · `keep` | `flat` |
+| `-Wallpaper` | `flat` (palette ground) · `keep` | `flat` |
+| `-Backdrop` | moving orrery centred on the main screen, behind the panels | off |
 | `-Terminal` | `all`: Orrery look on every profile via `profiles.defaults` · `orrery`: only the Orrery profile | `all` |
 | `-NoFastfetch` | don't run fastfetch when the Orrery terminal opens | off |
 
