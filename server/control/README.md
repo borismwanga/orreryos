@@ -61,8 +61,10 @@ While the file doesn't exist and `HOMEPAGE_URL` is set, the service still reads 
 **Proxmox, for Control (read + power only):**
 1. Datacenter → Permissions → Roles → *Create*: `OrreryPower` with `VM.PowerMgmt` only.
 2. Users → *Add*: `orrery-ctl`, realm *Proxmox VE authentication server* (`orrery-ctl@pve`).
-3. Permissions → *Add* → *User Permission*: path `/`, user `orrery-ctl@pve`, role **PVEAuditor**; and again path
-   `/vms`, role **OrreryPower**.
+3. Permissions → *Add* → *User Permission*: path `/`, user `orrery-ctl@pve`, role **PVEAuditor**; then path
+   `/vms`, roles **PVEAuditor** *and* **OrreryPower**. A permission on `/vms` replaces the one inherited from `/`,
+   so with OrreryPower alone there the token sees no VMs.
+   (CLI: `pveum acl modify /vms --users orrery-ctl@pve --roles PVEAuditor,OrreryPower`.)
 4. API Tokens → *Add*: user `orrery-ctl@pve`, token ID `control`, *Privilege Separation* unticked
    → `PVE_TOKEN_ID=orrery-ctl@pve!control`, secret in `PVE_TOKEN_SECRET`.
 
