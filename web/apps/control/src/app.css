@@ -13,6 +13,9 @@
 .brand { color: var(--o-bright); letter-spacing: .06em; }
 .sources { display: flex; flex-wrap: wrap; gap: 6px 18px; flex: 1; }
 .src { display: inline-flex; align-items: center; gap: 6px; }
+.pal { display: inline-flex; align-items: center; gap: 4px; }
+.pal button { font: inherit; color: var(--o-muted); background: none; border: 1px solid var(--o-line); padding: 0 6px; cursor: pointer; }
+.pal button[aria-pressed="true"] { color: var(--o-accent); border-color: var(--o-accent); }
 
 .grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px 48px; align-content: start; }
 @media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }

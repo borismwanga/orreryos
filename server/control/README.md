@@ -50,6 +50,15 @@ cd ../server/control && go build -o bin/orrery-control . && ./bin/orrery-control
 # → http://localhost:8080   (npm run dev -w @orrery/control proxies /api to it on :5173)
 ```
 
+## Palette
+`ORRERY_PALETTE` (`a`, `b` or `c`, a stack environment variable) sets the default for everyone; change it in
+Portainer and redeploy. The **PAL A B C** switch in the page header overrides it for that browser only (kept in
+its local storage); picking the server's palette again removes the override.
+
+## Planets
+VMs named after planets orbit in their real order (mercury inside jupiter); any other name goes outside them,
+ordered by VM id.
+
 ## Endpoints
 `GET /api/snapshot` (JSON) · `GET /api/stream` (Server-Sent Events, a snapshot after every change) · `GET /` the page.
 

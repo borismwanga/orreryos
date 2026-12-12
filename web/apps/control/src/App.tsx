@@ -10,6 +10,23 @@ const ratio = (u: number, t: number) => { const big = t >= 1024 * GIB; const d =
 const dur = (s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   return d ? `${d}D ${pad(h)}H` : h ? `${h}H ${pad(m)}M` : `${m}M`; };
 const dotState = (s: SrcState): State => (s === 'off' ? 'nosignal' : s);
+// VMs named after planets orbit in the real order; any other name goes outside them, by VM id
+const SOLAR = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+const rank = (v: VM) => { const i = SOLAR.indexOf(v.name.toLowerCase()); return i < 0 ? SOLAR.length : i; };
+
+// palette: the server's ORRERY_PALETTE, unless this viewer picked another one (kept in this browser only)
+const PAL_KEY = 'orrery.control.palette';
+function usePalette(server: string | undefined) {
+  const [own, setOwn] = useState<string | null>(() => { try { return localStorage.getItem(PAL_KEY); } catch { return null; } });
+  const pal = own ?? server;
+  useEffect(() => { if (pal) document.documentElement.dataset.palette = pal; }, [pal]);
+  const pick = (p: string) => {
+    const next = p === server ? null : p;   // picking the server's palette drops the override
+    try { next ? localStorage.setItem(PAL_KEY, next) : localStorage.removeItem(PAL_KEY); } catch { /* storage blocked */ }
+    setOwn(next);
+  };
+  return { pal, pick };
+}
 
 // ── live snapshot over Server-Sent Events, with the connection state ────────────────────────────────────
 function useSnapshot() {
@@ -27,12 +44,12 @@ function useSnapshot() {
 export default function App() {
   const { snap, link } = useSnapshot();
   useNow();   // re-render each second so ages stay current
-  useEffect(() => { if (snap?.palette) document.documentElement.dataset.palette = snap.palette; }, [snap?.palette]);
+  const palette = usePalette(snap?.palette);
   if (!snap) return <div className="boot muted">// CONTROL — {link === 'lost' ? 'NO.SIGNAL: orrery-control is not answering' : 'CONNECTING…'}</div>;
   const h = snap.hostCode;
   return (
     <div className="page">
-      <Top snap={snap} link={link} />
+      <Top snap={snap} link={link} {...palette} />
       <main className="grid">
         <section className="system" aria-label="System view">
           <div className="o-panel-h">// SYSTEM.{h} — SOL</div>
@@ -63,7 +80,7 @@ function srcLabel(src: Source | undefined) {
   return src.state === 'live' ? 'LIVE' : 'NO.SIGNAL';
 }
 
-function Top({ snap, link }: { snap: Snapshot; link: string }) {
+function Top({ snap, link, pal, pick }: { snap: Snapshot; link: string; pal?: string; pick: (p: string) => void }) {
   const order = ['inventory', 'probes', 'proxmox', 'portainer', 'ntfy'];
   return (
     <header className="top">
@@ -74,6 +91,10 @@ function Top({ snap, link }: { snap: Snapshot; link: string }) {
         </span>; })}
       </span>
       <span className="muted">STREAM <span className={link === 'live' ? 'v2' : 'warn'}>{link.toUpperCase()}</span> · SYNC <span className="v2">{hhmm(new Date(snap.at))}</span></span>
+      <span className="pal muted" role="group" aria-label="Palette">PAL
+        {['a', 'b', 'c'].map(p => <button key={p} type="button" aria-pressed={pal === p} onClick={() => pick(p)}
+          title={p === snap.palette ? 'server default' : 'this browser only'}>{p.toUpperCase()}</button>)}
+      </span>
     </header>
   );
 }
@@ -83,12 +104,16 @@ function SystemOrrery({ snap }: { snap: Snapshot }) {
   const start = useMemo(() => new Date(), []);
   const t = useTimeLapse(1, start).getTime() - start.getTime();   // ms since load; 1 day/s just drives rotation
   const spin = (period: number) => ((t / 864e5) / period) * 2 * Math.PI;   // `period` in simulated days
-  const C = 260, vms = snap.vms;
+  const C = 260, vms = [...snap.vms].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
   const host = snap.host;
   const o = (a: string) => `rgba(var(--o-orbit-rgb), var(--o-orbit-alpha-${a}))`;
   const col = (s: SrcState) => (s === 'live' ? 'var(--o-ok)' : s === 'warn' || s === 'stale' ? 'var(--o-warn)' : s === 'fault' ? 'var(--o-danger)' : 'none');
   const vmState = (v: VM): SrcState => (snap.sources.proxmox?.state !== 'live' ? 'nosignal' : v.status === 'running' ? 'live' : 'fault');
-  const rings = vms.map((_, i) => 120 + i * 95);
+  const moonsOf = (v: VM) => snap.services.filter(s => s.planet === v.name);
+  const moonR = (n: number) => (n > 6 ? 58 : n ? 46 : 0);
+  // spread the planet rings so the outermost planet's moon orbit stays inside the dial (r 250)
+  const outer = 245 - Math.max(moonR(vms.length ? moonsOf(vms[vms.length - 1]).length : 0), 12);
+  const rings = vms.map((_, i) => (vms.length < 2 ? Math.min(150, outer) : 105 + (i * (outer - 105)) / (vms.length - 1)));
   return (
     <svg viewBox="0 0 520 520" className="o-orrery" role="img" aria-label="SOL with its virtual machines and services">
       <circle cx={C} cy={C} r={250} fill="none" stroke={o('dim')} strokeWidth={0.6} />
@@ -105,8 +130,7 @@ function SystemOrrery({ snap }: { snap: Snapshot }) {
       {vms.map((v, i) => {
         const a = -Math.PI / 3 + i * (Math.PI * 0.85) + spin(400 + i * 300), r = rings[i];
         const x = C + Math.cos(a) * r, y = C + Math.sin(a) * r, st = vmState(v);
-        const moons = snap.services.filter(s => s.planet === v.name);
-        const mr = moons.length > 6 ? 58 : 46;
+        const moons = moonsOf(v), mr = moonR(moons.length);
         return <g key={v.name}>
           {moons.length > 0 && <circle cx={x} cy={y} r={mr} fill="none" stroke={o('dim')} strokeWidth={0.6} strokeDasharray="1 3" />}
           <circle cx={x} cy={y} r={9} fill={col(st)} stroke={col(st) === 'none' ? 'var(--o-muted)' : 'none'} strokeWidth={1} />
