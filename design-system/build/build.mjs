@@ -244,8 +244,8 @@ ${IDS.map(id => `\t"${id}": {\n${names.map(n => `\t\t${(field(n) + ':').padEnd(w
       cursorShape: 'filledBox',
       opacity: 92,
       useAcrylic: false,
-      tabTitle: 'ORRERY',
-      suppressApplicationTitle: true,
+      // the shell sets "orrery - <folder>" / "orrery - <Command>" (install.ps1 writes terminal-boot.ps1)
+      tabTitle: 'orrery',
       bellStyle: 'none',
     }],
     schemes: IDS.map(scheme),

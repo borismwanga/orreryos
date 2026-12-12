@@ -61,10 +61,12 @@ export default function App() {
         <div className="side">
           <Node snap={snap} />
           <VMs snap={snap} />
+          <Dns snap={snap} />
         </div>
         <Services snap={snap} />
         <div className="side">
           <Containers snap={snap} />
+          <Monitors snap={snap} />
           <Alerts snap={snap} />
         </div>
       </main>
@@ -81,7 +83,7 @@ function srcLabel(src: Source | undefined) {
 }
 
 function Top({ snap, link, pal, pick }: { snap: Snapshot; link: string; pal?: string; pick: (p: string) => void }) {
-  const order = ['inventory', 'probes', 'proxmox', 'portainer', 'ntfy'];
+  const order = ['inventory', 'probes', 'proxmox', 'portainer', 'ntfy', 'adguard', 'kuma'];
   return (
     <header className="top">
       <span className="brand">ORRERY CONTROL <span className="muted">· SOL</span></span>
@@ -231,6 +233,38 @@ function Alerts({ snap }: { snap: Snapshot }) {
             <span><StatusDot state={m.priority >= 5 ? 'fault' : m.priority >= 4 ? 'warn' : 'live'} /> <span className="o-v">{(m.title || m.topic).toUpperCase()}</span>
               <div className="read v2">{m.message}</div></span>
           </div>; })}
+    </Panel>
+  );
+}
+
+function Dns({ snap }: { snap: Snapshot }) {
+  const src = snap.sources.adguard, d = snap.dns;
+  const pct = d && d.queries ? (d.blocked / d.queries) * 100 : 0;
+  const n = (v: number) => v.toLocaleString('en-US').replace(/,/g, ' ');
+  return (
+    <Panel name="DNS" host={snap.hostCode} qualifier={`EUROPA${d?.days ? ` · ${d.days * 24}H` : ''}`} caption={`SRC — ADGUARD HOME API · ${srcLabel(src)}${d?.version ? ` · ${d.version.toUpperCase()}` : ''}`}>
+      {!d ? <Off src={src} what="add an AdGuard login (ADGUARD_USER, ADGUARD_PASSWORD)" /> : <>
+        <KV k="PROTECTION" v={d.protection ? 'ON' : 'OFF'} tone={d.protection ? 'v2' : 'warn'} />
+        <KV k="QUERIES" v={n(d.queries)} />
+        <div className="meter"><span className="o-k">BLOCKED</span><Bar value={pct} /><span className="o-v">{n(d.blocked)} · {pct.toFixed(1)}%</span></div>
+        <KV k="AVG.TIME" v={`${d.avgMs.toFixed(1)}MS`} tone="v2" />
+        {d.topBlocked.map((c, i) => <KV key={c.name} k={i ? '' : 'TOP.BLOCKED'} v={`${c.name} · ${n(c.n)}`} tone="muted" />)}
+      </>}
+    </Panel>
+  );
+}
+
+function Monitors({ snap }: { snap: Snapshot }) {
+  const src = snap.sources.kuma, ms = snap.monitors;
+  const up = ms.filter(m => m.state === 'live').length;
+  return (
+    <Panel name="MONITORS" host={snap.hostCode} qualifier="CALLISTO" caption={`SRC — UPTIME KUMA METRICS · ${srcLabel(src)}${ms.length ? ` · ${up} / ${ms.length} UP` : ''}`}>
+      {ms.length === 0 ? <Off src={src} what="add an API key (KUMA_API_KEY)" /> : ms.map(m => <div className="vm" key={m.name}>
+        <StatusDot state={dotState(m.state)} />
+        <span className="o-v ell">{m.name}</span><span className="muted">{m.type.toUpperCase()}</span>
+        <span className={m.state === 'live' ? 'v2' : m.state === 'fault' ? 'fault' : 'muted'}>
+          {m.state === 'live' ? (m.ms ? `UP · ${m.ms}MS` : 'UP') : m.state === 'fault' ? 'DOWN' : m.state === 'warn' ? 'PENDING' : m.state === 'off' ? 'MAINTENANCE' : 'NO.SIGNAL'}</span>
+      </div>)}
     </Panel>
   );
 }

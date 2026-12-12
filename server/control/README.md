@@ -16,6 +16,8 @@ the background, keeps every credential server-side, and pushes snapshots to the 
 | ntfy | messages of the last 24 h on the configured topics | `NTFY_TOPICS` | 60 s |
 | Proxmox VE `/cluster/resources` | node CPU, memory, storage, uptime, version; each VM's status, CPU, memory | read-only API token | 15 s |
 | Portainer | containers on jupiter: state, health, image | access token | 30 s |
+| AdGuard Home `/control/stats` | DNS queries, blocked share, average time, top blocked domains, protection on/off | web UI login | 60 s |
+| Uptime Kuma `/metrics` | every monitor: up / down / pending / maintenance, response time | API key | 30 s |
 
 A source without its setting shows **OFF** and says what's missing; one that stops answering shows its last values
 as **STALE** with their age, or **NO.SIGNAL**. Nothing is ever filled in with sample data.
@@ -33,6 +35,13 @@ PVEAuditor can read everything and change nothing.
 no read-only role, so the token can do whatever its user can; Orrery Control only ever sends GET requests, and the
 token never leaves the server. If you'd rather limit it, create a dedicated user with access to the jupiter
 environment only and make the token there.
+
+**AdGuard Home:** AdGuard has no API tokens or read-only users; the API uses a login of its web UI (basic auth).
+Put it in `ADGUARD_USER` / `ADGUARD_PASSWORD`. Orrery Control only reads `/control/stats`, `/control/status` and
+`/control/stats/config`.
+
+**Uptime Kuma:** Settings → *API Keys* → *Generate* → copy into `KUMA_API_KEY`. In Uptime Kuma an API key only
+opens the `/metrics` endpoint, so it can't change anything.
 
 ## Run
 **On SOL (Portainer stack):** Stacks → *Add stack* → *Repository*: `https://github.com/borismwanga/orreryos`,

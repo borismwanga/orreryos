@@ -10,7 +10,11 @@ export interface Probe { state: SrcState; ms?: number; code?: number }
 export interface Service { name: string; role: string; note: string; group: string; url: string; planet: string; container: string; probe: Probe }
 export interface Container { name: string; state: string; status: string; image: string; health?: string }
 export interface Alert { topic: string; time: number; title?: string; message: string; priority: number }
+export interface Count { name: string; n: number }
+export interface DNS { queries: number; blocked: number; avgMs: number; protection: boolean; version?: string; days: number; topBlocked: Count[] }
+export interface Monitor { name: string; type: string; state: SrcState; ms?: number }
 export interface Snapshot {
   at: string; hostCode: string; palette: 'a' | 'b' | 'c'; sources: Record<string, Source>;
   host: Host | null; vms: VM[]; services: Service[]; containers: Container[]; alerts: Alert[];
+  dns: DNS | null; monitors: Monitor[];
 }

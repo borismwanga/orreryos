@@ -21,13 +21,15 @@ import (
 )
 
 type Config struct {
-	Listen, HostCode, Palette, HomepageURL string
-	PveURL, PveTokenID, PveTokenSecret     string
-	PveInsecureTLS                         bool
-	PortainerURL, PortainerKey             string
-	PortainerEndpoint                      int
-	NtfyURL                                string
-	NtfyTopics                             []string
+	Listen, HostCode, Palette, HomepageURL   string
+	PveURL, PveTokenID, PveTokenSecret       string
+	PveInsecureTLS                           bool
+	PortainerURL, PortainerKey               string
+	PortainerEndpoint                        int
+	NtfyURL                                  string
+	NtfyTopics                               []string
+	AdGuardURL, AdGuardUser, AdGuardPassword string
+	KumaURL, KumaKey                         string
 }
 
 // loadDotEnv sets variables from a .env file (KEY=VALUE lines) without overriding the real environment.
@@ -76,6 +78,8 @@ func loadConfig() Config {
 		PveInsecureTLS: env("PVE_INSECURE_TLS", "1") == "1",
 		PortainerURL:   env("PORTAINER_URL", ""), PortainerKey: env("PORTAINER_API_KEY", ""), PortainerEndpoint: ep,
 		NtfyURL: env("NTFY_URL", ""), NtfyTopics: topics,
+		AdGuardURL: env("ADGUARD_URL", ""), AdGuardUser: env("ADGUARD_USER", ""), AdGuardPassword: env("ADGUARD_PASSWORD", ""),
+		KumaURL: env("KUMA_URL", ""), KumaKey: env("KUMA_API_KEY", ""),
 	}
 }
 
@@ -107,7 +111,8 @@ func main() {
 	for _, c := range []struct {
 		fn func(context.Context)
 		d  time.Duration
-	}{{Proxmox(cfg, st), 15 * time.Second}, {Portainer(cfg, st), 30 * time.Second}, {Ntfy(cfg, st), 60 * time.Second}} {
+	}{{Proxmox(cfg, st), 15 * time.Second}, {Portainer(cfg, st), 30 * time.Second}, {Ntfy(cfg, st), 60 * time.Second},
+		{AdGuard(cfg, st), 60 * time.Second}, {Kuma(cfg, st), 30 * time.Second}} {
 		if c.fn != nil {
 			every(ctx, c.d, c.fn)
 		}

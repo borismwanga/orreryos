@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -351,5 +352,145 @@ func Ntfy(cfg Config, st *Store) func(context.Context) {
 			st.Update(func(s *Snapshot) { s.Alerts = alerts })
 		}
 		setSource(st, "ntfy", err)
+	}
+}
+
+// ── AdGuard Home: DNS statistics (basic auth; AdGuard has no API tokens) ─────────────────────────────────
+
+func basicAuth(user, pass string) map[string]string {
+	return map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+pass))}
+}
+
+func AdGuard(cfg Config, st *Store) func(context.Context) {
+	if cfg.AdGuardPassword == "" {
+		st.Update(func(s *Snapshot) { s.Sources["adguard"] = Source{State: Off, Error: "no ADGUARD_PASSWORD"} })
+		return nil
+	}
+	auth := basicAuth(cfg.AdGuardUser, cfg.AdGuardPassword)
+	base := strings.TrimRight(cfg.AdGuardURL, "/") + "/control"
+	return func(ctx context.Context) {
+		var stats struct {
+			NumDNSQueries       int64              `json:"num_dns_queries"`
+			NumBlockedFiltering int64              `json:"num_blocked_filtering"`
+			AvgProcessingTime   float64            `json:"avg_processing_time"` // seconds
+			TopBlockedDomains   []map[string]int64 `json:"top_blocked_domains"`
+		}
+		var status struct {
+			ProtectionEnabled bool   `json:"protection_enabled"`
+			Version           string `json:"version"`
+		}
+		var info struct {
+			Interval int64 `json:"interval"` // milliseconds
+		}
+		err := getJSON(ctx, plainClient, base+"/stats", auth, &stats)
+		if err == nil {
+			err = getJSON(ctx, plainClient, base+"/status", auth, &status)
+		}
+		if err == nil {
+			_ = getJSON(ctx, plainClient, base+"/stats/config", auth, &info)
+			d := &DNS{Queries: stats.NumDNSQueries, Blocked: stats.NumBlockedFiltering, AvgMS: stats.AvgProcessingTime * 1000,
+				Protection: status.ProtectionEnabled, Version: status.Version, Days: int(info.Interval / 86400000), TopBlocked: []Count{}}
+			for _, m := range stats.TopBlockedDomains {
+				for k, v := range m {
+					if len(d.TopBlocked) < 3 {
+						d.TopBlocked = append(d.TopBlocked, Count{Name: k, N: v})
+					}
+				}
+			}
+			st.Update(func(s *Snapshot) { s.DNS = d })
+		}
+		setSource(st, "adguard", err)
+	}
+}
+
+// ── Uptime Kuma: monitor status from /metrics (Prometheus text, API key as basic-auth password) ──────────
+
+// promLabel returns the value of one label in a Prometheus sample line, e.g. monitor_name="io".
+func promLabel(line, key string) string {
+	i := strings.Index(line, key+`="`)
+	if i < 0 {
+		return ""
+	}
+	rest := line[i+len(key)+2:]
+	var b strings.Builder
+	for j := 0; j < len(rest); j++ {
+		if rest[j] == '\\' && j+1 < len(rest) {
+			j++
+		} else if rest[j] == '"' {
+			break
+		}
+		b.WriteByte(rest[j])
+	}
+	return b.String()
+}
+
+func Kuma(cfg Config, st *Store) func(context.Context) {
+	if cfg.KumaKey == "" {
+		st.Update(func(s *Snapshot) { s.Sources["kuma"] = Source{State: Off, Error: "no KUMA_API_KEY"} })
+		return nil
+	}
+	auth := basicAuth("", cfg.KumaKey)
+	u := strings.TrimRight(cfg.KumaURL, "/") + "/metrics"
+	return func(ctx context.Context) {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		req.Header.Set("Authorization", auth["Authorization"])
+		res, err := plainClient.Do(req)
+		mons := map[string]*Monitor{}
+		order := []string{}
+		if err == nil {
+			defer res.Body.Close()
+			if res.StatusCode != http.StatusOK {
+				err = fmt.Errorf("HTTP %d", res.StatusCode)
+			} else {
+				sc := bufio.NewScanner(io.LimitReader(res.Body, 8<<20))
+				sc.Buffer(make([]byte, 64<<10), 1<<20)
+				for sc.Scan() {
+					line := sc.Text()
+					metric, _, _ := strings.Cut(line, "{")
+					if metric != "monitor_status" && metric != "monitor_response_time" {
+						continue
+					}
+					name := promLabel(line, "monitor_name")
+					var v float64
+					if j := strings.LastIndexByte(line, ' '); j < 0 || name == "" {
+						continue
+					} else if _, e := fmt.Sscanf(line[j+1:], "%g", &v); e != nil {
+						continue
+					}
+					m, ok := mons[name]
+					if !ok {
+						m = &Monitor{Name: name, Type: promLabel(line, "monitor_type"), State: NoSignal}
+						mons[name] = m
+						order = append(order, name)
+					}
+					if metric == "monitor_response_time" {
+						if v > 0 {
+							m.MS = int64(v)
+						}
+						continue
+					}
+					switch int(v) { // Uptime Kuma: 0 down, 1 up, 2 pending, 3 maintenance
+					case 0:
+						m.State = Fault
+					case 1:
+						m.State = Live
+					case 2:
+						m.State = Warn
+					case 3:
+						m.State = Off
+					}
+				}
+				err = sc.Err()
+			}
+		}
+		if err == nil {
+			list := make([]Monitor, 0, len(order))
+			for _, n := range order {
+				list = append(list, *mons[n])
+			}
+			sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
+			st.Update(func(s *Snapshot) { s.Monitors = list })
+		}
+		setSource(st, "kuma", err)
 	}
 }

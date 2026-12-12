@@ -90,6 +90,30 @@ type Alert struct {
 	Priority int    `json:"priority"`
 }
 
+// DNS is AdGuard Home's own statistics over its configured period (24 h by default).
+type DNS struct {
+	Queries    int64   `json:"queries"`
+	Blocked    int64   `json:"blocked"`
+	AvgMS      float64 `json:"avgMs"`
+	Protection bool    `json:"protection"`
+	Version    string  `json:"version,omitempty"`
+	Days       int     `json:"days"` // length of the statistics period
+	TopBlocked []Count `json:"topBlocked"`
+}
+
+type Count struct {
+	Name string `json:"name"`
+	N    int64  `json:"n"`
+}
+
+// Monitor is one Uptime Kuma monitor, from its /metrics endpoint.
+type Monitor struct {
+	Name  string `json:"name"`
+	Type  string `json:"type"`
+	State State  `json:"state"` // live (up), fault (down), warn (pending), off (maintenance)
+	MS    int64  `json:"ms,omitempty"`
+}
+
 // Snapshot is everything the page shows. Collectors update their part; /api/stream pushes it on change.
 type Snapshot struct {
 	At         time.Time         `json:"at"`
@@ -101,6 +125,8 @@ type Snapshot struct {
 	Services   []Service         `json:"services"`
 	Containers []Container       `json:"containers"`
 	Alerts     []Alert           `json:"alerts"`
+	DNS        *DNS              `json:"dns"`
+	Monitors   []Monitor         `json:"monitors"`
 }
 
 // Store holds the current snapshot and notifies subscribers after every update.
@@ -113,7 +139,7 @@ type Store struct {
 func NewStore(hostCode, palette string) *Store {
 	return &Store{
 		snap: Snapshot{HostCode: hostCode, Palette: palette, Sources: map[string]Source{}, VMs: []VM{}, Services: []Service{},
-			Containers: []Container{}, Alerts: []Alert{}},
+			Containers: []Container{}, Alerts: []Alert{}, Monitors: []Monitor{}},
 		subs: map[chan struct{}]struct{}{},
 	}
 }

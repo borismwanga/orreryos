@@ -17,8 +17,7 @@
       "cursorShape": "filledBox",
       "opacity": 92,
       "useAcrylic": false,
-      "tabTitle": "ORRERY",
-      "suppressApplicationTitle": true,
+      "tabTitle": "orrery",
       "bellStyle": "none"
     }
   ],

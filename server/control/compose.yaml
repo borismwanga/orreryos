@@ -27,3 +27,8 @@ services:
       PORTAINER_ENDPOINT_ID: ${PORTAINER_ENDPOINT_ID:-0}
       NTFY_URL: ${NTFY_URL:-http://thebe.sol.lan}
       NTFY_TOPICS: ${NTFY_TOPICS:-sol-alerts,sol-updates}
+      ADGUARD_URL: ${ADGUARD_URL:-http://europa.sol.lan}
+      ADGUARD_USER: ${ADGUARD_USER:-}
+      ADGUARD_PASSWORD: ${ADGUARD_PASSWORD:-}
+      KUMA_URL: ${KUMA_URL:-http://callisto.sol.lan}
+      KUMA_API_KEY: ${KUMA_API_KEY:-}
