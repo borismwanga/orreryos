@@ -9,8 +9,17 @@
 param(
   [ValidateSet('a', 'b', 'c')] [string] $Palette = 'a',
   [Parameter(Mandatory)] [string] $State,
+  # folder with the installed Orrery .ico files (install.ps1 -Icons); enables the known-folder icons
+  [string] $IconDir,
   [switch] $Restore
 )
+# Known folders: Explorer's Home, sidebar and This PC take these folders' icons from the KnownFolder definitions
+$Known = [ordered]@{
+  '{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}' = 'desktop';   '{FDD39AD0-238F-46AF-ADB4-6C85480369C7}' = 'documents'
+  '{374DE290-123F-4565-9164-39C4925E467B}' = 'downloads'; '{33E28130-4E1E-4676-835A-98395C3BC3BB}' = 'pictures'
+  '{4BD8D571-6D19-48D3-BE97-422220080E43}' = 'music';     '{18989B1D-99B5-455B-841C-AB7C74E4DDFC}' = 'videos'
+}
+$KF = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FolderDescriptions'
 $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Repo = (Resolve-Path (Join-Path $Here '..\..')).Path
@@ -29,6 +38,7 @@ if ($Restore) {
     if ($d.Value.existed) { Set-ItemProperty $key -Name '(default)' -Value $d.Value.value }
     else { Remove-Item "$Drives\$($d.Name)" -Recurse -Force -ErrorAction SilentlyContinue }
   }
+  if ($rec.known) { foreach ($k in $rec.known.psobject.Properties) { Set-ItemProperty "$KF\$($k.Name)" -Name Icon -Value $k.Value } }
   if ($null -eq $rec.acrylic) { Remove-ItemProperty $Policy -Name DisableAcrylicBackgroundOnLogon -ErrorAction SilentlyContinue }
   else { Set-ItemProperty $Policy -Name DisableAcrylicBackgroundOnLogon -Value $rec.acrylic -Type DWord }
   Remove-Item $Record -Force
@@ -38,10 +48,21 @@ if ($Restore) {
 
 $rec = if (Test-Path $Record) { Get-Content $Record -Raw | ConvertFrom-Json } else { $null }
 $first = -not $rec
-$out = @{ drives = @{}; acrylic = $null }
+$out = @{ drives = @{}; acrylic = $null; known = @{} }
 if (-not $first) {
   foreach ($d in $rec.drives.psobject.Properties) { $out.drives[$d.Name] = @{ existed = $d.Value.existed; value = $d.Value.value } }
   $out.acrylic = $rec.acrylic
+  if ($rec.known) { foreach ($k in $rec.known.psobject.Properties) { $out.known[$k.Name] = $k.Value } }
+}
+
+# known-folder icons (Desktop, Documents, Downloads, Pictures, Music, Videos)
+if ($IconDir -and (Test-Path $IconDir)) {
+  foreach ($g in $Known.Keys) {
+    $key = "$KF\$g"
+    if (-not (Test-Path $key)) { continue }
+    if (-not $out.known.ContainsKey($g)) { $out.known[$g] = (Get-ItemProperty $key).Icon }
+    Set-ItemProperty $key -Name Icon -Value "$(Join-Path $IconDir "$($Known[$g]).ico"),0"
+  }
 }
 
 # drive icons

@@ -450,6 +450,7 @@ if ($Colors) {
 # ── administrator parts (UAC prompt) ─────────────────────────────────────────
 if ($Admin) {
   $adminArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Here 'admin.ps1'), '-Palette', $Palette, '-State', $State)
+  if ($Icons) { $adminArgs += '-IconDir', $iconDir }
   Say "asking for administrator rights (drive icons, sign-in screen without blur)..."
   try {
     $proc = Start-Process powershell.exe -Verb RunAs -ArgumentList $adminArgs -Wait -PassThru

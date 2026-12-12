@@ -80,11 +80,16 @@ All backups and state live in `%USERPROFILE%\.config\orrery\`.
   if Windows Spotlight was on, uninstall turns it back on. Windows' own clock and fonts stay on top of the image.
 
 ## Notes
+- **Folder icons, known limit:** Windows resolves the Orrery icon for Desktop, Documents, Downloads, Pictures, Music
+  and Videos (desktop.ini, shell entries and, with `-Admin`, the KnownFolder definitions all point to it), and it
+  shows in your user folder, file dialogs and shortcuts. Windows 11's new File Explorer **Home page and sidebar**
+  still draw their own built-in icons for Downloads, Documents, Pictures, Music and Videos; there's no supported
+  way to change those. Desktop, This PC and the drives do change there.
 - **Terminal icon:** the Orrery tab uses a plain PNG (`assets/icons/png`), because Windows Terminal doesn't show
   PNG-compressed `.ico` files. The **taskbar** icon of Windows Terminal belongs to its Store package and can't be
   changed, not even as administrator (editing a signed package breaks it and updates overwrite it).
 - **Administrator parts** live in `admin.ps1` and run only after the UAC prompt: drive icons
-  (`HKLM\…\Explorer\DriveIcons`) and `DisableAcrylicBackgroundOnLogon` (sharp sign-in screen). Originals go to
+  (`HKLM\…\Explorer\DriveIcons`), known-folder icons (`HKLM\…\Explorer\FolderDescriptions\{id}\Icon`) and `DisableAcrylicBackgroundOnLogon` (sharp sign-in screen). Originals go to
   `admin.json`; `uninstall.ps1` restores them through the same prompt.
 - Rainmeter reads Unicode only from UTF-16 LE files, so the installer converts `.ini`/`.inc` from the UTF-8 sources.
 - Rainmeter values passed into Lua use the nested form `[&mMeasure:]`, not `[mMeasure:]`.
