@@ -71,7 +71,9 @@ All backups and state live in `%USERPROFILE%\.config\orrery\`.
   Profiles with their own colour settings keep them.
 - `%USERPROFILE%\.config\fastfetch\config.jsonc` (an existing non-Orrery config is backed up).
 - Wallpaper path and style in `HKCU\Control Panel\Desktop`.
-- Icons: `desktop.ini` in your six main folders (originals copied byte for byte), HKCU `Explorer\CLSID\…\DefaultIcon`
+- Icons: `desktop.ini` in your six main folders (originals copied byte for byte), per-user
+  `Software\Classes\CLSID\…\DefaultIcon` overrides for the built-in folder entries that File Explorer shows in its
+  sidebar and This PC (desktop.ini alone doesn't reach those), HKCU `Explorer\CLSID\…\DefaultIcon`
   overrides for the desktop icons, and the icon of pinned taskbar shortcuts. Store apps (Settings, Terminal) and
   drives (needs admin) keep their icons. If some icons stay cached, sign out and back in.
 - Lock screen picture (WinRT `LockScreen` API, per user). The previous picture is copied to the backup folder;

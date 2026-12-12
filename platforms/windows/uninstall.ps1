@@ -79,6 +79,12 @@ if ($rec -and $rec.icons) {
       if ($null -eq $v.Value) { Remove-ItemProperty $key -Name $v.Name -ErrorAction SilentlyContinue } else { Set-ItemProperty $key -Name $v.Name -Value $v.Value }
     }
   }
+  if ($rec.knownIcons) {
+    foreach ($g in $rec.knownIcons.psobject.Properties) {
+      # only remove what install.ps1 created; a pre-existing user override is left alone
+      if (-not $g.Value) { Remove-Item "HKCU:\Software\Classes\CLSID\$($g.Name)\DefaultIcon" -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+  }
   $wsh = New-Object -ComObject WScript.Shell
   foreach ($p in $rec.icons.pins.psobject.Properties) {
     if (Test-Path $p.Name) { $l = $wsh.CreateShortcut($p.Name); $l.IconLocation = $p.Value; $l.Save() }

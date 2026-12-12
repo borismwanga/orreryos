@@ -353,6 +353,23 @@ if ($Icons) {
     foreach ($v in $clsid[$g].Keys) { Set-ItemProperty $key -Name $v -Value "$(& $ic $clsid[$g][$v]),0" }
   }
 
+  # File Explorer's sidebar and This PC show these folders through built-in shell entries with their own icons
+  # (HKLM ...\Classes\CLSID\{id}\DefaultIcon); a per-user copy under HKCU\Software\Classes takes precedence.
+  $known = [ordered]@{
+    '{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}' = 'desktop';  '{d3162b92-9365-467a-956b-92703aca08af}' = 'documents'
+    '{088e3905-0323-4b02-9826-5d99428e115f}' = 'downloads'; '{3dfdf296-dbec-4fb4-81d1-6a3438bcf4de}' = 'music'
+    '{24ad3ad4-a569-4530-98e1-ab02f9417aa8}' = 'pictures'; '{f86fa3ab-70d2-4fc7-9c99-fcbf05467f3a}' = 'videos'
+  }
+  if (-not $rec.ContainsKey('knownIcons')) {
+    $rec['knownIcons'] = @{}
+    foreach ($g in $known.Keys) { $rec['knownIcons'][$g] = Test-Path "HKCU:\Software\Classes\CLSID\$g\DefaultIcon" }
+  }
+  foreach ($g in $known.Keys) {
+    $key = "HKCU:\Software\Classes\CLSID\$g\DefaultIcon"
+    New-Item $key -Force | Out-Null
+    Set-ItemProperty $key -Name '(default)' -Value "$(& $ic $known[$g]),0"
+  }
+
   # pinned taskbar shortcuts: browsers and File Explorer (Store apps such as Settings or Terminal can't be changed)
   $map = @{ 'brave.exe' = 'browser'; 'chrome.exe' = 'browser'; 'msedge.exe' = 'browser'; 'firefox.exe' = 'browser'; 'zen.exe' = 'browser'
             'code.exe' = 'code'; 'discord.exe' = 'chat'; 'steam.exe' = 'game'; 'spotify.exe' = 'music'; 'thunderbird.exe' = 'mail' }
