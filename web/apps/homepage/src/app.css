@@ -50,3 +50,13 @@
 
 .status { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   border-top: 1px solid var(--o-line); padding-top: 10px; margin-top: 40px; color: var(--o-muted); }
+
+.actions { display: flex; gap: 12px; margin: 6px 0 4px; }
+.actions button, .note-del { background: none; border: 0; padding: 0; cursor: pointer; color: var(--o-key); }
+.actions button:hover:not(:disabled), .note-del:hover { color: var(--o-bright); }
+.actions button:disabled { color: var(--o-disabled); cursor: default; }
+.note-list { display: grid; margin-top: 6px; }
+.note-row { grid-template-columns: 2ch 3.5ch minmax(0, 1fr) 2ch; }
+.note-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--o-value2); }
+.note-row.is-selected .note-title { color: var(--o-bright); }
+.note-del { color: var(--o-muted); text-align: right; }

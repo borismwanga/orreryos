@@ -132,6 +132,9 @@ if (Test-Path (Join-Path $State 'admin.json')) {
   } catch { Write-Host "  ──  administrator rights declined: run admin.ps1 -State `"$State`" -Restore from an elevated PowerShell later" -ForegroundColor Gray; return }
 }
 
+$sysJs = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\..\web\apps\homepage\dist\system.js'
+if (Test-Path $sysJs) { Remove-Item $sysJs -Force; Ok "browser homepage no longer follows this machine" }
+
 Remove-Item $State -Recurse -Force
 Ok "removed $State"
 Write-Host "────────────────────────────────────────`n" -ForegroundColor DarkGray

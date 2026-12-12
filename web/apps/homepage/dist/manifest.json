@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Orrery OS V1 new-tab page: chrono, command bar, shortcuts, orbit and SOL reachability.",
   "chrome_url_overrides": { "newtab": "index.html" },
+  "permissions": ["topSites"],
   "host_permissions": ["http://*.sol.lan/*", "https://*.sol.lan/*", "https://api.open-meteo.com/*"],
   "icons": { "128": "icon.png" },
   "browser_specific_settings": { "gecko": { "id": "home@orrery.os", "strict_min_version": "115.0" } }

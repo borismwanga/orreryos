@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Panel, KV, Rule, StatusDot, Orrery, useNow } from '@orrery/ui';
-import { load, save, parseImport, type Settings, type Shortcut } from './config';
-import { useWeather, useProbes, conditions, windArrow } from './data';
+import { Panel, KV, Rule, StatusDot, Orrery, useNow, useTimeLapse } from '@orrery/ui';
+import { load, save, parseImport, effectivePalette, effectiveHost, MAX_NOTES, SYSTEM, type Settings, type Shortcut, type Note } from './config';
+import { useWeather, useProbes, useTopSites, conditions, windArrow } from './data';
 
 const VERSION = 'V1';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -22,7 +22,7 @@ export default function App() {
   const update = (patch: Partial<Settings>) => setS(prev => { const n = { ...prev, ...patch }; save(n); return n; });
 
   useEffect(() => {
-    document.documentElement.dataset.palette = s.palette;
+    document.documentElement.dataset.palette = effectivePalette(s);
     document.documentElement.dataset.type = s.type;
   }, [s.palette, s.type]);
 
@@ -35,16 +35,14 @@ export default function App() {
     <div className="page">
       <div className="col col-left">
         <Chrono s={s} />
-        <Notes value={s.notes} onChange={notes => update({ notes })} host={s.host} />
+        <Notes notes={s.notes} onChange={notes => update({ notes })} host={effectiveHost(s)} />
       </div>
       <div className="col col-main">
         <Command s={s} entries={entries} update={update} />
         <Index s={s} entries={entries} />
       </div>
       <div className="col col-right">
-        <Panel name="ORBIT" host={s.host} qualifier="ORRERY" caption={`HELIOCENTRIC · ${new Date().toISOString().slice(0, 10)}`}>
-          <Orrery />
-        </Panel>
+        <Orbit host={effectiveHost(s)} />
         <SolLink entries={entries} />
       </div>
       <Status s={s} />
@@ -62,7 +60,7 @@ function Chrono({ s }: { s: Settings }) {
     : w.state === 'stale' ? `SRC — OPEN-METEO · STALE ${w.at ? Math.round((Date.now() - w.at.getTime()) / 60000) + 'M' : ''}`
     : w.state === 'pending' ? 'SRC — OPEN-METEO · WAITING' : 'SRC — OPEN-METEO';
   return (
-    <Panel name="CHRONO" host={s.host} caption={cap}>
+    <Panel name="CHRONO" host={effectiveHost(s) || undefined} caption={cap}>
       <div className="clock" aria-label={`${pad(now.getHours())}:${pad(now.getMinutes())}`}>
         <span className="hm">{pad(now.getHours())}:{pad(now.getMinutes())}</span><span className="sec">{pad(now.getSeconds())}</span>
       </div>
@@ -79,11 +77,57 @@ function Chrono({ s }: { s: Settings }) {
   );
 }
 
-function Notes({ value, onChange, host }: { value: string; onChange: (v: string) => void; host: string }) {
+// a note's title: its first five words
+const noteTitle = (t: string) => { const w = t.trim().split(/\s+/).slice(0, 5).join(' '); return w.length > 34 ? w.slice(0, 33) + '…' : w || 'EMPTY'; };
+
+function Notes({ notes, onChange, host }: { notes: Note[]; onChange: (n: Note[]) => void; host: string }) {
+  const [draft, setDraft] = useState('');
+  const [open, setOpen] = useState<string | null>(null);   // id of the note being edited; null = writing a new one
+  const [msg, setMsg] = useState('');
+  const edit = (n: Note) => { setOpen(n.id); setDraft(n.text); setMsg(''); };
+  const saveNote = () => {
+    const text = draft.trim();
+    if (!text) return;
+    const at = new Date().toISOString();
+    if (open) onChange(notes.map(n => (n.id === open ? { ...n, text, at } : n)));
+    else if (notes.length >= MAX_NOTES) { setMsg(`${MAX_NOTES} notes is the limit: delete one first.`); return; }
+    else onChange([{ id: `n${Date.now()}`, text, at }, ...notes]);
+    setDraft(''); setOpen(null); setMsg('Saved.');
+  };
+  const del = (id: string) => { onChange(notes.filter(n => n.id !== id)); if (open === id) { setOpen(null); setDraft(''); } setMsg('Deleted.'); };
   return (
-    <Panel name="NOTES" host={host} caption="SAVED IN THIS BROWSER">
-      <textarea className="notes read" value={value} onChange={e => onChange(e.target.value)} rows={6}
-        placeholder="Type a note. It stays on this computer." aria-label="Notes" spellCheck={false} />
+    <Panel name="NOTES" host={host || undefined} caption={msg || `${notes.length} / ${MAX_NOTES} · SAVED IN THIS BROWSER`}>
+      <textarea className="notes read" value={draft} rows={4} spellCheck={false} id="note"
+        aria-label={open ? 'Edit note' : 'New note'} placeholder="New note. Ctrl+Enter saves."
+        onChange={e => { setDraft(e.target.value); setMsg(''); }}
+        onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveNote(); } }} />
+      <div className="actions">
+        <button type="button" onClick={saveNote} disabled={!draft.trim()}>[ SAVE ]</button>
+        {open && <button type="button" onClick={() => { setOpen(null); setDraft(''); setMsg(''); }}>[ NEW ]</button>}
+      </div>
+      {notes.length > 0 && <div className="note-list">
+        {notes.map((n, i) => <div key={n.id} className={`o-row note-row${open === n.id ? ' is-selected' : ''}`}
+          role="button" tabIndex={0} aria-label={`Open note: ${noteTitle(n.text)}`}
+          onClick={() => edit(n)} onKeyDown={e => { if (e.key === 'Enter') edit(n); }}>
+          <span className="o-mark">{open === n.id ? '›' : ' '}</span><span className="o-num">{String(i + 1).padStart(2, '0')}</span>
+          <span className="note-title">{noteTitle(n.text)}</span>
+          <button type="button" className="note-del" aria-label={`Delete note: ${noteTitle(n.text)}`}
+            onClick={e => { e.stopPropagation(); del(n.id); }}>×</button>
+        </div>)}
+      </div>}
+    </Panel>
+  );
+}
+
+function Orbit({ host }: { host: string }) {
+  const start = useMemo(() => new Date(), []);
+  const sim = useTimeLapse(365.256 / 240, start);          // one year every 4 minutes, like the desktop backdrop
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  return (
+    <Panel name="ORBIT" host={host || undefined} qualifier="ORRERY"
+      caption={still ? `HELIOCENTRIC · ${day(start)}` : `${day(sim)} · 1 YEAR = 4 MIN`}>
+      <Orrery date={sim} />
     </Panel>
   );
 }
@@ -126,7 +170,7 @@ function Command({ s, entries, update }: { s: Settings; entries: Entry[]; update
   const command = (c: string) => {
     const [cmd, arg] = c.split(/\s+/);
     const done = (m: string) => { setMsg(m); setQ(''); };
-    if (cmd === 'palette' && ['a', 'b', 'c'].includes(arg)) return done(`Palette ${arg.toUpperCase()}.`), update({ palette: arg as Settings['palette'] });
+    if (cmd === 'palette' && ['a', 'b', 'c', 'system'].includes(arg)) return done(arg === 'system' ? `Palette follows the system (${SYSTEM.palette ? SYSTEM.palette.toUpperCase() : 'none installed: A'}).` : `Palette ${arg.toUpperCase()}.`), update({ palette: arg as Settings['palette'] });
     if (cmd === 'type' && ['mono', 'sans'].includes(arg)) return done(`Type ${arg.toUpperCase()}.`), update({ type: arg as Settings['type'] });
     if (cmd === 'host' && /^0x[0-9a-z]{2,5}$/i.test(arg ?? '')) return done(`Host ${arg}.`), update({ host: '0x' + arg.slice(2).toUpperCase() });
     if (cmd === 'engine' && arg && s.engines[arg]) return done(`Default search: ${s.engines[arg].name}.`), update({ engine: arg });
@@ -138,11 +182,11 @@ function Command({ s, entries, update }: { s: Settings; entries: Entry[]; update
     }
     if (cmd === 'import') { file.current?.click(); return done('Choose the settings file.'); }
     if (cmd === 'reset') { localStorage.removeItem('orrery.home.settings'); location.reload(); return; }
-    done('Commands: /palette a|b|c · /type mono|sans · /host 0xD01 · /engine g|b|d · /export · /import · /reset');
+    done('Commands: /palette a|b|c|system · /type mono|sans · /host 0xD01 · /engine g|b|d · /export · /import · /reset');
   };
 
   return (
-    <Panel name="COMMAND" host={s.host} qualifier="SEARCH">
+    <Panel name="COMMAND" host={effectiveHost(s) || undefined} qualifier="SEARCH">
       <form className="cmd" onSubmit={e => { e.preventDefault(); run(false); }}>
         <span className="muted" aria-hidden="true">▸</span>
         <input ref={input} id="cmd" value={q} autoFocus autoComplete="off" spellCheck={false}
@@ -173,8 +217,9 @@ function Command({ s, entries, update }: { s: Settings; entries: Entry[]; update
 }
 
 function Index({ s, entries }: { s: Settings; entries: Entry[] }) {
+  const top = useTopSites(entries.map(e => e.url));
   return (
-    <Panel name="INDEX" host={s.host} qualifier="SHORTCUTS" caption={`${entries.length} SHORTCUTS · TYPE A NAME OR NUMBER ABOVE`}>
+    <Panel name="INDEX" host={effectiveHost(s) || undefined} qualifier="SHORTCUTS" caption={`${entries.length} SHORTCUTS${top && top.length ? ` + ${top.length} FREQUENT` : ''} · TYPE A NAME OR NUMBER ABOVE`}>
       <div className="groups">
         {s.groups.map(g => <div key={g.name}>
           <div className="muted gname">{g.name}</div>
@@ -183,6 +228,13 @@ function Index({ s, entries }: { s: Settings; entries: Entry[] }) {
             <span>{e.name}<br /><span className="muted small">{e.note ?? new URL(e.url).host}</span></span>
           </a>)}
         </div>)}
+        {top && top.length > 0 && <div>
+          <div className="muted gname">FREQUENT</div>
+          {top.map(t => <a key={t.url} href={t.url} className="o-row">
+            <span className="o-mark"> </span><span className="o-num">··</span>
+            <span>{(t.title || new URL(t.url).hostname).toUpperCase().slice(0, 22)}<br /><span className="muted small">{new URL(t.url).hostname.replace(/^www\./, '')}</span></span>
+          </a>)}
+        </div>}
       </div>
     </Panel>
   );
@@ -218,7 +270,7 @@ function Status({ s }: { s: Settings }) {
     return () => { removeEventListener('online', on); removeEventListener('offline', off); };
   }, []);
   return <footer className="status">
-    <span>ORRERY OS {VERSION} — HOME · {s.host} · {online ? 'ONLINE' : <span className="warn">OFFLINE</span>} · PALETTE {s.palette.toUpperCase()}</span>
+    <span>ORRERY OS {VERSION} — HOME{effectiveHost(s) ? ` · ${effectiveHost(s)}` : ''} · {online ? 'ONLINE' : <span className="warn">OFFLINE</span>} · PALETTE {effectivePalette(s).toUpperCase()}{s.palette === 'system' ? ' (SYSTEM)' : ''}</span>
     <span>PRESS / FOR COMMANDS</span>
   </footer>;
 }

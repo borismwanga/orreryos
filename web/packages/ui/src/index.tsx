@@ -54,11 +54,24 @@ export function useNow(ms = 1000) {
   return now;
 }
 
+/** Simulated date that starts at the real `start` and advances `daysPerSecond` (0 or reduced motion: stays put). */
+export function useTimeLapse(daysPerSecond: number, start?: Date) {
+  const [t, setT] = useState(() => start ?? new Date());
+  useEffect(() => {
+    const t0 = performance.now(), base = (start ?? new Date()).getTime();
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!daysPerSecond || still) { setT(new Date(base)); return; }
+    const id = setInterval(() => setT(new Date(base + ((performance.now() - t0) / 1000) * daysPerSecond * 864e5)), 100);
+    return () => clearInterval(id);
+  }, [daysPerSecond, start]);
+  return t;
+}
+
 /**
  * Orrery with the planets at their real heliocentric positions for `date` (default: now, refreshed each minute).
  * Earth carries the accent colour ("you are here"). Geometry matches the wallpapers and the desktop backdrop.
  */
-export function Orrery({ date, labels = true, title = 'Orrery: Sun, Mercury, Venus, Earth and Moon, Mars, Jupiter at today\'s positions' }:
+export function Orrery({ date, labels = true, title = 'Orrery: Sun, Mercury, Venus, Earth and Moon, Mars, Jupiter' }:
   { date?: Date; labels?: boolean; title?: string }) {
   const now = useNow(60_000);
   const d = date ?? now;

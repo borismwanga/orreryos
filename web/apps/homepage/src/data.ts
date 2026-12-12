@@ -44,6 +44,28 @@ export function useWeather(lat: number, lon: number) {
   return state;
 }
 
+// ── most visited sites: the browser's own list (extension "topSites" permission) ──────────────────────────
+// Only available when the page runs as the new-tab extension. Sites whose host is already a shortcut are left out.
+export interface TopSite { title: string; url: string }
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+export function useTopSites(exclude: string[], max = 6) {
+  const [sites, setSites] = useState<TopSite[] | null>(null);   // null = not available here
+  const key = exclude.join('|');
+  useEffect(() => {
+    const g = globalThis as { browser?: { topSites?: { get(): Promise<TopSite[]> } }; chrome?: { topSites?: { get(): Promise<TopSite[]> } } };
+    const api = g.browser?.topSites ?? g.chrome?.topSites;
+    if (!api) { setSites(null); return; }
+    const skip = new Set(exclude.map(host));
+    api.get().then(list => setSites(list
+      .filter(s => /^https?:/.test(s.url) && !skip.has(host(s.url)))
+      .filter((s, i, a) => a.findIndex(o => host(o.url) === host(s.url)) === i)
+      .slice(0, max))).catch(() => setSites(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, max]);
+  return sites;
+}
+
 // ── service probes: can this browser reach the service? (no-cors request, so only reachability + latency) ─
 export interface Probe { state: State; ms?: number }
 

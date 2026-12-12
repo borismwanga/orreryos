@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["vite/client"], "noEmit": true },
-  "include": ["src", "../../packages/ui/src", "vite.config.ts"]
+  "include": ["src", "../../packages/ui/src"]
 }

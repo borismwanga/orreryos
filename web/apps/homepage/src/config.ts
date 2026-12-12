@@ -2,6 +2,7 @@
 // Everything here is editable through /export → edit → /import; nothing is hard-wired in the components.
 
 export type Palette = 'a' | 'b' | 'c';
+export type PaletteChoice = Palette | 'system';
 export type TypeMode = 'mono' | 'sans';
 
 export interface Shortcut {
@@ -11,25 +12,31 @@ export interface Shortcut {
   probe?: boolean;       // check reachability from the browser (SOL services)
 }
 export interface Group { name: string; items: Shortcut[] }
+export interface Note { id: string; text: string; at: string }   // at: ISO time of the last save
+
+/** Written by the platform installer next to the page (dist/system.js): the machine's Orrery settings. */
+export interface SystemInfo { palette?: Palette; type?: TypeMode; host?: string; platform?: string }
+export const SYSTEM: SystemInfo = (globalThis as { ORRERY_SYSTEM?: SystemInfo }).ORRERY_SYSTEM ?? {};
+export const MAX_NOTES = 5;
 
 export interface Settings {
   version: 1;
-  host: string;                                   // host code shown in panel headers (design-system/README.md)
-  palette: Palette;
+  host: string;                                   // host code in panel headers; '' = the installed system's (or none)
+  palette: PaletteChoice;                         // 'system' = follow the installed Orrery palette
   type: TypeMode;
   location: { name: string; lat: number; lon: number };
   engine: string;                                 // default search engine key
   engines: Record<string, { name: string; url: string }>;   // url with %s
   groups: Group[];
-  notes: string;
+  notes: Note[];
 }
 
 // Seeded from SOL's own service list (gethomepage /api/services on home.sol.lan, 2026-12-12).
 // Proxmox isn't probed: its self-signed TLS certificate makes a browser probe fail even when it's up.
 export const DEFAULTS: Settings = {
   version: 1,
-  host: '0xD01',
-  palette: 'a',
+  host: '',
+  palette: 'system',
   type: 'mono',
   location: { name: 'Ghent, BE', lat: 51.05, lon: 3.72 },
   engine: 'g',
@@ -61,11 +68,11 @@ export const DEFAULTS: Settings = {
     ] },
     { name: 'MEDIA', items: [
       { name: 'YOUTUBE',   url: 'https://www.youtube.com',     note: 'video' },
-      { name: 'SPOTIFY',   url: 'https://open.spotify.com',    note: 'music' },
+      { name: 'APPLE MUSIC', url: 'https://music.apple.com',   note: 'music' },
       { name: 'REDDIT',    url: 'https://www.reddit.com',      note: 'reddit' },
     ] },
   ],
-  notes: '',
+  notes: [],
 };
 
 const KEY = 'orrery.home.settings';
@@ -73,7 +80,7 @@ const KEY = 'orrery.home.settings';
 export function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw), version: 1 };
+    if (raw) return migrate({ ...DEFAULTS, ...JSON.parse(raw), version: 1 });
   } catch { /* private window or blocked storage: run on defaults */ }
   return DEFAULTS;
 }
@@ -88,6 +95,19 @@ export function parseImport(text: string): Settings | string {
   try { j = JSON.parse(text); } catch { return 'not a JSON file'; }
   const s = j as Partial<Settings>;
   if (!s || typeof s !== 'object' || !Array.isArray(s.groups)) return 'no "groups" list: export your settings first to see the format';
-  if (s.palette && !['a', 'b', 'c'].includes(s.palette)) return 'palette must be a, b or c';
-  return { ...DEFAULTS, ...s, version: 1 } as Settings;
+  if (s.palette && !['a', 'b', 'c', 'system'].includes(s.palette)) return 'palette must be a, b, c or system';
+  return migrate({ ...DEFAULTS, ...s, version: 1 } as Settings);
 }
+
+/** Older saved settings: a single notes string becomes the first note; Spotify becomes Apple Music. */
+function migrate(s: Settings): Settings {
+  const legacy = s.notes as unknown;
+  if (typeof legacy === 'string') s.notes = legacy.trim() ? [{ id: 'n1', text: legacy, at: new Date().toISOString() }] : [];
+  s.groups = s.groups.map(g => ({ ...g, items: g.items.map(i => i.url === 'https://open.spotify.com'
+    ? { name: 'APPLE MUSIC', url: 'https://music.apple.com', note: 'music' } : i) }));
+  return s;
+}
+
+/** Palette actually shown: an explicit choice, else the installed system's, else A. */
+export const effectivePalette = (s: Settings): Palette => (s.palette === 'system' ? SYSTEM.palette ?? 'a' : s.palette);
+export const effectiveHost = (s: Settings) => s.host || SYSTEM.host || '';

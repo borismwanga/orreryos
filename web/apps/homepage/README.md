@@ -1,6 +1,11 @@
 # Orrery Web — homepage
 
-The new-tab page: chrono + weather, command bar, numbered shortcuts, real-position orbit, SOL reachability, notes.
+The new-tab page: chrono + weather, command bar, numbered shortcuts + the browser's most visited sites, a moving
+orbit, SOL reachability, and up to 5 notes.
+
+**Palette:** follows the machine's installed Orrery palette (`dist/system.js`, written by
+`platforms/windows/install.ps1`; host code too). `/palette b` overrides it on the page, `/palette system` follows
+again. Without an installed system (SOL container, plain checkout) it uses A and shows no host code.
 Built with React + Vite on `@orrery/ui` (`web/packages/ui`), styled only by `design-system/dist/tokens.css`.
 
 ## Use it
@@ -15,7 +20,7 @@ Built with React + Vite on `@orrery/ui` (`web/packages/ui`), styled only by `des
 words search that engine; anything else searches the default engine. Ctrl+Enter opens in a new tab. ↑/↓ choose
 among matches, Esc clears.
 
-Commands: `/palette a|b|c`, `/type mono|sans`, `/host 0xD01`, `/engine g|b|d`, `/export` (downloads your settings
+Commands: `/palette a|b|c|system`, `/type mono|sans`, `/host 0xD01`, `/engine g|b|d`, `/export` (downloads your settings
 as JSON), `/import` (load an edited file), `/reset`.
 
 ## Data and its sources
@@ -23,9 +28,10 @@ as JSON), `/import` (load an edited file), `/reset`.
 |---|---|---|
 | CHRONO | the computer's clock | — |
 | Weather | Open-Meteo (no key), every 30 min | `NO.SIGNAL`, or `STALE nM` with the last values |
-| ORBIT | mean orbital elements (J2000), positions for today | — |
+| ORBIT | mean orbital elements (J2000): starts at today's real positions, then a time-lapse (1 year = 4 min) | still with reduced motion |
+| FREQUENT | the browser's most visited sites (`topSites`), minus sites already in the shortcuts; extension only | group hidden |
 | SOL | the browser reaches each `*.sol.lan` service (`no-cors` request), every 60 s | `NO.SIGNAL` per service |
-| NOTES | this browser's storage | not saved (private window) |
+| NOTES | this browser's storage; 5 notes max, listed by their first words; click to edit, × to delete, Ctrl+Enter saves | not saved (private window) |
 
 Proxmox isn't probed: its self-signed certificate makes a browser request fail even when it's up. The SOL panel
 shows reachability from *this* browser; real health (CPU, containers, alerts) comes with Orrery Control.

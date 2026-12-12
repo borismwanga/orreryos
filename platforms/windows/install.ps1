@@ -458,6 +458,15 @@ if ($Admin) {
   } catch { Say "administrator rights declined: drive icons and sign-in screen left unchanged" }
 }
 
+# ── browser homepage: tell it this machine's palette and host (web/apps/homepage/dist/system.js) ───────
+# The page follows this unless you pick a palette on the page itself (/palette b; /palette system follows again).
+$homeDist = Join-Path $Repo 'web\apps\homepage\dist'
+if (Test-Path $homeDist) {
+  $sys = [ordered]@{ palette = $Palette; type = 'mono'; host = $HostCode; platform = 'windows'; installed = (Get-Date).ToString('yyyy-MM-dd HH:mm') }
+  [IO.File]::WriteAllText((Join-Path $homeDist 'system.js'), "window.ORRERY_SYSTEM = $($sys | ConvertTo-Json -Compress);`n", $Utf8)
+  Ok "browser homepage follows palette $($Palette.ToUpper()) and host $HostCode"
+}
+
 # ── record ───────────────────────────────────────────────────────────────────
 $rec['host'] = $HostCode; $rec['palette'] = $Palette; $rec['layout'] = $Layout
 $rec['installed'] = (Get-Date).ToString('yyyy-MM-dd HH:mm')
