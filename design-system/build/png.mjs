@@ -56,17 +56,35 @@ export function encode(img) {
     chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-// ICO file holding PNG images (Windows Vista and later, all browsers)
+// 32-bit BMP (DIB) icon image: BITMAPINFOHEADER with doubled height, bottom-up BGRA rows, then an all-zero
+// AND mask (transparency comes from the alpha channel).
+function dib(img) {
+  const { width: w, height: h, data } = img;
+  const head = Buffer.alloc(40);
+  head.writeUInt32LE(40, 0); head.writeInt32LE(w, 4); head.writeInt32LE(h * 2, 8);
+  head.writeUInt16LE(1, 12); head.writeUInt16LE(32, 14); head.writeUInt32LE(w * h * 4, 20);
+  const px = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const s = (y * w + x) * 4, d = ((h - 1 - y) * w + x) * 4;
+    px[d] = data[s + 2]; px[d + 1] = data[s + 1]; px[d + 2] = data[s]; px[d + 3] = data[s + 3];
+  }
+  const mask = Buffer.alloc(Math.ceil(w / 32) * 4 * h);
+  return Buffer.concat([head, px, mask]);
+}
+
+// ICO file. Windows' icon loader only reliably reads PNG-compressed images at 256 px, so smaller sizes are
+// stored as 32-bit BMP (needs `img`, the decoded RGBA image) and 256 px as PNG.
 export function ico(images) {
+  const blobs = images.map(({ px, png, img }) => (px < 256 && img ? dib(img) : png));
   const head = Buffer.alloc(6 + 16 * images.length);
   head.writeUInt16LE(1, 2); head.writeUInt16LE(images.length, 4);
   let offset = head.length;
-  images.forEach(({ px, png }, i) => {
+  images.forEach(({ px }, i) => {
     const e = 6 + 16 * i;
     head[e] = px >= 256 ? 0 : px; head[e + 1] = px >= 256 ? 0 : px;
     head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6);
-    head.writeUInt32LE(png.length, e + 8); head.writeUInt32LE(offset, e + 12);
-    offset += png.length;
+    head.writeUInt32LE(blobs[i].length, e + 8); head.writeUInt32LE(offset, e + 12);
+    offset += blobs[i].length;
   });
-  return Buffer.concat([head, ...images.map(i => i.png)]);
+  return Buffer.concat([head, ...blobs]);
 }

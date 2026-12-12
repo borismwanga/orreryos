@@ -298,8 +298,9 @@ if ($LockScreen) {
 # User-level only: desktop.ini in your own folders, HKCU desktop-icon overrides, pinned taskbar shortcuts.
 # Every original is recorded in install.json (first install only) and restored by uninstall.ps1.
 if ($Icons) {
-  $iconDir = Join-Path $State 'icons'
-  if (Test-Path $iconDir) { Remove-Item $iconDir -Recurse -Force }
+  # a new folder name on every install: Explorer caches icons by path, so new paths force a fresh load
+  Get-ChildItem $State -Directory -Filter 'icons*' | Remove-Item -Recurse -Force
+  $iconDir = Join-Path $State ("icons-$Palette-" + (Get-Date).ToString('yyyyMMddHHmmss'))
   Copy-Item (Join-Path $Repo "assets\icons\ico\$Palette") $iconDir -Recurse
   $ic = { param($n) Join-Path $iconDir "$n.ico" }
   $firstRun = -not $rec.ContainsKey('icons')

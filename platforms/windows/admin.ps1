@@ -45,7 +45,9 @@ if (-not $first) {
 }
 
 # drive icons
-$ico = Join-Path $State 'drive.ico'
+# new file name on every run: Explorer caches icons by path
+Get-ChildItem $State -Filter 'drive*.ico' | Remove-Item -Force
+$ico = Join-Path $State ("drive-$Palette-" + (Get-Date).ToString('yyyyMMddHHmmss') + '.ico')
 Copy-Item (Join-Path $Repo "assets\icons\ico\$Palette\drive.ico") $ico -Force
 foreach ($disk in Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3') {
   $letter = $disk.DeviceID.TrimEnd(':')

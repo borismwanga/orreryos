@@ -48,8 +48,8 @@ for (const [id, pal] of Object.entries(tokens.palettes)) {
       NAMES.map((n, i) => `<g transform="translate(${24 * i} 0)">${glyph(n, px, pal.bright, pal.accent)}</g>`).join('') + '</svg>';
     const strip = decode(rasterise(svg, W, px, out('.strips', `${id}-${px}.png`)));
     NAMES.forEach((n, i) => {
-      const png = encode(crop(strip, i * px, 0, px, px));
-      images[n].push({ px, png });
+      const img = crop(strip, i * px, 0, px, px), png = encode(img);
+      images[n].push({ px, png, img });
       // plain PNGs for apps that don't read PNG-in-ICO (Windows Terminal profile icons) and for the web
       if (PNG_SIZES.includes(px)) fs.writeFileSync(out('png', id, `${n}-${px}.png`), png);
     });

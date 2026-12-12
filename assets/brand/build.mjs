@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rasterise as rasteriseWH, cleanup } from '../../design-system/build/raster.mjs';
+import { decode, ico } from '../../design-system/build/png.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const rasterise = (svg, px, out) => rasteriseWH(svg, px, px, out);
@@ -40,21 +41,6 @@ function tileSvg(px, pal) {
     `<svg x="${off}" y="${off}" width="${inner}" height="${inner}" viewBox="0 0 64 64">${markBody(inner, pal.bright)}</svg></svg>\n`;
 }
 
-// ICO containing PNG images (supported since Windows Vista and by every browser).
-function ico(pngs) {
-  const head = Buffer.alloc(6 + 16 * pngs.length);
-  head.writeUInt16LE(0, 0); head.writeUInt16LE(1, 2); head.writeUInt16LE(pngs.length, 4);
-  let offset = head.length;
-  pngs.forEach(({ px, data }, i) => {
-    const e = 6 + 16 * i;
-    head[e] = px >= 256 ? 0 : px; head[e + 1] = px >= 256 ? 0 : px;
-    head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6);
-    head.writeUInt32LE(data.length, e + 8); head.writeUInt32LE(offset, e + 12);
-    offset += data.length;
-  });
-  return Buffer.concat([head, ...pngs.map(p => p.data)]);
-}
-
 // ── outputs ─────────────────────────────────────────────────────────────────
 
 const out = (...p) => { const f = path.join(HERE, ...p); fs.mkdirSync(path.dirname(f), { recursive: true }); return f; };
@@ -77,6 +63,6 @@ for (const [id, pal] of Object.entries(tokens.palettes)) {
 
 // favicon / Windows icon: palette A tile, so it shows on light and dark tab bars.
 const A = tokens.palettes[tokens.defaultPalette];
-write('favicon.ico', ico([16, 32, 48, 256].map(px => ({ px, data: rasterise(tileSvg(px, A), px, path.join(os.tmpdir(), `orrery-favicon-${px}.png`)) }))));
+write('favicon.ico', ico([16, 32, 48, 256].map(px => { const png = rasterise(tileSvg(px, A), px, path.join(os.tmpdir(), `orrery-favicon-${px}.png`)); return { px, png, img: decode(png) }; })));
 
 cleanup();
