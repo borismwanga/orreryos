@@ -7,7 +7,7 @@ services:
     build:
       context: ../..
       dockerfile: server/control/Dockerfile
-    image: orrery-control:v1
+    image: orrery-home:v1
     # built here, never on a registry: Portainer's "Pull and redeploy" would otherwise fail on the pull
     pull_policy: build
     container_name: orrery-home

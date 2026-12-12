@@ -47,6 +47,7 @@ function useSnapshot(onLost: () => void) {
 export default function App() {
   const { session, lost, recheck } = useSession();
   usePalette(session?.palette);
+  useEffect(() => { if (session) document.title = session.mode === 'home' ? 'Orrery Home' : 'Orrery Control'; }, [session?.mode]);
   if (!session) return <div className="boot muted">// ORRERY — {lost ? 'NO.SIGNAL: the service is not answering' : 'CONNECTING…'}</div>;
   if (session.mode === 'control' && !session.auth) return <Login session={session} onDone={recheck} />;
   return <Dashboard session={session} recheck={recheck} />;
