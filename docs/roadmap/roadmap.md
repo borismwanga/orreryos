@@ -1,6 +1,7 @@
 # Roadmap — Orrery OS V1
 
-Each phase ends with something that runs and can be seen.
+Each phase ends with something that runs and can be seen. Every platform ships a guided setup like
+`platforms/windows/Install Orrery.cmd` (D14).
 **Order (owner-agreed 2026-12-10):** Windows first, because development happens on the Windows PC and every
 result can be tested there. Then the web pieces, the engine, and the remaining platforms.
 

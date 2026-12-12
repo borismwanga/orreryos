@@ -30,11 +30,22 @@ Ok "rainmeter skins removed, previous layout restored"
 # Windows Terminal: remove the fragment, put the old default profile back
 Remove-Item (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\OrreryOS') -Recurse -Force -ErrorAction SilentlyContinue
 $settings = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
-if ($rec -and $rec.wtDefaultProfile -and (Test-Path $settings)) {
-  $text = [IO.File]::ReadAllText($settings).Replace('{0f0b1c3a-5d2e-5b7a-9c1e-0a0a0a0a0a01}', $rec.wtDefaultProfile)
-  [IO.File]::WriteAllText($settings, $text, $Utf8)
+$orreryGuid = '{0f0b1c3a-5d2e-5b7a-9c1e-0a0a0a0a0a01}'
+if (Test-Path $settings) {
+  try { $cfg = [IO.File]::ReadAllText($settings) | ConvertFrom-Json } catch { $cfg = $null }
+  if ($cfg -and $cfg.profiles -and $cfg.profiles -isnot [array]) {
+    $cfg.profiles.list = @(@($cfg.profiles.list) | Where-Object { $_.guid -ne $orreryGuid })
+    if ($rec -and $rec.wtDefaults -and $cfg.profiles.defaults) {
+      foreach ($p in $rec.wtDefaults.psobject.Properties) {
+        if ($p.Value -eq '__absent__') { $cfg.profiles.defaults.psobject.Properties.Remove($p.Name) }
+        else { $cfg.profiles.defaults | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force }
+      }
+    }
+    if ($rec -and $rec.wtDefaultProfile -and $cfg.defaultProfile -eq $orreryGuid) { $cfg.defaultProfile = $rec.wtDefaultProfile }
+    [IO.File]::WriteAllText($settings, ($cfg | ConvertTo-Json -Depth 32), $Utf8)
+  }
 }
-Ok "windows terminal profile removed"
+Ok "windows terminal: Orrery profile removed, your defaults and default profile restored"
 
 # fastfetch: restore the user's own config if there was one
 $ffCfg = Join-Path $env:USERPROFILE '.config\fastfetch\config.jsonc'

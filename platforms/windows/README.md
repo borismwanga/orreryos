@@ -19,7 +19,10 @@ fully reversible.
 2. asks the host code (suggested: `0xD01` for a desktop, `0xL…` for a laptop; remembered afterwards),
 3. shows the three palettes as colour swatches and asks A, B or C (Enter = A),
 4. asks MAIN or SIDES (only when more than one screen is connected),
-5. asks whether to set the flat wallpaper, then runs `install.ps1`.
+5. asks the wallpaper: FLAT (palette ground), ORRERY (ground + the ARM mark drawn faintly, planet in the accent
+   colour) or KEEP,
+6. asks whether to restyle **every** Terminal profile (cmd, PowerShell, WSL) or only the Orrery profile, and
+   whether fastfetch should run when the Orrery terminal opens, then runs `install.ps1`.
 
 Portable Rainmeter: set `ORRERY_RAINMETER` to its `Rainmeter.exe` before running the setup.
 
@@ -42,7 +45,9 @@ powershell -ExecutionPolicy Bypass -File platforms\windows\uninstall.ps1
 | `-Palette` | `a` strict mono · `b` blue · `c` mono + signal | `a` |
 | `-Layout` | `main`: four corners of the primary screen · `sides`: PROCS/CHRONO on the leftmost screen, SYS/ORBIT on the rightmost | `main` |
 | `-HostCode` | e.g. `0xD01` | remembered |
-| `-NoWallpaper` | leave the wallpaper alone | off |
+| `-Wallpaper` | `flat` · `orrery` · `keep` | `flat` |
+| `-Terminal` | `all`: Orrery look on every profile via `profiles.defaults` · `orrery`: only the Orrery profile | `all` |
+| `-NoFastfetch` | don't run fastfetch when the Orrery terminal opens | off |
 
 Screen positions are measured from the real monitors at install time (physical pixels, taskbar excluded).
 After changing monitors, run `install.ps1` again.
@@ -50,8 +55,12 @@ After changing monitors, run `install.ps1` again.
 ## What install.ps1 changes (and backs up first)
 All backups and state live in `%USERPROFILE%\.config\orrery\`.
 - `Documents\Rainmeter\Skins\Orrery\`, plus Rainmeter layouts `Orrery` and `Orrery-Previous` (your setup before the first install).
-- `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\OrreryOS\orrery.json`. In `settings.json` only the
-  `defaultProfile` value changes (as text; nothing else is reformatted). The original value is restored on uninstall.
+- `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\OrreryOS\orrery.json` (profile + schemes), and in
+  `settings.json`: the Orrery profile entry, `defaultProfile`, and with `-Terminal all` six keys of
+  `profiles.defaults` (colorScheme, font, opacity, useAcrylic, cursorShape, padding). Terminal ranks
+  `settings.json` above fragments, so this is the only way your own defaults (e.g. acrylic transparency) don't
+  wash out the palette. Previous values are recorded and restored by uninstall or by `-Terminal orrery`.
+  Profiles with their own colour settings keep them.
 - `%USERPROFILE%\.config\fastfetch\config.jsonc` (an existing non-Orrery config is backed up).
 - Wallpaper path and style in `HKCU\Control Panel\Desktop`.
 

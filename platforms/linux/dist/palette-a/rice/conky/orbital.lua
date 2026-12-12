@@ -87,6 +87,7 @@ function conky_orbital()
   local dim     = {1, 1, 1, 0.12}
   local mid     = {1, 1, 1, 0.35}
   local hi      = {1, 1, 1, 0.95}
+  local signal  = {1, 1, 1, 0.95}  -- "you are here": Earth carries the accent colour
   local label_c = {0.66, 0.66, 0.66, 1.0}
   local label_b = {0.85, 0.85, 0.85, 1.0}
 
@@ -106,7 +107,7 @@ function conky_orbital()
   -- earth + moon system
   local ex = CX + math.cos(te) * R_EARTH
   local ey = CY + math.sin(te) * R_EARTH
-  fill_circle(cr, ex, ey, EARTH_R, hi)
+  fill_circle(cr, ex, ey, EARTH_R, signal)
   stroke_circle(cr, ex, ey, R_MOON, 0.4, dim)
   local mx = ex + math.cos(tm) * R_MOON
   local my = ey + math.sin(tm) * R_MOON

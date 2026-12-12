@@ -96,6 +96,11 @@ if ! grep -q 'starship init zsh' "$TARGET_HOME/.zshrc" 2>/dev/null; then
 else
     ok "Starship already in .zshrc"
 fi
+# fastfetch when a kitty window opens (same behaviour as the Orrery profile on Windows)
+if ! grep -q 'orrery: fastfetch' "$TARGET_HOME/.zshrc" 2>/dev/null; then
+    run bash -c "echo '[[ -n \"\$KITTY_WINDOW_ID\" ]] && command -v fastfetch >/dev/null && fastfetch  # orrery: fastfetch' >> \"$TARGET_HOME/.zshrc\""
+    ok "fastfetch runs when kitty opens"
+fi
 
 info "Installing fastfetch config..."
 run mkdir -p "$TARGET_HOME/.config/fastfetch"

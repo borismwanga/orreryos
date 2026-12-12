@@ -10,6 +10,7 @@ Value2={{value2|rgbc}}
 Text={{text|rgbc}}
 Bright={{bright|rgbc}}
 Accent={{accent|rgbc}}
+AccentHi={{accent|rgbc}},{{orbitAlpha.hi|a255}}
 Fill={{fill|rgbc}}
 Warn={{warn|rgbc}}
 Danger={{danger|rgbc}}

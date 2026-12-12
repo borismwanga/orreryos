@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Any answer can be given as a parameter to skip its question:
-    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper yes
+    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper orrery -Terminal all -Fastfetch yes
   -DryRun prints the install command instead of running it.
 #>
 [CmdletBinding()]
@@ -13,7 +13,9 @@ param(
   [string] $HostCode,
   [ValidateSet('a', 'b', 'c')] [string] $Palette,
   [ValidateSet('main', 'sides')] [string] $Layout,
-  [ValidateSet('yes', 'no')] [string] $Wallpaper,
+  [ValidateSet('flat', 'orrery', 'keep')] [string] $Wallpaper,
+  [ValidateSet('all', 'orrery')] [string] $Terminal,
+  [ValidateSet('yes', 'no')] [string] $Fastfetch,
   [switch] $DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -114,16 +116,36 @@ if (-not $Layout) {
 Line ' OK ' 'LAYOUT' $Layout.ToUpper()
 
 # ── 05 wallpaper ─────────────────────────────────────────────────────────────
+Head 'WALLPAPER'
 if (-not $Wallpaper) {
-  Head 'WALLPAPER'
-  do { $w = (Ask 'Set a flat wallpaper in the palette colour? Y or N' 'Y').ToUpper() } until ($w -in 'Y', 'N')
-  $Wallpaper = @{ 'Y' = 'yes'; 'N' = 'no' }[$w]
+  Write-Host "  1  FLAT    the palette's ground colour, like the Linux desktop"
+  Write-Host "  2  ORRERY  the same ground with the ARM mark drawn faintly; the planet takes the accent colour"
+  Write-Host "  3  KEEP    leave your current wallpaper"
+  do { $c = Ask 'Wallpaper 1, 2 or 3' '1' } until ($c -in '1', '2', '3')
+  $Wallpaper = @{ '1' = 'flat'; '2' = 'orrery'; '3' = 'keep' }[$c]
+}
+Line ' OK ' 'WALLPAPER' $Wallpaper.ToUpper()
+
+# ── 06 terminal ──────────────────────────────────────────────────────────────
+if ($wt) {
+  Head 'TERMINAL'
+  if (-not $Terminal) {
+    do { $c = (Ask 'Use the Orrery colours on every Terminal profile (cmd, PowerShell, WSL)? Y or N' 'Y').ToUpper() } until ($c -in 'Y', 'N')
+    $Terminal = @{ 'Y' = 'all'; 'N' = 'orrery' }[$c]
+  }
+  if (-not $Fastfetch) {
+    do { $c = (Ask 'Show fastfetch when the Orrery terminal opens? Y or N' 'Y').ToUpper() } until ($c -in 'Y', 'N')
+    $Fastfetch = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
+  }
+  Line ' OK ' 'PROFILES' $(if ($Terminal -eq 'all') { 'ALL' } else { 'ORRERY ONLY' })
+  Line ' OK ' 'FASTFETCH' $Fastfetch.ToUpper()
 }
 
 # ── run ──────────────────────────────────────────────────────────────────────
 $runArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Here 'install.ps1'),
-          '-HostCode', $HostCode, '-Palette', $Palette, '-Layout', $Layout)
-if ($Wallpaper -eq 'no') { $runArgs += '-NoWallpaper' }
+          '-HostCode', $HostCode, '-Palette', $Palette, '-Layout', $Layout, '-Wallpaper', $Wallpaper)
+if ($Terminal) { $runArgs += '-Terminal', $Terminal }
+if ($Fastfetch -eq 'no') { $runArgs += '-NoFastfetch' }
 if ($DryRun) { Write-Host "`n  DRY RUN: powershell $($runArgs -join ' ')`n" -ForegroundColor Gray; exit 0 }
 & powershell.exe @runArgs
 exit $LASTEXITCODE

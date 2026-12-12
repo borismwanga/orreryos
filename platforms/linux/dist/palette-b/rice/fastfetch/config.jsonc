@@ -26,6 +26,6 @@
     { "type": "disk",     "key": "DISK.{mountpoint}" },
     { "type": "localip",  "key": "NET.IP" },
     { "type": "custom", "format": "\u001b[38;2;135;145;154m──────────────────────────────────────" },
-    { "type": "custom", "format": "\u001b[38;2;83;93;102mPALETTE — B" }
+    { "type": "custom", "format": "\u001b[38;2;125;171;202m› \u001b[38;2;83;93;102mPALETTE — B" }
   ]
 }

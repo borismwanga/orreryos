@@ -20,8 +20,15 @@ param(
   [ValidateSet('main', 'sides')] [string] $Layout = 'main',
   # Host code for panel headers, e.g. 0xD01. Remembered after the first install.
   [ValidatePattern('^0x[0-9A-Z]{2,5}$')] [string] $HostCode,
-  [switch] $NoWallpaper
+  # flat: palette ground · orrery: ground + the ARM mark drawn faintly, planet in the accent colour · keep: don't touch
+  [ValidateSet('flat', 'orrery', 'keep')] [string] $Wallpaper = 'flat',
+  # all: Orrery colours and font on every Terminal profile (cmd, PowerShell, WSL) · orrery: only the Orrery profile
+  [ValidateSet('all', 'orrery')] [string] $Terminal = 'all',
+  # don't run fastfetch when the Orrery terminal opens
+  [switch] $NoFastfetch,
+  [switch] $NoWallpaper   # same as -Wallpaper keep (kept for older commands)
 )
+if ($NoWallpaper) { $Wallpaper = 'keep' }
 $ErrorActionPreference = 'Stop'
 
 # ── output in the Orrery grammar ─────────────────────────────────────────────
@@ -86,27 +93,59 @@ if (Test-Path $WtState) {
   New-Item -ItemType Directory -Force $fragDir | Out-Null
   $icon = Join-Path $State 'orrery.ico'
   Copy-Item (Join-Path $Repo 'assets\brand\favicon.ico') $icon -Force
-  $cmd  = 'powershell.exe -NoLogo'
-  if ($Starship) {
-    $cmd = "powershell.exe -NoLogo -NoExit -Command `"`$env:STARSHIP_CONFIG='$State\starship.toml'; Invoke-Expression (& '$Starship' init powershell --print-full-init | Out-String)`""
-  }
+  # startup of the Orrery profile: Starship prompt, then fastfetch (each only if present/wanted)
+  $boot = @()
+  if ($Starship) { $boot += "`$env:STARSHIP_CONFIG='$State\starship.toml'; Invoke-Expression (& '$Starship' init powershell --print-full-init | Out-String)" }
+  if (-not $NoFastfetch) { $boot += "if (Get-Command fastfetch -ErrorAction SilentlyContinue) { fastfetch }" }
+  $cmd = 'powershell.exe -NoLogo'
+  if ($boot) { $cmd = "powershell.exe -NoLogo -NoExit -Command `"$($boot -join '; ')`"" }
+  $scheme = "Orrery $($Palette.ToUpper())"
   $frag = [IO.File]::ReadAllText((Join-Path $Here 'dist\terminal\orrery.json'))
   $frag = $frag.Replace('"__COMMANDLINE__"', (ConvertTo-Json $cmd)).Replace('"__ICON__"', (ConvertTo-Json $icon)).
-               Replace('__SCHEME__', "Orrery $($Palette.ToUpper())")
-  [IO.File]::WriteAllText((Join-Path $fragDir 'orrery.json'), $frag, $Utf8)
+               Replace('__SCHEME__', $scheme) | ConvertFrom-Json
 
-  # settings.json: change only defaultProfile, as text, so nothing else is reformatted
+  [IO.File]::WriteAllText((Join-Path $fragDir 'orrery.json'), ($frag | ConvertTo-Json -Depth 10), $Utf8)
+
+  # settings.json. Terminal ranks it above any fragment: its profiles.defaults (opacity, acrylic, font) would
+  # otherwise override the Orrery look. So the look is written there too:
+  #   - the Orrery profile entry gets the full look (the entry is ours; uninstall removes it)
+  #   - with -Terminal all, profiles.defaults gets it as well; the previous values are recorded and restored by
+  #     uninstall.ps1 or by a later install with -Terminal orrery. Profiles with their own settings keep them.
   $settings = Join-Path $WtState 'settings.json'
   Backup-Once $settings 'wt-settings.json'
-  $text = [IO.File]::ReadAllText($settings)
-  $m = [regex]::Match($text, '"defaultProfile"\s*:\s*"([^"]*)"')
-  $orreryGuid = '{0f0b1c3a-5d2e-5b7a-9c1e-0a0a0a0a0a01}'
-  if ($m.Success) {
-    if ($m.Groups[1].Value -ne $orreryGuid) { $rec['wtDefaultProfile'] = $m.Groups[1].Value }
-    $text = $text.Substring(0, $m.Groups[1].Index) + $orreryGuid + $text.Substring($m.Groups[1].Index + $m.Groups[1].Length)
-    [IO.File]::WriteAllText($settings, $text, $Utf8)
-    Ok "windows terminal: Orrery profile is the default (scheme Orrery $($Palette.ToUpper()))"
-  } else { Ok "windows terminal: Orrery profile added (defaultProfile not found, left unchanged)" }
+  $orreryGuid = $frag.profiles[0].guid
+  $look = [ordered]@{ colorScheme = $scheme; font = $frag.profiles[0].font; opacity = 92; useAcrylic = $false
+                      cursorShape = 'filledBox'; padding = '13' }
+  try { $cfg = [IO.File]::ReadAllText($settings) | ConvertFrom-Json } catch { $cfg = $null }
+  if (-not $cfg -or -not $cfg.profiles -or $cfg.profiles -is [array]) {
+    Say "settings.json has an unexpected format (or comments): only the fragment was installed"
+  } else {
+    $set = { param($obj, $k, $v) $obj | Add-Member -NotePropertyName $k -NotePropertyValue $v -Force }
+    $entry = @($cfg.profiles.list) | Where-Object { $_.guid -eq $orreryGuid } | Select-Object -First 1
+    if (-not $entry) { $entry = [pscustomobject]@{ guid = $orreryGuid; name = 'Orrery' }; $cfg.profiles.list = @($cfg.profiles.list) + $entry }
+    & $set $entry 'hidden' $false
+    foreach ($k in $look.Keys) { & $set $entry $k $look[$k] }
+
+    if (-not $cfg.profiles.defaults) { & $set $cfg.profiles 'defaults' ([pscustomobject]@{}) }
+    $def = $cfg.profiles.defaults
+    if ($Terminal -eq 'all') {
+      if (-not $rec.ContainsKey('wtDefaults')) {
+        $prev = [ordered]@{}
+        foreach ($k in $look.Keys) { $prev[$k] = if ($def.psobject.Properties[$k]) { $def.$k } else { '__absent__' } }
+        $rec['wtDefaults'] = $prev
+      }
+      foreach ($k in $look.Keys) { & $set $def $k $look[$k] }
+    } elseif ($rec.ContainsKey('wtDefaults')) {
+      foreach ($p in ([pscustomobject]$rec['wtDefaults']).psobject.Properties) {
+        if ($p.Value -eq '__absent__') { $def.psobject.Properties.Remove($p.Name) } else { & $set $def $p.Name $p.Value }
+      }
+      $rec.Remove('wtDefaults')
+    }
+
+    if ($cfg.defaultProfile -ne $orreryGuid) { $rec['wtDefaultProfile'] = $cfg.defaultProfile; $cfg.defaultProfile = $orreryGuid }
+    [IO.File]::WriteAllText($settings, ($cfg | ConvertTo-Json -Depth 32), $Utf8)
+  }
+  Ok "windows terminal: scheme $scheme, Orrery is the default profile$(if ($Terminal -eq 'all') { ', all profiles restyled' })$(if (-not $NoFastfetch) { ', fastfetch at start' })"
 }
 
 # ── Rainmeter skins ──────────────────────────────────────────────────────────
@@ -184,24 +223,47 @@ New-Item -ItemType Directory -Force $layoutDir | Out-Null
 Start-Process $Rainmeter -ArgumentList '!LoadLayout', 'Orrery'
 Ok "rainmeter layout '$Layout' loaded"
 
-# ── wallpaper: flat ground colour ────────────────────────────────────────────
-if (-not $NoWallpaper) {
+# ── wallpaper ────────────────────────────────────────────────────────────────
+# flat: the palette ground. orrery: the same ground with the ARM mark (assets/brand) drawn large and faint,
+# centred on the main screen; the planet carries the accent colour, so B and C are visible at a glance.
+if ($Wallpaper -ne 'keep') {
   $desk = 'HKCU:\Control Panel\Desktop'
   if (-not $rec.ContainsKey('wallpaper')) {
     $d = Get-ItemProperty $desk
     $rec['wallpaper'] = @{ path = $d.WallPaper; style = $d.WallpaperStyle; tile = $d.TileWallpaper }
   }
-  $hex = ((Get-Content (Join-Path $Repo 'design-system\dist\tokens.json') -Raw | ConvertFrom-Json).palettes.$Palette.bg).TrimStart('#')
-  $bmp = New-Object System.Drawing.Bitmap 64, 64
+  $tok = Get-Content (Join-Path $Repo 'design-system\dist\tokens.json') -Raw | ConvertFrom-Json
+  $pal = $tok.palettes.$Palette
+  $col = { param($hex, $alpha) $c = [System.Drawing.ColorTranslator]::FromHtml($hex); [System.Drawing.Color]::FromArgb([int](255 * $alpha), $c) }
+  $w = 64; $h = 64
+  if ($Wallpaper -eq 'orrery') { $w = $primary.Bounds.Width; $h = $primary.Bounds.Height }
+  $bmp = New-Object System.Drawing.Bitmap $w, $h
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.Clear([System.Drawing.ColorTranslator]::FromHtml("#$hex")); $g.Dispose()
-  $wall = Join-Path $State "wallpaper-$Palette.png"
+  $g.Clear((& $col $pal.bg 1))
+  if ($Wallpaper -eq 'orrery') {
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $cx = $w / 2; $cy = $h / 2; $r = $h * 0.30                    # mark geometry: 64-grid, radius 26, arm at -45°
+    # drawn like the orbit widget at wallpaper scale: hairlines and small bodies (sizes in px, as in orbital.lua)
+    $line = New-Object System.Drawing.Pen ((& $col $pal.orbit $pal.'orbitAlpha.mid')), 1.2
+    $faint = New-Object System.Drawing.Pen ((& $col $pal.orbit $pal.'orbitAlpha.dim')), 1
+    $g.DrawArc($line, [float]($cx - $r), [float]($cy - $r), [float](2 * $r), [float](2 * $r), -90, 240)
+    $px = $cx + $r * [Math]::Cos(-[Math]::PI / 4); $py = $cy + $r * [Math]::Sin(-[Math]::PI / 4)
+    $g.DrawLine($faint, [float]$cx, [float]$cy, [float]$px, [float]$py)
+    $dot = { param($x, $y, $rad, $color) $g.FillEllipse((New-Object System.Drawing.SolidBrush $color), [float]($x - $rad), [float]($y - $rad), [float](2 * $rad), [float](2 * $rad)) }
+    $ring = { param($x, $y, $rad, $pen) $g.DrawEllipse($pen, [float]($x - $rad), [float]($y - $rad), [float](2 * $rad), [float](2 * $rad)) }
+    & $dot $cx $cy 7 (& $col $pal.orbit $pal.'orbitAlpha.hi')
+    & $ring $cx $cy 12 $faint
+    & $dot $px $py 5 (& $col $pal.accent $pal.'orbitAlpha.hi')
+    & $ring $px $py 10 $faint
+  }
+  $g.Dispose()
+  $wall = Join-Path $State "wallpaper-$Wallpaper-$Palette.png"
   $bmp.Save($wall, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
   Set-ItemProperty $desk -Name WallpaperStyle -Value '10'
   Set-ItemProperty $desk -Name TileWallpaper -Value '0'
   Add-Type -Namespace Orrery -Name Wall -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d);'
   [void][Orrery.Wall]::SystemParametersInfo(0x14, 0, $wall, 3)
-  Ok "wallpaper #$hex"
+  Ok "wallpaper $Wallpaper ($($pal.bg))"
 }
 
 # ── record ───────────────────────────────────────────────────────────────────
