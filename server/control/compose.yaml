@@ -26,4 +26,4 @@ services:
       PORTAINER_API_KEY: ${PORTAINER_API_KEY:-}
       PORTAINER_ENDPOINT_ID: ${PORTAINER_ENDPOINT_ID:-0}
       NTFY_URL: ${NTFY_URL:-http://thebe.sol.lan}
-      NTFY_TOPICS: ${NTFY_TOPICS:-polaris-alerts,polaris-updates}
+      NTFY_TOPICS: ${NTFY_TOPICS:-sol-alerts,sol-updates}
