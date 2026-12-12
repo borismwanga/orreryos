@@ -238,7 +238,7 @@ func Proxmox(cfg Config, st *Store) func(context.Context) {
 					sort.Slice(host.Storage, func(i, j int) bool { return host.Storage[i].Name < host.Storage[j].Name })
 				}
 				mergeVMNotes(vms, s.VMs)
-				s.Host, s.VMs = host, vms
+				s.Host, s.VMs = host, withPCs(vms, pcsOf(s.VMs))
 			})
 		}
 		setSource(st, "proxmox", err)

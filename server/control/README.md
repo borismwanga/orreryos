@@ -33,6 +33,7 @@ or source error details ever leave the server in home mode.
 | Portainer | containers on jupiter: state, health, image, stack; stacks (control) | access token | 30 s |
 | AdGuard Home `/control/stats` | DNS queries, blocked share, average time, top blocked domains, protection on/off | web UI login | 60 s |
 | Uptime Kuma `/metrics` | every monitor: up / down / pending / maintenance, response time | API key | 30 s |
+| windows_exporter on each PC in `machines` | CPU, GPU (NVIDIA), GPU memory, RAM, disks, network, uptime, IP, host, OS | the inventory entry | 15 s |
 
 A source without its setting shows **OFF** and says what's missing; one that stops answering shows its last values
 as **STALE** with their age, or **NO.SIGNAL**. Nothing is ever filled in with sample data.
@@ -43,6 +44,7 @@ as **STALE** with their age, or **NO.SIGNAL**. Nothing is ever filled in with sa
 | VMs | start · shut down (clean) · reboot · stop (hard, like pulling the plug) | Proxmox |
 | Containers | start · stop · restart | Portainer |
 | Stacks deployed from Git | pull + redeploy (keeps the stack's environment variables and branch) | Portainer |
+| PCs (`machines`) | wake · sleep · restart · shut down | Wake-on-LAN · SSH with a restricted key |
 
 - Every action asks for confirmation. **Protected** targets (`CONTROL_PROTECTED`, by default jupiter, portainer,
   adguard, npm, orrery-control, orrery-home) and every hard stop need the target's name typed. The server checks
@@ -52,9 +54,29 @@ as **STALE** with their age, or **NO.SIGNAL**. Nothing is ever filled in with sa
 - Targets must exist in the current data (a VM Proxmox reports, a container Portainer reports): nothing else can
   be addressed.
 
+## PCs (machines)
+Physical PCs that aren't Proxmox VMs (Earth, the main PC) join the planets with kind `pc`, in solar order. They are
+read from windows_exporter. A PC that doesn't answer shows **ASLEEP / OFF**: that's normal, so it doesn't turn
+the source or the Home verdict red.
+
+- **CPU** is Δ`windows_cpu_processor_utility_total` / Δ`windows_cpu_processor_rtc_total` over all cores. That
+  ratio is already a percentage (checked against Task Manager on Earth), so it's divided by 100. **GPU** is the
+  NVIDIA adapter's 3D engine time per second. The first reading after a wake has no rates and shows `—`.
+- **wake** sends a magic packet unicast to `ip:9` and `ip:7` (broadcast doesn't leave a container). The PC shows
+  WAKING until it answers, for up to 2 minutes.
+- **sleep · restart · shut down** run `ssh … <user@host> <op>` with the key `<name>_power` from
+  `ORRERY_SSH_DIR` (default `/run/orrery-ssh`), `StrictHostKeyChecking=yes` against the `known_hosts` there. On
+  the PC, the key is forced to a script that accepts only those words. Restart and shut down need the name typed.
+- Home shows a PC's name, state, CPU %, GPU %, uptime and note only: no IP, MAC, disks, RAM or hostname.
+
+Setup on Earth's side (exporter, firewall, power script, key) is in the `sol` repository, `nodes/earth/README.md`.
+On jupiter: the key and `known_hosts` in `/opt/orrery-control/ssh/`, owned by uid 1000 (the container user).
+Only Control mounts that folder.
+
 ## Inventory
 `/opt/orrery/inventory.json` on jupiter, mounted read-only into both containers. Format: see
-`inventory.example.json`. Edits show up within a minute, no restart. It stays out of the public repository
+`inventory.example.json`, including a `machines` entry (metrics URL, IP, MAC, SSH target). Edits show up
+within a minute, no restart. It stays out of the public repository
 (`server/control/inventory.json` is git-ignored).
 
 To make the first one from gethomepage: `orrery-control -import-homepage http://home.sol.lan > inventory.json`.

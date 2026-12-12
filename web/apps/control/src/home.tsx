@@ -2,7 +2,7 @@
 // (server/control/public.go); this page reads at a glance: one verdict, the orrery, the services as links.
 import { StatusDot } from '@orrery/ui';
 import type { Snapshot, Service } from './types';
-import { SystemOrrery, hhmm, dur } from './App';
+import { SystemOrrery, hhmm, dur, pcState, pcLabel, pcPct } from './App';
 
 const order = (groups: string[]) => groups.filter((g, i) => groups.indexOf(g) === i);
 
@@ -10,7 +10,8 @@ function verdict(snap: Snapshot) {
   if (snap.sources.inventory?.state !== 'live' && snap.services.length === 0) return { tone: 'muted', text: 'NO.SIGNAL', sub: 'THE INVENTORY IS NOT ANSWERING' };
   const checked = snap.services.filter(s => s.probe.state !== 'off');
   const down = checked.filter(s => s.probe.state !== 'live');
-  const vmsDown = snap.sources.proxmox?.state === 'live' ? snap.vms.filter(v => v.status !== 'running') : [];
+  // a sleeping PC is normal: only Proxmox VMs count
+  const vmsDown = snap.sources.proxmox?.state === 'live' ? snap.vms.filter(v => v.kind !== 'pc' && v.status !== 'running') : [];
   const up = `${checked.length - down.length} / ${checked.length} UP`;
   if (down.length === 0 && vmsDown.length === 0) return { tone: 'v2', text: 'ALL SYSTEMS NOMINAL', sub: up };
   const names = [...vmsDown.map(v => v.name.toUpperCase()), ...down.map(s => s.name)].slice(0, 4).join(' · ');
@@ -42,8 +43,13 @@ export function HomeBoard({ snap, link, pal, pick }: { snap: Snapshot; link: str
           {snap.vms.length > 0 && <div className="link-group">
             <div className="o-panel-h">// PLANETS</div>
             {snap.vms.map(vm => {
+              if (vm.kind === 'pc') return <a key={vm.name} className="link" title={vm.status === 'running' ? `UP ${dur(vm.uptime)}` : pcLabel(vm)}>
+                <StatusDot state={pcState(vm) === 'off' ? 'nosignal' : pcState(vm) as 'live' | 'warn' | 'nosignal'} />
+                <span className="o-v">{vm.name.toUpperCase()}</span>
+                <span className="muted">{vm.status === 'running' ? `${pcPct(vm, vm.cpu)} CPU · ${pcPct(vm, vm.gpu)} GPU` : pcLabel(vm)}</span>
+              </a>;
               const live = snap.sources.proxmox?.state === 'live';
-              return <a key={vm.id} className="link" href={vm.url || undefined} title={live ? vm.status : 'state unknown'}>
+              return <a key={vm.name} className="link" href={vm.url || undefined} title={live ? vm.status : 'state unknown'}>
                 <StatusDot state={!live ? 'nosignal' : vm.status === 'running' ? 'live' : 'fault'} />
                 <span className="o-v">{vm.name.toUpperCase()}</span><span className="muted">{vm.note || `VM.${vm.id}`}</span>
                 {vm.url && <span className="arrow" aria-hidden>↗</span>}

@@ -15,6 +15,12 @@ const dotState = (s: SrcState): State => (s === 'off' ? 'nosignal' : s);
 // VMs named after planets orbit in the real order; any other name goes outside them, by VM id
 const SOLAR = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 const rank = (v: VM) => { const i = SOLAR.indexOf(v.name.toLowerCase()); return i < 0 ? SOLAR.length : i; };
+// physical PCs (kind "pc"): asleep is normal, so it reads as hollow, not as a fault
+export const pcState = (v: VM): SrcState => (v.status === 'running' ? 'live' : v.status === 'waking' ? 'warn' : 'nosignal');
+export const pcLabel = (v: VM) => (v.status === 'running' ? 'AWAKE' : v.status === 'waking' ? 'WAKING' : 'ASLEEP / OFF');
+// rates are missing on the first reading after a wake: "—", not 0
+export const pcPct = (v: VM, f = 0) => (v.hasRates ? `${Math.round(f * 100)}%` : '—');
+const rate = (b = 0) => (b >= 1 << 20 ? `${(b / (1 << 20)).toFixed(1)}MB/S` : `${Math.round(b / 1024)}KB/S`);
 
 // palette: the server's ORRERY_PALETTE, unless this viewer picked another one (kept in this browser only)
 const PAL_KEY = 'orrery.control.palette';
@@ -74,6 +80,7 @@ function Dashboard({ session, recheck }: { session: Session; recheck: () => void
         <div className="side">
           <Node snap={snap} />
           <VMs snap={snap} />
+          {snap.vms.filter(v => v.kind === 'pc').map(v => <Machine key={v.name} snap={snap} v={v} />)}
           <Dns snap={snap} />
         </div>
         <Services snap={snap} />
@@ -102,7 +109,7 @@ export function srcLabel(src: Source | undefined) {
 }
 
 function Top({ snap, link, pal, pick }: { snap: Snapshot; link: string; pal?: string; pick: (p: string) => void }) {
-  const order = ['inventory', 'probes', 'proxmox', 'portainer', 'ntfy', 'adguard', 'kuma'];
+  const order = ['inventory', 'probes', 'proxmox', 'machines', 'portainer', 'ntfy', 'adguard', 'kuma'];
   return (
     <header className="top">
       <span className="brand">ORRERY {snap.mode === 'control' ? 'CONTROL' : 'HOME'} <span className="muted">· SOL</span></span>
@@ -129,7 +136,7 @@ export function SystemOrrery({ snap }: { snap: Snapshot }) {
   const host = snap.host;
   const o = (a: string) => `rgba(var(--o-orbit-rgb), var(--o-orbit-alpha-${a}))`;
   const col = (s: SrcState) => (s === 'live' ? 'var(--o-ok)' : s === 'warn' || s === 'stale' ? 'var(--o-warn)' : s === 'fault' ? 'var(--o-danger)' : 'none');
-  const vmState = (v: VM): SrcState => (snap.sources.proxmox?.state !== 'live' ? 'nosignal' : v.status === 'running' ? 'live' : 'fault');
+  const vmState = (v: VM): SrcState => (v.kind === 'pc' ? pcState(v) : snap.sources.proxmox?.state !== 'live' ? 'nosignal' : v.status === 'running' ? 'live' : 'fault');
   const moonsOf = (v: VM) => snap.services.filter(s => s.planet === v.name);
   const moonR = (n: number) => (n > 6 ? 58 : n ? 46 : 0);
   // spread the planet rings so the outermost planet's moon orbit stays inside the dial (r 250)
@@ -156,7 +163,9 @@ export function SystemOrrery({ snap }: { snap: Snapshot }) {
           {moons.length > 0 && <circle cx={x} cy={y} r={mr} fill="none" stroke={o('dim')} strokeWidth={0.6} strokeDasharray="1 3" />}
           <circle cx={x} cy={y} r={9} fill={col(st)} stroke={col(st) === 'none' ? 'var(--o-muted)' : 'none'} strokeWidth={1} />
           <text x={x + 13} y={y + 3} fontSize={9} fill="var(--o-bright)">{v.name.toUpperCase()}</text>
-          <text x={x + 13} y={y + 14} fontSize={7} fill="var(--o-muted)">VM.{v.id}{st === 'live' ? ` · CPU ${Math.round(v.cpu * 100)}%` : ''}</text>
+          <text x={x + 13} y={y + 14} fontSize={7} fill="var(--o-muted)">{v.kind === 'pc'
+            ? (v.status === 'running' ? `PC · CPU ${pcPct(v, v.cpu)} · GPU ${pcPct(v, v.gpu)}` : `PC · ${pcLabel(v)}`)
+            : `VM.${v.id}${st === 'live' ? ` · CPU ${Math.round(v.cpu * 100)}%` : ''}`}</text>
           {moons.map((m, j) => {
             const ma = (j / moons.length) * 2 * Math.PI + spin(60);
             const mx = x + Math.cos(ma) * mr, my = y + Math.sin(ma) * mr, ms = m.probe.state;
@@ -194,9 +203,17 @@ function Node({ snap }: { snap: Snapshot }) {
 
 function VMs({ snap }: { snap: Snapshot }) {
   const live = snap.sources.proxmox?.state === 'live';
+  const pcs = snap.vms.some(v => v.kind === 'pc');
   return (
-    <Panel name="VMS" host={snap.hostCode} caption={live ? 'SRC — PROXMOX API' : 'SRC — INVENTORY (GETHOMEPAGE) · LIVE FIGURES NEED PROXMOX'}>
-      {snap.vms.map(v => <div className="vm" key={v.id}>
+    <Panel name="VMS" host={snap.hostCode} caption={`${live ? 'SRC — PROXMOX API' : 'SRC — INVENTORY · LIVE FIGURES NEED PROXMOX'}${pcs ? ' · PCS: WINDOWS_EXPORTER' : ''}`}>
+      {snap.vms.map(v => v.kind === 'pc' ? <div className="vm" key={v.name}>
+        <StatusDot state={dotState(pcState(v))} />
+        <span className="o-v">{v.name.toUpperCase()}</span>
+        <span className="muted">PC</span>
+        <span className={v.status === 'running' ? 'v2' : v.status === 'waking' ? 'warn' : 'muted'}>
+          {v.status === 'running' ? `AWAKE · ${pcPct(v, v.cpu)} · ${size(v.memUsed)}` : pcLabel(v)}</span>
+        {v.status !== 'waking' && <Acts kind="pc" target={v.name} ops={v.status === 'running' ? ['sleep', 'restart', 'shutdown'] : ['wake']} />}
+      </div> : <div className="vm" key={v.name}>
         <StatusDot state={!live ? 'nosignal' : v.status === 'running' ? 'live' : 'fault'} />
         <span className="o-v">{v.name.toUpperCase()}</span>
         <span className="muted">VM.{v.id}</span>
@@ -286,6 +303,28 @@ function Monitors({ snap }: { snap: Snapshot }) {
         <span className={m.state === 'live' ? 'v2' : m.state === 'fault' ? 'fault' : 'muted'}>
           {m.state === 'live' ? (m.ms ? `UP · ${m.ms}MS` : 'UP') : m.state === 'fault' ? 'DOWN' : m.state === 'warn' ? 'PENDING' : m.state === 'off' ? 'MAINTENANCE' : 'NO.SIGNAL'}</span>
       </div>)}
+    </Panel>
+  );
+}
+
+// a physical PC (Earth) in Control: everything windows_exporter gives
+function Machine({ snap, v }: { snap: Snapshot; v: VM }) {
+  const src = snap.sources.machines, up = v.status === 'running';
+  return (
+    <Panel name={v.name.toUpperCase()} host={snap.hostCode} qualifier={`PC · ${pcLabel(v)}`}
+      caption={`SRC — WINDOWS_EXPORTER · ${srcLabel(src)}${v.note ? ` · ${v.note}` : ''}`}>
+      {!up ? <div className="off"><StatusDot state={dotState(pcState(v))} /> <span className="muted">{v.status === 'waking'
+        ? 'WAKING — magic packet sent, waiting for metrics (up to 2 min)' : 'ASLEEP / OFF — no metrics answer. WAKE sends a magic packet.'}</span></div> : <>
+        <div className="meter"><span className="o-k">CPU.LOAD</span><Bar value={v.hasRates ? v.cpu * 100 : 0} /><span className="o-v">{pcPct(v, v.cpu)} · {v.cpus}C</span></div>
+        <div className="meter"><span className="o-k">GPU.3D</span><Bar value={v.hasRates ? (v.gpu ?? 0) * 100 : 0} /><span className="o-v">{pcPct(v, v.gpu)}</span></div>
+        {!!v.gpuMemTotal && <div className="meter"><span className="o-k">GPU.MEM</span><Bar value={((v.gpuMemUsed ?? 0) / v.gpuMemTotal) * 100} /><span className="o-v">{ratio(v.gpuMemUsed ?? 0, v.gpuMemTotal)}</span></div>}
+        <div className="meter"><span className="o-k">MEM.USED</span><Bar value={(v.memUsed / v.memTotal) * 100} /><span className="o-v">{ratio(v.memUsed, v.memTotal)}</span></div>
+        {(v.disks ?? []).map(d => <div className="meter" key={d.name}><span className="o-k">DISK.{d.name.replace(':', '')}</span><Bar value={(d.used / d.total) * 100} /><span className="o-v">{ratio(d.used, d.total)}</span></div>)}
+        <KV k="NET" v={v.hasRates ? `↓ ${rate(v.netRx)} · ↑ ${rate(v.netTx)}` : '—'} tone="v2" />
+        <KV k="UPTIME" v={dur(v.uptime)} />
+        <KV k="HOST" v={`${v.hostname ?? '--'} · ${v.ip ?? '--'}`} tone="muted" />
+        <KV k="OS" v={v.os ?? '--'} tone="muted" />
+      </>}
     </Panel>
   );
 }

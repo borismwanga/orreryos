@@ -53,11 +53,15 @@ interface ActApi { ask: (a: Ask) => void; busy: (kind: Kind, target: string) => 
 const ActCtx = createContext<ActApi | null>(null);
 export const useAct = () => useContext(ActCtx);
 
-const VERB: Record<string, string> = { start: 'START', shutdown: 'SHUT DOWN', reboot: 'REBOOT', stop: 'STOP', restart: 'RESTART', redeploy: 'PULL + REDEPLOY' };
+const VERB: Record<string, string> = { start: 'START', shutdown: 'SHUT DOWN', reboot: 'REBOOT', stop: 'STOP', restart: 'RESTART', redeploy: 'PULL + REDEPLOY', wake: 'WAKE', sleep: 'SLEEP' };
 const WHAT: Record<string, string> = {
   'vm/start': 'Boots the VM.', 'vm/shutdown': 'Asks the guest OS to shut down cleanly.', 'vm/reboot': 'Asks the guest OS to restart.',
   'vm/stop': 'Cuts power immediately, like pulling the plug. Unsaved data in the VM is lost.',
   'container/start': 'Starts the container.', 'container/stop': 'Stops the container.', 'container/restart': 'Stops and starts the container.',
+  'pc/wake': 'Sends a Wake-on-LAN magic packet. The PC should answer within a minute.',
+  'pc/sleep': 'Puts the PC to sleep. Open work stays in memory.',
+  'pc/restart': 'Restarts Windows. Unsaved work on the PC is lost.',
+  'pc/shutdown': 'Shuts Windows down. Waking it again needs the BIOS ErP setting off.',
   'stack/redeploy': 'Pulls the stack’s Git repository, rebuilds and recreates its containers. Its environment variables are kept.',
 };
 
@@ -73,7 +77,8 @@ export function ActProvider({ snap, session, children }: { snap: Snapshot; sessi
 }
 
 function Confirm({ ask, protectedNames, onClose }: { ask: Ask; protectedNames: string[]; onClose: () => void }) {
-  const strong = protectedNames.includes(ask.target.toLowerCase()) || (ask.kind === 'vm' && ask.op === 'stop');
+  const strong = protectedNames.includes(ask.target.toLowerCase()) || (ask.kind === 'vm' && ask.op === 'stop') ||
+    (ask.kind === 'pc' && (ask.op === 'restart' || ask.op === 'shutdown'));
   const [typed, setTyped] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -93,7 +98,7 @@ function Confirm({ ask, protectedNames, onClose }: { ask: Ask; protectedNames: s
         <p className="o-v">{VERB[ask.op]} <span className={strong ? 'warn' : ''}>{ask.target.toUpperCase()}</span>?</p>
         <p className="muted">{WHAT[`${ask.kind}/${ask.op}`]}</p>
         {strong && <>
-          <p className="warn">{ask.kind === 'vm' && ask.op === 'stop' ? 'Hard stop.' : 'Protected: other services or this dashboard depend on it.'} Type its name to confirm.</p>
+          <p className="warn">{ask.kind === 'vm' && ask.op === 'stop' ? 'Hard stop.' : ask.kind === 'pc' ? 'A real PC: open work may be lost.' : 'Protected: other services or this dashboard depend on it.'} Type its name to confirm.</p>
           <input autoFocus value={typed} onChange={e => setTyped(e.target.value)} placeholder={ask.target} aria-label="Type the name to confirm" />
         </>}
         {err && <p className="fault">{err}</p>}

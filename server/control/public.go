@@ -7,11 +7,13 @@ import (
 
 var ipLike = regexp.MustCompile(`\d{1,3}(\.\d{1,3}){3}`)
 
-// publicNote keeps the words of a VM note and drops its "VM.100 — " prefix and any part with an IP address:
+// publicNote keeps the words of a note and drops a "VM.100 — " prefix and any part with an IP address:
 // "VM.100 — DOCKER · 192.168.1.41" becomes "DOCKER".
 func publicNote(n string) string {
-	if _, rest, ok := strings.Cut(n, " — "); ok {
-		n = rest
+	if rest, ok := strings.CutPrefix(n, "VM."); ok {
+		if _, after, found := strings.Cut(rest, " — "); found {
+			n = after
+		}
 	}
 	var keep []string
 	for _, part := range strings.Split(n, " · ") {
@@ -40,7 +42,7 @@ func publicView(s Snapshot) Snapshot {
 	}
 	for _, v := range s.VMs {
 		p.VMs = append(p.VMs, VM{ID: v.ID, Name: v.Name, Kind: v.Kind, Status: v.Status, CPU: v.CPU, CPUs: v.CPUs, Uptime: v.Uptime,
-			Note: publicNote(v.Note), URL: v.URL})
+			Note: publicNote(v.Note), URL: v.URL, GPU: v.GPU, HasRates: v.HasRates}) // PCs: no IP, disks, RAM or hostname
 	}
 	for _, sv := range s.Services {
 		p.Services = append(p.Services, Service{Name: sv.Name, Role: sv.Role, Group: sv.Group, URL: sv.URL, Planet: sv.Planet,

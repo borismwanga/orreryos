@@ -15,8 +15,9 @@ import (
 )
 
 type InvFile struct {
-	VMs    []InvVM    `json:"vms"`
-	Groups []InvGroup `json:"groups"`
+	VMs      []InvVM      `json:"vms"`
+	Groups   []InvGroup   `json:"groups"`
+	Machines []InvMachine `json:"machines,omitempty"` // physical PCs (machines.go); IPs and MACs stay in this private file
 }
 
 type InvVM struct {
@@ -68,6 +69,7 @@ func FileInventory(cfg Config, st *Store) func(context.Context) {
 						Planet: strings.ToLower(s.Planet), Container: s.Container, Probe: Probe{State: NoSignal}})
 				}
 			}
+			setMachines(inv.Machines)
 			applyInventory(st, services, vms)
 		} else {
 			err = fmt.Errorf("inventory file: %w", err)
@@ -90,7 +92,7 @@ func applyInventory(st *Store, services []Service, vms []VM) {
 		}
 		s.Services = services
 		if s.Sources["proxmox"].State != Live {
-			s.VMs = vms
+			s.VMs = withPCs(vms, pcsOf(s.VMs))
 		} else {
 			mergeVMNotes(s.VMs, vms)
 		}

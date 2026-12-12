@@ -36,6 +36,7 @@ type Config struct {
 	Mode, InventoryFile, PasswordHash        string
 	Protected                                []string // targets that need their name typed to confirm
 	AuditTopic                               string   // ntfy topic that receives every action
+	SSHDir                                   string   // control: <name>_power keys + known_hosts for PCs
 }
 
 // loadDotEnv sets variables from a .env file (KEY=VALUE lines) without overriding the real environment.
@@ -89,7 +90,7 @@ func loadConfig() Config {
 	protected := list(strings.ToLower(env("CONTROL_PROTECTED", "jupiter,portainer,adguard,npm,orrery-control,orrery-home")))
 	return Config{
 		Mode: env("ORRERY_MODE", "home"), InventoryFile: env("INVENTORY_FILE", ""), PasswordHash: env("CONTROL_PASSWORD_HASH", ""),
-		Protected: protected, AuditTopic: env("NTFY_AUDIT_TOPIC", audit),
+		Protected: protected, AuditTopic: env("NTFY_AUDIT_TOPIC", audit), SSHDir: env("ORRERY_SSH_DIR", "/run/orrery-ssh"),
 		Listen: env("ORRERY_LISTEN", ":8080"), HostCode: env("ORRERY_HOST", "0xS01"), Palette: env("ORRERY_PALETTE", "a"),
 		HomepageURL: env("HOMEPAGE_URL", ""),
 		PveURL:      env("PVE_URL", ""), PveTokenID: env("PVE_TOKEN_ID", ""), PveTokenSecret: env("PVE_TOKEN_SECRET", ""),
@@ -157,6 +158,7 @@ func main() {
 		st.Update(func(s *Snapshot) { s.Sources["inventory"] = Source{State: Off, Error: "no INVENTORY_FILE"} })
 	}
 	time.Sleep(1500 * time.Millisecond) // let the inventory arrive before the first probe round
+	every(ctx, 15*time.Second, Machines(st))
 	every(ctx, 30*time.Second, Probes(st))
 	for _, c := range []struct {
 		fn func(context.Context)

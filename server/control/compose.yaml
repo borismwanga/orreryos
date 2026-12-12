@@ -19,6 +19,8 @@ services:
     # the inventory (inventory.json) lives on jupiter, outside the public repository
     volumes:
       - /opt/orrery:/app/config:ro
+      # PC power keys (<name>_power) + known_hosts, owned by uid 1000. Control only: Home must never mount this.
+      - /opt/orrery-control/ssh:/run/orrery-ssh:ro
     restart: unless-stopped
     environment:
       ORRERY_MODE: control

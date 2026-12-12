@@ -55,6 +55,17 @@ type VM struct {
 	Uptime   int64   `json:"uptime"`
 	Note     string  `json:"note,omitempty"` // from the inventory, e.g. "VM.100 — DOCKER · 192.168.1.41"
 	URL      string  `json:"url,omitempty"`
+	// Kind "pc" only (machines.go): status running | stopped (asleep or off) | waking
+	Disks       []Storage `json:"disks,omitempty"`
+	GPU         float64   `json:"gpu,omitempty"` // 0..1
+	GPUMemUsed  int64     `json:"gpuMemUsed,omitempty"`
+	GPUMemTotal int64     `json:"gpuMemTotal,omitempty"`
+	NetRx       float64   `json:"netRx,omitempty"` // bytes/s
+	NetTx       float64   `json:"netTx,omitempty"`
+	IP          string    `json:"ip,omitempty"`
+	Hostname    string    `json:"hostname,omitempty"`
+	OS          string    `json:"os,omitempty"`
+	HasRates    bool      `json:"hasRates,omitempty"` // false on the first scrape after a wake: show "—", not 0
 }
 
 // Service is one entry of the gethomepage inventory: a moon of a planet (VM), with its reachability.

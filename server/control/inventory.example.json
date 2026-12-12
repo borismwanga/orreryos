@@ -17,5 +17,9 @@
         { "name": "EUROPA", "role": "ADGUARD", "note": "DNS", "url": "http://europa.sol.lan", "planet": "jupiter", "container": "adguard" }
       ]
     }
+  ],
+  "machines": [
+    { "name": "earth", "note": "MAIN.PC — GAMING · WORK", "metrics": "http://192.168.1.50:9182/metrics",
+      "ip": "192.168.1.50", "mac": "00:11:22:33:44:55", "ssh": "user@192.168.1.50" }
   ]
 }

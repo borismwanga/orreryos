@@ -15,7 +15,8 @@ COPY server/control/go.mod server/control/*.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/orrery-control .
 
 FROM alpine:3.20
-RUN apk add --no-cache ca-certificates && adduser -D -H orrery
+# openssh-client: power actions on PCs (machines.go). uid 1000 owns the PC keys on jupiter (/opt/orrery-control/ssh)
+RUN apk add --no-cache ca-certificates openssh-client && adduser -D -H -u 1000 orrery
 COPY --from=go /out/orrery-control /app/orrery-control
 COPY --from=web /src/web/apps/control/dist /app/ui
 USER orrery

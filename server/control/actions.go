@@ -30,6 +30,7 @@ var allowedOps = map[string][]string{
 	"vm":        {"start", "shutdown", "reboot", "stop"},
 	"container": {"start", "stop", "restart"},
 	"stack":     {"redeploy"},
+	"pc":        {"wake", "sleep", "restart", "shutdown"},
 }
 
 type ActionReq struct {
@@ -52,7 +53,9 @@ func NewActions(cfg Config, st *Store) *Actions {
 
 // needsConfirm: protected targets, and a VM hard stop (like pulling the plug).
 func (a *Actions) needsConfirm(q ActionReq) bool {
-	return slices.Contains(a.cfg.Protected, strings.ToLower(q.Target)) || (q.Kind == "vm" && q.Op == "stop")
+	// a PC is a real machine with open work: restart and shut down need the name typed
+	return slices.Contains(a.cfg.Protected, strings.ToLower(q.Target)) || (q.Kind == "vm" && q.Op == "stop") ||
+		(q.Kind == "pc" && (q.Op == "restart" || q.Op == "shutdown"))
 }
 
 func (a *Actions) handle(w http.ResponseWriter, r *http.Request) {
@@ -148,6 +151,34 @@ func (a *Actions) prepare(q ActionReq) (func(context.Context) error, error) {
 			}
 		}
 		return nil, fmt.Errorf("no container named %q", q.Target)
+	case "pc":
+		mc, status, ok := machine(q.Target)
+		if !ok {
+			return nil, fmt.Errorf("no machine named %q", q.Target)
+		}
+		if q.Op == "wake" {
+			if status == "running" {
+				return func(context.Context) error { return nil }, nil // already awake
+			}
+			return func(ctx context.Context) error {
+				if err := sendWake(ctx, mc.IP, mc.MAC); err != nil {
+					return err
+				}
+				markWaking(mc.Name, wakeWindow)
+				a.st.Update(func(s *Snapshot) {
+					for i := range s.VMs {
+						if s.VMs[i].Kind == "pc" && strings.EqualFold(s.VMs[i].Name, mc.Name) && s.VMs[i].Status != "running" {
+							s.VMs[i].Status = "waking"
+						}
+					}
+				})
+				return nil
+			}, nil
+		}
+		if status != "running" {
+			return nil, fmt.Errorf("%s is not awake", mc.Name)
+		}
+		return func(ctx context.Context) error { return sshPower(ctx, a.cfg.SSHDir, mc, q.Op) }, nil
 	case "stack":
 		if a.cfg.PortainerKey == "" || snap.Sources["portainer"].State != Live {
 			return nil, fmt.Errorf("portainer is not connected")
