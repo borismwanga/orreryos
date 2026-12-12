@@ -3,7 +3,7 @@
 _Last updated: 2026-12-12_
 
 ## Current phase
-**Phase 1 — Identity & tokens: in progress.** Token source, generator, Linux templates and NOMAD migration done.
+**Phase 2 — Windows: complete** (pending owner review). Phase 1 done. Next: Phase 3, Orrery Web homepage.
 
 ## Rules (owner-confirmed)
 - **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
