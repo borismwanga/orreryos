@@ -28,6 +28,10 @@ param(
   [switch] $LockScreen,
   # Orrery icons for your folders, the desktop icons and pinned taskbar shortcuts (assets/icons)
   [switch] $Icons,
+  # dark mode + Windows accent colour from the palette (no accent fill on taskbar or title bars)
+  [switch] $Colors,
+  # also run the parts that need administrator rights (drive icons, sharp sign-in screen); asks via UAC
+  [switch] $Admin,
   # all: Orrery colours and font on every Terminal profile (cmd, PowerShell, WSL) · orrery: only the Orrery profile
   [ValidateSet('all', 'orrery')] [string] $Terminal = 'all',
   # don't run fastfetch when the Orrery terminal opens
@@ -97,8 +101,9 @@ Ok "starship + fastfetch configs"
 if (Test-Path $WtState) {
   $fragDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\OrreryOS'
   New-Item -ItemType Directory -Force $fragDir | Out-Null
-  $icon = Join-Path $State 'orrery.ico'
-  Copy-Item (Join-Path $Repo 'assets\brand\favicon.ico') $icon -Force
+  # tab icon: a plain PNG (Terminal doesn't render PNG-compressed .ico), light line art like the icon pack
+  $icon = Join-Path $State 'orrery-tab.png'
+  Copy-Item (Join-Path $Repo "assets\icons\png\$Palette\orrery-48.png") $icon -Force
   # startup of the Orrery profile: Starship prompt, then fastfetch (each only if present/wanted)
   $boot = @()
   if ($Starship) { $boot += "`$env:STARSHIP_CONFIG='$State\starship.toml'; Invoke-Expression (& '$Starship' init powershell --print-full-init | Out-String)" }
@@ -368,6 +373,70 @@ if ($Icons) {
   Add-Type -Namespace Orrery -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, IntPtr a, IntPtr b);'
   [Orrery.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
   Ok "icons: $done folders, 4 desktop icons, $pins pinned shortcuts (palette $($Palette.ToUpper()))"
+}
+
+# ── Windows colours ──────────────────────────────────────────────────────────
+# Dark mode, and the system accent (toggles, links, focus, selection in Settings/Start) from the palette:
+# A uses its key grey (Windows has no "no accent"), B and C their blue. Accent fill on Start/taskbar and on
+# title bars stays off. Previous values are recorded and restored by uninstall.ps1.
+if ($Colors) {
+  $keys = [ordered]@{
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' = 'AppsUseLightTheme', 'SystemUsesLightTheme', 'ColorPrevalence'
+    'HKCU:\Software\Microsoft\Windows\DWM'                               = 'AccentColor', 'ColorizationColor', 'ColorizationAfterglow', 'ColorPrevalence'
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent'    = 'AccentPalette', 'AccentColorMenu', 'StartColorMenu'
+    'HKCU:\Control Panel\Desktop'                                        = 'AutoColorization'
+  }
+  if (-not $rec.ContainsKey('colors')) {
+    $prev = @{}
+    foreach ($k in $keys.Keys) {
+      $p = Get-ItemProperty $k -ErrorAction SilentlyContinue
+      foreach ($v in $keys[$k]) {
+        $val = $null
+        if ($p -and $p.psobject.Properties[$v]) { $val = $p.$v }   # direct assignment keeps byte[] intact
+        if ($val -is [byte[]]) { $val = @{ bytes = [Convert]::ToBase64String($val) } }
+        $prev["$k|$v"] = $val
+      }
+    }
+    $rec['colors'] = $prev
+  }
+  $tok = Get-Content (Join-Path $Repo 'design-system\dist\tokens.json') -Raw | ConvertFrom-Json
+  $hex = if ($Palette -eq 'a') { $tok.palettes.a.key } else { $tok.palettes.$Palette.accent }
+  $rgb = 1, 3, 5 | ForEach-Object { [Convert]::ToInt32($hex.Substring($_, 2), 16) }
+  # 7 shades light→dark around the accent (Windows uses them for hover/pressed/text-on-dark), + a spare grey
+  $shade = { param($t) $rgb | ForEach-Object { [int][Math]::Round($(if ($t -ge 0) { $_ + (255 - $_) * $t } else { $_ * (1 + $t) })) } }
+  $ramp = @((& $shade 0.55), (& $shade 0.35), (& $shade 0.18), $rgb, (& $shade -0.2), (& $shade -0.4), (& $shade -0.6), @(0x88, 0x88, 0x88))
+  $accentRamp = [byte[]]($ramp | ForEach-Object { $_[0], $_[1], $_[2], 0 })
+  $abgr = { param($c) [int](0xFF000000 -bor ($c[2] -shl 16) -bor ($c[1] -shl 8) -bor $c[0]) }
+  $argb = { param($c) [int](0xC4000000 -bor ($c[0] -shl 16) -bor ($c[1] -shl 8) -bor $c[2]) }
+  $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+  $dwm = 'HKCU:\Software\Microsoft\Windows\DWM'; $acc = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent'
+  New-Item $acc -Force | Out-Null
+  Set-ItemProperty $pers -Name AppsUseLightTheme -Value 0 -Type DWord
+  Set-ItemProperty $pers -Name SystemUsesLightTheme -Value 0 -Type DWord
+  Set-ItemProperty $pers -Name ColorPrevalence -Value 0 -Type DWord
+  Set-ItemProperty $dwm -Name ColorPrevalence -Value 0 -Type DWord
+  Set-ItemProperty $dwm -Name AccentColor -Value (& $abgr $rgb) -Type DWord
+  Set-ItemProperty $dwm -Name ColorizationColor -Value (& $argb $rgb) -Type DWord
+  Set-ItemProperty $dwm -Name ColorizationAfterglow -Value (& $argb $rgb) -Type DWord
+  Set-ItemProperty $acc -Name AccentPalette -Value $accentRamp -Type Binary
+  Set-ItemProperty $acc -Name AccentColorMenu -Value (& $abgr $rgb) -Type DWord
+  Set-ItemProperty $acc -Name StartColorMenu -Value (& $abgr $ramp[5]) -Type DWord
+  Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name AutoColorization -Value '0'
+  # tell running apps the colour set changed
+  Add-Type -Namespace Orrery -Name Msg -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, UIntPtr w, string l, uint f, uint t, out UIntPtr r);'
+  $r = [UIntPtr]::Zero
+  foreach ($topic in 'ImmersiveColorSet', 'WindowsThemeElement') { [void][Orrery.Msg]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, $topic, 2, 3000, [ref]$r) }
+  Ok "windows colours: dark mode, accent $hex"
+}
+
+# ── administrator parts (UAC prompt) ─────────────────────────────────────────
+if ($Admin) {
+  $adminArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Here 'admin.ps1'), '-Palette', $Palette, '-State', $State)
+  Say "asking for administrator rights (drive icons, sign-in screen without blur)..."
+  try {
+    $proc = Start-Process powershell.exe -Verb RunAs -ArgumentList $adminArgs -Wait -PassThru
+    if ($proc.ExitCode -eq 0) { Ok "administrator parts done" } else { Say "administrator parts failed (exit $($proc.ExitCode))" }
+  } catch { Say "administrator rights declined: drive icons and sign-in screen left unchanged" }
 }
 
 # ── record ───────────────────────────────────────────────────────────────────

@@ -17,7 +17,8 @@ Inventory, reference catalog, architecture proposal, palette study.
 
 ## Phase 2 — Windows 11 (`platforms/windows/`) · tested on 0xD01 — first pass installed 2026-12-10
 Done: Terminal (all profiles), Starship, fastfetch at launch, Rainmeter panels, moving orrery, palette grounds,
-lock screen, icon pack, guided setup + installer/uninstaller. Open: Windows colours (dark mode, accent).
+lock screen, icon pack, Windows colours, admin extras (drive icons, sharp sign-in), guided setup +
+installer/uninstaller. **Phase complete on 0xD01, 2026-12-12** — pending the owner's visual review.
 Hardware: main 2560×1440 + two portrait 1080×1920 screens.
 1. Windows Terminal colour schemes A/B/C + profile defaults (font, padding, no acrylic).
 2. Starship prompt (shared config with Linux) for PowerShell; PowerShell 7 optional.

@@ -16,6 +16,7 @@ const ROOT = path.resolve(HERE, '../..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
 const NAMES = Object.keys(GLYPHS);
 const SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
+const PNG_SIZES = [32, 48, 256];
 
 const strokePx = px => Math.min(5, Math.max(1.25, px / 48));
 
@@ -46,7 +47,12 @@ for (const [id, pal] of Object.entries(tokens.palettes)) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${px}" viewBox="0 0 ${24 * NAMES.length} 24">` +
       NAMES.map((n, i) => `<g transform="translate(${24 * i} 0)">${glyph(n, px, pal.bright, pal.accent)}</g>`).join('') + '</svg>';
     const strip = decode(rasterise(svg, W, px, out('.strips', `${id}-${px}.png`)));
-    NAMES.forEach((n, i) => images[n].push({ px, png: encode(crop(strip, i * px, 0, px, px)) }));
+    NAMES.forEach((n, i) => {
+      const png = encode(crop(strip, i * px, 0, px, px));
+      images[n].push({ px, png });
+      // plain PNGs for apps that don't read PNG-in-ICO (Windows Terminal profile icons) and for the web
+      if (PNG_SIZES.includes(px)) fs.writeFileSync(out('png', id, `${n}-${px}.png`), png);
+    });
   }
   for (const n of NAMES) fs.writeFileSync(out('ico', id, `${n}.ico`), ico(images[n]));
   console.log(`wrote  ico/${id}/{${NAMES.length} glyphs}.ico  (${SIZES.join(', ')} px)`);

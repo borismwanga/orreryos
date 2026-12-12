@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Any answer can be given as a parameter to skip its question:
-    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper flat -Backdrop yes -LockScreen yes -Icons yes -Terminal all -Fastfetch yes
+    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper flat -Backdrop yes -LockScreen yes -Icons yes -Colors yes -Admin no -Terminal all -Fastfetch yes
   -DryRun prints the install command instead of running it.
 #>
 [CmdletBinding()]
@@ -17,6 +17,8 @@ param(
   [ValidateSet('yes', 'no')] [string] $Backdrop,
   [ValidateSet('yes', 'no')] [string] $LockScreen,
   [ValidateSet('yes', 'no')] [string] $Icons,
+  [ValidateSet('yes', 'no')] [string] $Colors,
+  [ValidateSet('yes', 'no')] [string] $Admin,
   [ValidateSet('all', 'orrery')] [string] $Terminal,
   [ValidateSet('yes', 'no')] [string] $Fastfetch,
   [switch] $DryRun
@@ -146,6 +148,21 @@ if (-not $Icons) {
   $Icons = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
 }
 Line ' OK ' 'ICONS' $Icons.ToUpper()
+if (-not $Colors) {
+  do { $c = (Ask 'Dark mode and a Windows accent colour from the palette? Y or N' 'Y').ToUpper() } until ($c -in 'Y', 'N')
+  $Colors = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
+}
+Line ' OK ' 'COLOURS' $Colors.ToUpper()
+
+# ── administrator parts ──────────────────────────────────────────────────────
+Head 'ADMINISTRATOR'
+if (-not $Admin) {
+  Write-Host "  Two extras need administrator rights: Orrery drive icons, and a sharp (unblurred) sign-in screen." -ForegroundColor DarkGray
+  Write-Host "  Windows will ask for permission with its own prompt." -ForegroundColor DarkGray
+  do { $c = (Ask 'Include them? Y or N' 'N').ToUpper() } until ($c -in 'Y', 'N')
+  $Admin = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
+}
+Line ' OK ' 'ADMIN PARTS' $Admin.ToUpper()
 
 # ── 06 terminal ──────────────────────────────────────────────────────────────
 if ($wt) {
@@ -170,6 +187,8 @@ if ($Fastfetch -eq 'no') { $runArgs += '-NoFastfetch' }
 if ($Backdrop -eq 'yes') { $runArgs += '-Backdrop' }
 if ($LockScreen -eq 'yes') { $runArgs += '-LockScreen' }
 if ($Icons -eq 'yes') { $runArgs += '-Icons' }
+if ($Colors -eq 'yes') { $runArgs += '-Colors' }
+if ($Admin -eq 'yes') { $runArgs += '-Admin' }
 if ($DryRun) { Write-Host "`n  DRY RUN: powershell $($runArgs -join ' ')`n" -ForegroundColor Gray; exit 0 }
 & powershell.exe @runArgs
 exit $LASTEXITCODE

@@ -1,6 +1,6 @@
 # PROJECT STATUS — Orrery OS V1
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-12_
 
 ## Current phase
 **Phase 1 — Identity & tokens: in progress.** Token source, generator, Linux templates and NOMAD migration done.
@@ -37,11 +37,14 @@ All decisions: `docs/architecture/decisions.md`.
   `install.ps1` (palette, layout main|sides, host code) and `uninstall.ps1`. See `platforms/windows/README.md`.
 - Linux deploy now installs fastfetch (fixes R3).
 
+- **Phase 2 Windows complete (0xD01, 2026-12-12):** guided setup (`Install Orrery.cmd`), Rainmeter panels + moving
+  orrery, all Terminal profiles themed + fastfetch at launch, palette grounds (A black, B dark blue, C charcoal),
+  lock screen with real planet positions, 26-glyph icon pack, Windows colours, admin extras, full uninstall.
+
 ## In progress / next
-1. Owner looks at the Windows desktop; try `-Palette b|c` and `-Layout sides`.
-2. Windows still to do: icon pack, wallpaper with the mark (optional), uninstall test.
-3. Visual check of NOMAD on the stick; palettes B and C on the Debian laptop.
-4. Phase 3: Orrery Web homepage.
+1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).
+2. Phase 3: Orrery Web homepage.
+3. Later (Linux phase): moving orrery, new grounds and accent markers on the laptop; R1–R10.
 
 ## Inputs needed from owner
 - Still missing from the rice: fastfetch config, Plank launchers, dock icon theme name, SDDM theme.

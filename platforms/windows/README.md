@@ -22,7 +22,8 @@ fully reversible.
 4. asks MAIN or SIDES (only when more than one screen is connected),
 5. asks the wallpaper: FLAT (the palette's ground: A black `#0A0A0A`, B dark blue `#0A121B`, C charcoal `#121518`)
    or KEEP, whether to add the **moving orrery** behind the panels, whether to use the **Orrery lock screen**, and
-   whether to use the **Orrery icons**,
+   whether to use the **Orrery icons** and the **Windows colours**, and whether to include the **administrator parts**
+   (Windows asks with its own prompt),
 6. asks whether to restyle **every** Terminal profile (cmd, PowerShell, WSL) or only the Orrery profile, and
    whether fastfetch should run when the Orrery terminal opens, then runs `install.ps1`.
 
@@ -50,6 +51,8 @@ powershell -ExecutionPolicy Bypass -File platforms\windows\uninstall.ps1
 | `-Wallpaper` | `flat` (palette ground) · `keep` | `flat` |
 | `-Backdrop` | moving orrery centred on the main screen, behind the panels | off |
 | `-LockScreen` | lock screen (and the blurred sign-in background) shows the orrery still for the palette | off |
+| `-Colors` | dark mode + Windows accent from the palette (A: its key grey, B/C: blue); no accent fill on taskbar or title bars | off |
+| `-Admin` | also run `admin.ps1` elevated (UAC prompt): Orrery drive icons, sign-in screen without blur | off |
 | `-Icons` | Orrery icons on Desktop/Documents/Downloads/Pictures/Music/Videos, This PC, Recycle Bin, Network, user files, and pinned browsers / File Explorer | off |
 | `-Terminal` | `all`: Orrery look on every profile via `profiles.defaults` · `orrery`: only the Orrery profile | `all` |
 | `-NoFastfetch` | don't run fastfetch when the Orrery terminal opens | off |
@@ -75,6 +78,12 @@ All backups and state live in `%USERPROFILE%\.config\orrery\`.
   if Windows Spotlight was on, uninstall turns it back on. Windows' own clock and fonts stay on top of the image.
 
 ## Notes
+- **Terminal icon:** the Orrery tab uses a plain PNG (`assets/icons/png`), because Windows Terminal doesn't show
+  PNG-compressed `.ico` files. The **taskbar** icon of Windows Terminal belongs to its Store package and can't be
+  changed, not even as administrator (editing a signed package breaks it and updates overwrite it).
+- **Administrator parts** live in `admin.ps1` and run only after the UAC prompt: drive icons
+  (`HKLM\…\Explorer\DriveIcons`) and `DisableAcrylicBackgroundOnLogon` (sharp sign-in screen). Originals go to
+  `admin.json`; `uninstall.ps1` restores them through the same prompt.
 - Rainmeter reads Unicode only from UTF-16 LE files, so the installer converts `.ini`/`.inc` from the UTF-8 sources.
 - Rainmeter values passed into Lua use the nested form `[&mMeasure:]`, not `[mMeasure:]`.
 - **No GPU row:** Rainmeter's UsageMonitor plugin has no total for GPU engines, and its wildcard filter doesn't

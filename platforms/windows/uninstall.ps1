@@ -105,6 +105,27 @@ if ($rec -and $rec.lockscreen) {
   Ok "lock screen restored"
 }
 
+# Windows colours: put back the recorded values (null = the value didn't exist)
+if ($rec -and $rec.colors) {
+  foreach ($p in $rec.colors.psobject.Properties) {
+    $key, $name = $p.Name -split '\|', 2
+    if ($null -eq $p.Value) { Remove-ItemProperty $key -Name $name -ErrorAction SilentlyContinue }
+    elseif ($p.Value.bytes) { Set-ItemProperty $key -Name $name -Value ([Convert]::FromBase64String($p.Value.bytes)) -Type Binary }
+    elseif ($p.Value -is [array]) { Set-ItemProperty $key -Name $name -Value ([byte[]]$p.Value) -Type Binary }
+    else { Set-ItemProperty $key -Name $name -Value $p.Value }
+  }
+  Ok "windows colours restored (sign out and in if the taskbar keeps the old accent)"
+}
+
+# administrator parts: restore through an elevated helper (UAC prompt)
+if (Test-Path (Join-Path $State 'admin.json')) {
+  try {
+    Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+      (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'admin.ps1'), '-State', $State, '-Restore'
+    Ok "drive icons and sign-in screen restored"
+  } catch { Write-Host "  ──  administrator rights declined: run admin.ps1 -State `"$State`" -Restore from an elevated PowerShell later" -ForegroundColor Gray; return }
+}
+
 Remove-Item $State -Recurse -Force
 Ok "removed $State"
 Write-Host "────────────────────────────────────────`n" -ForegroundColor DarkGray
