@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Any answer can be given as a parameter to skip its question:
-    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper flat -Backdrop yes -Terminal all -Fastfetch yes
+    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper flat -Backdrop yes -LockScreen yes -Terminal all -Fastfetch yes
   -DryRun prints the install command instead of running it.
 #>
 [CmdletBinding()]
@@ -15,6 +15,7 @@ param(
   [ValidateSet('main', 'sides')] [string] $Layout,
   [ValidateSet('flat', 'keep')] [string] $Wallpaper,
   [ValidateSet('yes', 'no')] [string] $Backdrop,
+  [ValidateSet('yes', 'no')] [string] $LockScreen,
   [ValidateSet('all', 'orrery')] [string] $Terminal,
   [ValidateSet('yes', 'no')] [string] $Fastfetch,
   [switch] $DryRun
@@ -131,6 +132,12 @@ if (-not $Backdrop) {
   $Backdrop = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
 }
 Line ' OK ' 'MOVING ORRERY' $Backdrop.ToUpper()
+if (-not $LockScreen) {
+  Write-Host "  The lock screen (and the sign-in screen behind it) can show the orrery on the palette ground." -ForegroundColor DarkGray
+  do { $c = (Ask 'Use the Orrery lock screen? Y or N' 'Y').ToUpper() } until ($c -in 'Y', 'N')
+  $LockScreen = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
+}
+Line ' OK ' 'LOCK SCREEN' $LockScreen.ToUpper()
 
 # ── 06 terminal ──────────────────────────────────────────────────────────────
 if ($wt) {
@@ -153,6 +160,7 @@ $runArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $He
 if ($Terminal) { $runArgs += '-Terminal', $Terminal }
 if ($Fastfetch -eq 'no') { $runArgs += '-NoFastfetch' }
 if ($Backdrop -eq 'yes') { $runArgs += '-Backdrop' }
+if ($LockScreen -eq 'yes') { $runArgs += '-LockScreen' }
 if ($DryRun) { Write-Host "`n  DRY RUN: powershell $($runArgs -join ' ')`n" -ForegroundColor Gray; exit 0 }
 & powershell.exe @runArgs
 exit $LASTEXITCODE

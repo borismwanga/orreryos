@@ -9,10 +9,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { rasterise as rasteriseWH, cleanup } from '../../design-system/build/raster.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const rasterise = (svg, px, out) => rasteriseWH(svg, px, px, out);
 const tokens = JSON.parse(fs.readFileSync(path.join(HERE, '../../design-system/dist/tokens.json'), 'utf8'));
 
 // ── the mark ────────────────────────────────────────────────────────────────
@@ -37,31 +38,6 @@ function tileSvg(px, pal) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}">` +
     `<rect width="${px}" height="${px}" fill="${pal.bg}"/>` +
     `<svg x="${off}" y="${off}" width="${inner}" height="${inner}" viewBox="0 0 64 64">${markBody(inner, pal.bright)}</svg></svg>\n`;
-}
-
-// ── rasterise with headless Edge/Chrome ─────────────────────────────────────
-
-function findBrowser() {
-  const c = [process.env.ORRERY_CHROME,
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-    '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/microsoft-edge'];
-  const hit = c.find(p => p && fs.existsSync(p));
-  if (!hit) throw new Error('Edge or Chrome not found. Set ORRERY_CHROME to its executable.');
-  return hit;
-}
-const BROWSER = findBrowser();
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'orrery-brand-'));
-
-function rasterise(svg, px, outPng) {
-  const page = path.join(TMP, `r${px}.html`);
-  fs.writeFileSync(page, `<!doctype html><html><body style="margin:0;background:transparent">${svg.replace(/^<svg /, '<svg style="display:block" ')}</body></html>`);
-  execFileSync(BROWSER, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--default-background-color=00000000',
-    `--window-size=${px},${px}`, `--screenshot=${outPng}`, pathToFileURL(page).href], { stdio: 'ignore' });
-  const b = fs.readFileSync(outPng);
-  if (b.readUInt32BE(16) !== px || b.readUInt32BE(20) !== px) throw new Error(`${outPng}: expected ${px}×${px}`);
-  return b;
 }
 
 // ICO containing PNG images (supported since Windows Vista and by every browser).
@@ -101,6 +77,6 @@ for (const [id, pal] of Object.entries(tokens.palettes)) {
 
 // favicon / Windows icon: palette A tile, so it shows on light and dark tab bars.
 const A = tokens.palettes[tokens.defaultPalette];
-write('favicon.ico', ico([16, 32, 48, 256].map(px => ({ px, data: rasterise(tileSvg(px, A), px, path.join(TMP, `f${px}.png`)) }))));
+write('favicon.ico', ico([16, 32, 48, 256].map(px => ({ px, data: rasterise(tileSvg(px, A), px, path.join(os.tmpdir(), `orrery-favicon-${px}.png`)) }))));
 
-fs.rmSync(TMP, { recursive: true, force: true });
+cleanup();

@@ -24,6 +24,8 @@ param(
   [ValidateSet('flat', 'keep')] [string] $Wallpaper = 'flat',
   # a moving orrery behind the panels, centred on the main screen (Rainmeter skin Orrery\Backdrop)
   [switch] $Backdrop,
+  # lock screen (and so the sign-in screen) shows the orrery on the palette ground (assets/wallpapers)
+  [switch] $LockScreen,
   # all: Orrery colours and font on every Terminal profile (cmd, PowerShell, WSL) · orrery: only the Orrery profile
   [ValidateSet('all', 'orrery')] [string] $Terminal = 'all',
   # don't run fastfetch when the Orrery terminal opens
@@ -251,6 +253,38 @@ if ($Wallpaper -ne 'keep') {
   Add-Type -Namespace Orrery -Name Wall -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d);'
   [void][Orrery.Wall]::SystemParametersInfo(0x14, 0, $wall, 3)
   Ok "wallpaper $($pal.bg)"
+}
+
+# ── lock screen ──────────────────────────────────────────────────────────────
+# Uses the per-user WinRT API (no admin). Windows draws its own clock and fonts on top; the image keeps the
+# upper third free for them. The sign-in screen shows the same image (blurred, as Windows does by default).
+function Invoke-WinRT($op, [Type] $resultType) {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $m = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and
+    $_.GetParameters()[0].ParameterType.Name -eq $(if ($resultType) { 'IAsyncOperation`1' } else { 'IAsyncAction' }) } | Select-Object -First 1
+  if ($resultType) { $m = $m.MakeGenericMethod($resultType) }
+  $task = $m.Invoke($null, @($op)); [void]$task.Wait(-1)
+  if ($resultType) { $task.Result }
+}
+if ($LockScreen) {
+  [void][Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+  [void][Windows.System.UserProfile.LockScreen, Windows.System.UserProfile, ContentType = WindowsRuntime]
+  if (-not $rec.ContainsKey('lockscreen')) {
+    $cdm = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' -ErrorAction SilentlyContinue
+    $orig = $null; try { $orig = [Windows.System.UserProfile.LockScreen]::OriginalImageFile.LocalPath } catch { }
+    $saved = $null
+    if ($orig -and (Test-Path $orig)) { $saved = Join-Path $Backup ('lockscreen' + [IO.Path]::GetExtension($orig)); Copy-Item $orig $saved -Force }
+    $rec['lockscreen'] = @{ spotlight = [bool]($cdm -and $cdm.RotatingLockScreenEnabled -eq 1); image = $saved }
+  }
+  # pick the stock size closest to the main screen's shape
+  $b = $primary.Bounds
+  $size = if ($b.Height -gt $b.Width) { '1080x1920' } elseif ($b.Width -le 1920) { '1920x1080' } elseif ($b.Width -le 2560) { '2560x1440' } else { '3840x2160' }
+  $img = Join-Path $State "lockscreen-$Palette.png"
+  Copy-Item (Join-Path $Repo "assets\wallpapers\png\orrery-$Palette-$size.png") $img -Force
+  $file = Invoke-WinRT ([Windows.Storage.StorageFile]::GetFileFromPathAsync($img)) ([Windows.Storage.StorageFile])
+  Invoke-WinRT ([Windows.System.UserProfile.LockScreen]::SetImageFileAsync($file)) $null
+  Ok "lock screen: orrery $size on palette $($Palette.ToUpper()) (also shown, blurred, on the sign-in screen)"
 }
 
 # ── record ───────────────────────────────────────────────────────────────────

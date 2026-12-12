@@ -63,6 +63,24 @@ if ($rec -and $rec.wallpaper) {
   Ok "wallpaper restored"
 }
 
+# lock screen: back to the previous picture, or to Windows Spotlight
+if ($rec -and $rec.lockscreen) {
+  if ($rec.lockscreen.image -and (Test-Path $rec.lockscreen.image)) {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    [void][Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+    [void][Windows.System.UserProfile.LockScreen, Windows.System.UserProfile, ContentType = WindowsRuntime]
+    $asTask = { param($op, $t) $m = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq $(if ($t) { 'IAsyncOperation`1' } else { 'IAsyncAction' }) } | Select-Object -First 1
+      if ($t) { $m = $m.MakeGenericMethod($t) }; $task = $m.Invoke($null, @($op)); [void]$task.Wait(-1); if ($t) { $task.Result } }
+    $file = & $asTask ([Windows.Storage.StorageFile]::GetFileFromPathAsync($rec.lockscreen.image)) ([Windows.Storage.StorageFile])
+    & $asTask ([Windows.System.UserProfile.LockScreen]::SetImageFileAsync($file)) $null
+  }
+  if ($rec.lockscreen.spotlight) {
+    Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' -Name RotatingLockScreenEnabled -Value 1
+    Write-Host "  ──  Windows Spotlight was on before: if the lock screen doesn't switch back, pick Spotlight in Settings > Personalization > Lock screen" -ForegroundColor Gray
+  }
+  Ok "lock screen restored"
+}
+
 Remove-Item $State -Recurse -Force
 Ok "removed $State"
 Write-Host "────────────────────────────────────────`n" -ForegroundColor DarkGray

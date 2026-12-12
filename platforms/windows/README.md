@@ -21,7 +21,7 @@ fully reversible.
 3. shows the three palettes as colour swatches and asks A, B or C (Enter = A),
 4. asks MAIN or SIDES (only when more than one screen is connected),
 5. asks the wallpaper: FLAT (the palette's ground: A black `#0A0A0A`, B dark blue `#0A121B`, C charcoal `#121518`)
-   or KEEP, and whether to add the **moving orrery** behind the panels,
+   or KEEP, whether to add the **moving orrery** behind the panels, and whether to use the **Orrery lock screen**,
 6. asks whether to restyle **every** Terminal profile (cmd, PowerShell, WSL) or only the Orrery profile, and
    whether fastfetch should run when the Orrery terminal opens, then runs `install.ps1`.
 
@@ -48,6 +48,7 @@ powershell -ExecutionPolicy Bypass -File platforms\windows\uninstall.ps1
 | `-HostCode` | e.g. `0xD01` | remembered |
 | `-Wallpaper` | `flat` (palette ground) · `keep` | `flat` |
 | `-Backdrop` | moving orrery centred on the main screen, behind the panels | off |
+| `-LockScreen` | lock screen (and the blurred sign-in background) shows the orrery still for the palette | off |
 | `-Terminal` | `all`: Orrery look on every profile via `profiles.defaults` · `orrery`: only the Orrery profile | `all` |
 | `-NoFastfetch` | don't run fastfetch when the Orrery terminal opens | off |
 
@@ -65,6 +66,8 @@ All backups and state live in `%USERPROFILE%\.config\orrery\`.
   Profiles with their own colour settings keep them.
 - `%USERPROFILE%\.config\fastfetch\config.jsonc` (an existing non-Orrery config is backed up).
 - Wallpaper path and style in `HKCU\Control Panel\Desktop`.
+- Lock screen picture (WinRT `LockScreen` API, per user). The previous picture is copied to the backup folder;
+  if Windows Spotlight was on, uninstall turns it back on. Windows' own clock and fonts stay on top of the image.
 
 ## Notes
 - Rainmeter reads Unicode only from UTF-16 LE files, so the installer converts `.ini`/`.inc` from the UTF-8 sources.
