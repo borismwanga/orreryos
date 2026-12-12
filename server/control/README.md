@@ -39,7 +39,8 @@ environment only and make the token there.
 compose path `server/control/compose.yaml`. Put the tokens under the stack's **Environment variables**
 (`PVE_TOKEN_SECRET`, `PORTAINER_API_KEY`, optionally `ORRERY_PALETTE`). Then in Nginx Proxy Manager a proxy host
 `control.sol.lan` → `192.168.1.41:3011`, with **websockets/streaming support on** (Server-Sent Events). The
-container resolves `*.sol.lan` through jupiter's DNS (AdGuard).
+container resolves `*.sol.lan` through AdGuard (`dns: 192.168.1.41` in `compose.yaml`); jupiter's own
+resolver is the router, which doesn't know those names.
 
 **Locally (development):**
 ```bash

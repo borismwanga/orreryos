@@ -8,6 +8,9 @@ services:
       dockerfile: server/control/Dockerfile
     image: orrery-control:v1
     container_name: orrery-control
+    # jupiter itself resolves through the router, which doesn't know *.sol.lan; ask AdGuard directly
+    dns:
+      - 192.168.1.41
     ports:
       - "3011:8080"
     restart: unless-stopped
