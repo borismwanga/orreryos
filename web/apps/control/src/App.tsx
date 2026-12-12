@@ -1,0 +1,212 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Panel, KV, Bar, StatusDot, useNow, useTimeLapse, type State } from '@orrery/ui';
+import type { Snapshot, Source, SrcState, Service, VM } from './types';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const GIB = 1024 ** 3;
+const size = (b: number) => (b >= 1024 * GIB ? `${(b / 1024 / GIB).toFixed(2)}TIB` : `${(b / GIB).toFixed(1)}GIB`);
+const ratio = (u: number, t: number) => { const big = t >= 1024 * GIB; const d = big ? 1024 * GIB : GIB; return `${(u / d).toFixed(1)} / ${(t / d).toFixed(big ? 2 : 1)}${big ? 'TIB' : 'GIB'}`; };
+const dur = (s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return d ? `${d}D ${pad(h)}H` : h ? `${h}H ${pad(m)}M` : `${m}M`; };
+const dotState = (s: SrcState): State => (s === 'off' ? 'nosignal' : s);
+
+// ── live snapshot over Server-Sent Events, with the connection state ────────────────────────────────────
+function useSnapshot() {
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [link, setLink] = useState<'connecting' | 'live' | 'lost'>('connecting');
+  useEffect(() => {
+    const es = new EventSource('./api/stream');
+    es.onmessage = e => { setSnap(JSON.parse(e.data)); setLink('live'); };
+    es.onerror = () => setLink('lost');       // EventSource reconnects by itself
+    return () => es.close();
+  }, []);
+  return { snap, link };
+}
+
+export default function App() {
+  const { snap, link } = useSnapshot();
+  useNow();   // re-render each second so ages stay current
+  useEffect(() => { if (snap?.palette) document.documentElement.dataset.palette = snap.palette; }, [snap?.palette]);
+  if (!snap) return <div className="boot muted">// CONTROL — {link === 'lost' ? 'NO.SIGNAL: orrery-control is not answering' : 'CONNECTING…'}</div>;
+  const h = snap.hostCode;
+  return (
+    <div className="page">
+      <Top snap={snap} link={link} />
+      <main className="grid">
+        <section className="system" aria-label="System view">
+          <div className="o-panel-h">// SYSTEM.{h} — SOL</div>
+          <div className="o-rule" />
+          <SystemOrrery snap={snap} />
+          <div className="o-rule" />
+          <div className="o-cap">SUN · SOL (PROXMOX) · PLANETS · VMS · MOONS · SERVICES ON JUPITER</div>
+        </section>
+        <div className="side">
+          <Node snap={snap} />
+          <VMs snap={snap} />
+        </div>
+        <Services snap={snap} />
+        <div className="side">
+          <Containers snap={snap} />
+          <Alerts snap={snap} />
+        </div>
+      </main>
+      <footer className="status"><span>ORRERY CONTROL V1 · {h} · READ-ONLY</span><span>{Object.values(snap.sources).filter(s => s.state === 'off').length ? 'SOME SOURCES OFF — SEE server/control/.env' : 'ALL SOURCES CONFIGURED'}</span></footer>
+    </div>
+  );
+}
+
+function srcLabel(src: Source | undefined) {
+  if (!src) return 'NO.SIGNAL';
+  if (src.state === 'off') return 'OFF';
+  if (src.state === 'stale' && src.at) return `STALE ${Math.round((Date.now() - Date.parse(src.at)) / 60000)}M`;
+  return src.state === 'live' ? 'LIVE' : 'NO.SIGNAL';
+}
+
+function Top({ snap, link }: { snap: Snapshot; link: string }) {
+  const order = ['inventory', 'probes', 'proxmox', 'portainer', 'ntfy'];
+  return (
+    <header className="top">
+      <span className="brand">ORRERY CONTROL <span className="muted">· SOL</span></span>
+      <span className="sources">
+        {order.map(k => { const s = snap.sources[k]; return <span key={k} title={s?.error ?? ''} className="src">
+          <StatusDot state={dotState(s?.state ?? 'nosignal')} /> <span>{k.toUpperCase()}</span> <span className="muted">{srcLabel(s)}</span>
+        </span>; })}
+      </span>
+      <span className="muted">STREAM <span className={link === 'live' ? 'v2' : 'warn'}>{link.toUpperCase()}</span> · SYNC <span className="v2">{hhmm(new Date(snap.at))}</span></span>
+    </header>
+  );
+}
+
+// ── the system as an orrery: sun = sol, planets = VMs, moons = services on that planet ─────────────────
+function SystemOrrery({ snap }: { snap: Snapshot }) {
+  const start = useMemo(() => new Date(), []);
+  const t = useTimeLapse(1, start).getTime() - start.getTime();   // ms since load; 1 day/s just drives rotation
+  const spin = (period: number) => ((t / 864e5) / period) * 2 * Math.PI;   // `period` in simulated days
+  const C = 260, vms = snap.vms;
+  const host = snap.host;
+  const o = (a: string) => `rgba(var(--o-orbit-rgb), var(--o-orbit-alpha-${a}))`;
+  const col = (s: SrcState) => (s === 'live' ? 'var(--o-ok)' : s === 'warn' || s === 'stale' ? 'var(--o-warn)' : s === 'fault' ? 'var(--o-danger)' : 'none');
+  const vmState = (v: VM): SrcState => (snap.sources.proxmox?.state !== 'live' ? 'nosignal' : v.status === 'running' ? 'live' : 'fault');
+  const rings = vms.map((_, i) => 120 + i * 95);
+  return (
+    <svg viewBox="0 0 520 520" className="o-orrery" role="img" aria-label="SOL with its virtual machines and services">
+      <circle cx={C} cy={C} r={250} fill="none" stroke={o('dim')} strokeWidth={0.6} />
+      {Array.from({ length: 72 }, (_, i) => { const a = (i / 72) * 2 * Math.PI, l = i % 6 ? 4 : 9;
+        return <line key={i} x1={C + Math.cos(a) * (250 - l)} y1={C + Math.sin(a) * (250 - l)} x2={C + Math.cos(a) * 250} y2={C + Math.sin(a) * 250} stroke={o('dim')} strokeWidth={0.6} />; })}
+      {rings.map(r => <circle key={r} cx={C} cy={C} r={r} fill="none" stroke={o('mid')} strokeWidth={0.7} strokeDasharray="1.5 4" />)}
+      {/* sun: sol; the ring shows Proxmox CPU load when available */}
+      <circle cx={C} cy={C} r={10} fill={host ? 'var(--o-bright)' : o('mid')} />
+      <circle cx={C} cy={C} r={22} fill="none" stroke={o('dim')} strokeWidth={3} />
+      {host && <circle cx={C} cy={C} r={22} fill="none" stroke="var(--o-accent)" strokeWidth={3}
+        strokeDasharray={`${host.cpu * 2 * Math.PI * 22} 999`} transform={`rotate(-90 ${C} ${C})`} />}
+      <text x={C + 30} y={C - 4} fontSize={10} fill="var(--o-bright)">SOL</text>
+      <text x={C + 30} y={C + 9} fontSize={8} fill="var(--o-muted)">{host ? `CPU ${Math.round(host.cpu * 100)}% · ${host.cpus} CORES` : 'PROXMOX OFF'}</text>
+      {vms.map((v, i) => {
+        const a = -Math.PI / 3 + i * (Math.PI * 0.85) + spin(400 + i * 300), r = rings[i];
+        const x = C + Math.cos(a) * r, y = C + Math.sin(a) * r, st = vmState(v);
+        const moons = snap.services.filter(s => s.planet === v.name);
+        const mr = moons.length > 6 ? 58 : 46;
+        return <g key={v.name}>
+          {moons.length > 0 && <circle cx={x} cy={y} r={mr} fill="none" stroke={o('dim')} strokeWidth={0.6} strokeDasharray="1 3" />}
+          <circle cx={x} cy={y} r={9} fill={col(st)} stroke={col(st) === 'none' ? 'var(--o-muted)' : 'none'} strokeWidth={1} />
+          <text x={x + 13} y={y + 3} fontSize={9} fill="var(--o-bright)">{v.name.toUpperCase()}</text>
+          <text x={x + 13} y={y + 14} fontSize={7} fill="var(--o-muted)">VM.{v.id}{st === 'live' ? ` · CPU ${Math.round(v.cpu * 100)}%` : ''}</text>
+          {moons.map((m, j) => {
+            const ma = (j / moons.length) * 2 * Math.PI + spin(60);
+            const mx = x + Math.cos(ma) * mr, my = y + Math.sin(ma) * mr, ms = m.probe.state;
+            return <g key={m.name}>
+              <circle cx={mx} cy={my} r={3.5} fill={col(ms)} stroke={col(ms) === 'none' ? 'var(--o-muted)' : 'none'} strokeWidth={1}>
+                <title>{`${m.name} · ${m.role} — ${ms === 'live' ? `${m.probe.ms} ms` : ms === 'off' ? 'no URL to check' : 'not reachable'}`}</title>
+              </circle>
+              <text x={mx + 6} y={my + 3} fontSize={6.5} fill="var(--o-orbit-label)">{m.name}</text>
+            </g>;
+          })}
+        </g>;
+      })}
+    </svg>
+  );
+}
+
+function Off({ src, what }: { src?: Source; what: string }) {
+  return <div className="off"><StatusDot state="nosignal" /> <span className="muted">{src?.state === 'off' ? `OFF — ${what}` : `NO.SIGNAL${src?.error ? ` — ${src.error}` : ''}`}</span></div>;
+}
+
+function Node({ snap }: { snap: Snapshot }) {
+  const h = snap.host, src = snap.sources.proxmox;
+  return (
+    <Panel name="SOL" host={snap.hostCode} qualifier="NODE" caption={`SRC — PROXMOX API · ${srcLabel(src)}`}>
+      {!h ? <Off src={src} what="add a read-only token (PVE_TOKEN_SECRET)" /> : <>
+        <div className="meter"><span className="o-k">CPU.LOAD</span><Bar value={h.cpu * 100} /><span className="o-v">{Math.round(h.cpu * 100)}% · {h.cpus}C</span></div>
+        <div className="meter"><span className="o-k">MEM.ALLOC</span><Bar value={(h.memUsed / h.memTotal) * 100} /><span className="o-v">{ratio(h.memUsed, h.memTotal)}</span></div>
+        {h.storage.map(s => <div className="meter" key={s.name}><span className="o-k">{s.name.toUpperCase()}</span><Bar value={(s.used / s.total) * 100} /><span className="o-v">{ratio(s.used, s.total)}</span></div>)}
+        <KV k="UPTIME" v={dur(h.uptime)} />
+        <KV k="PVE" v={h.pveVersion ?? '--'} tone="v2" />
+      </>}
+    </Panel>
+  );
+}
+
+function VMs({ snap }: { snap: Snapshot }) {
+  const live = snap.sources.proxmox?.state === 'live';
+  return (
+    <Panel name="VMS" host={snap.hostCode} caption={live ? 'SRC — PROXMOX API' : 'SRC — INVENTORY (GETHOMEPAGE) · LIVE FIGURES NEED PROXMOX'}>
+      {snap.vms.map(v => <div className="vm" key={v.id}>
+        <StatusDot state={!live ? 'nosignal' : v.status === 'running' ? 'live' : 'fault'} />
+        <span className="o-v">{v.name.toUpperCase()}</span>
+        <span className="muted">VM.{v.id}</span>
+        <span className={live ? 'v2' : 'muted'}>{live ? `${v.status.toUpperCase()} · ${Math.round(v.cpu * 100)}% · ${size(v.memUsed)}` : (v.note ?? '').replace(/^VM\.\d+ — /, '')}</span>
+      </div>)}
+    </Panel>
+  );
+}
+
+function Services({ snap }: { snap: Snapshot }) {
+  const list = snap.services;
+  const up = list.filter(s => s.probe.state === 'live').length, checked = list.filter(s => s.probe.state !== 'off').length;
+  return (
+    <Panel name="SERVICES" host={snap.hostCode} qualifier="REACHABILITY" className="wide"
+      caption={`SRC — INVENTORY + SERVER PROBE · ${up} / ${checked} REACHABLE`}>
+      <div className="table" role="table">
+        <div className="tr th" role="row"><span /><span>MOON</span><span>ROLE</span><span>ON</span><span>NOTE</span><span className="n">LAT</span><span className="n">HTTP</span></div>
+        {list.map((s: Service) => <a className="tr" role="row" key={s.name + s.url} href={s.url || undefined}>
+          <StatusDot state={dotState(s.probe.state)} />
+          <span className="o-v">{s.name}</span><span>{s.role || '—'}</span><span className="muted">{s.planet || 'sol'}</span>
+          <span className="muted ell">{s.note}</span>
+          <span className="n v2">{s.probe.state === 'live' ? `${s.probe.ms}MS` : s.probe.state === 'off' ? '--' : 'NO.SIGNAL'}</span>
+          <span className="n muted">{s.probe.code ?? '--'}</span>
+        </a>)}
+      </div>
+    </Panel>
+  );
+}
+
+function Containers({ snap }: { snap: Snapshot }) {
+  const src = snap.sources.portainer, cs = snap.containers;
+  const running = cs.filter(c => c.state === 'running').length;
+  return (
+    <Panel name="CONTAINERS" host={snap.hostCode} qualifier="JUPITER" caption={`SRC — PORTAINER API · ${srcLabel(src)}${cs.length ? ` · ${running} / ${cs.length} RUNNING` : ''}`}>
+      {cs.length === 0 ? <Off src={src} what="add an access token (PORTAINER_API_KEY)" /> : cs.map(c => <div className="vm" key={c.name}>
+        <StatusDot state={c.state === 'running' ? (c.health === 'unhealthy' ? 'warn' : 'live') : 'fault'} />
+        <span className="o-v ell">{c.name}</span><span className="muted ell">{c.image.split(':')[0].split('/').pop()}</span>
+        <span className={c.state === 'running' ? 'v2' : 'fault'}>{c.status.toUpperCase()}</span>
+      </div>)}
+    </Panel>
+  );
+}
+
+function Alerts({ snap }: { snap: Snapshot }) {
+  const src = snap.sources.ntfy, a = snap.alerts;
+  return (
+    <Panel name="NTFY" host={snap.hostCode} qualifier="ALERTS · 24H" caption={`SRC — NTFY (THEBE) · ${srcLabel(src)}`}>
+      {src?.state !== 'live' && a.length === 0 ? <Off src={src} what="set NTFY_TOPICS" /> :
+        a.length === 0 ? <div className="muted">No alerts in the last 24 hours.</div> :
+        a.slice(0, 8).map((m, i) => { const d = new Date(m.time * 1000);
+          return <div className="alert" key={i}>
+            <span className="muted">{pad(d.getHours())}:{pad(d.getMinutes())}</span>
+            <span><StatusDot state={m.priority >= 5 ? 'fault' : m.priority >= 4 ? 'warn' : 'live'} /> <span className="o-v">{(m.title || m.topic).toUpperCase()}</span>
+              <div className="read v2">{m.message}</div></span>
+          </div>; })}
+    </Panel>
+  );
+}

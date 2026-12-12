@@ -1,0 +1,26 @@
+# Portainer → Stacks → Add stack → Repository: https://github.com/borismwanga/orreryos,
+# compose path server/control/compose.yaml. Put the tokens in the stack's *Environment variables*
+# (never in this file). Then an NPM proxy host control.sol.lan → 192.168.1.41:3011.
+services:
+  orrery-control:
+    build:
+      context: ../..
+      dockerfile: server/control/Dockerfile
+    image: orrery-control:v1
+    container_name: orrery-control
+    ports:
+      - "3011:8080"
+    restart: unless-stopped
+    environment:
+      ORRERY_HOST: ${ORRERY_HOST:-0xS01}
+      ORRERY_PALETTE: ${ORRERY_PALETTE:-a}
+      HOMEPAGE_URL: ${HOMEPAGE_URL:-http://home.sol.lan}
+      PVE_URL: ${PVE_URL:-https://sol.lan:8006}
+      PVE_TOKEN_ID: ${PVE_TOKEN_ID:-orrery@pve!control}
+      PVE_TOKEN_SECRET: ${PVE_TOKEN_SECRET:-}
+      PVE_INSECURE_TLS: ${PVE_INSECURE_TLS:-1}
+      PORTAINER_URL: ${PORTAINER_URL:-http://ganymede.sol.lan}
+      PORTAINER_API_KEY: ${PORTAINER_API_KEY:-}
+      PORTAINER_ENDPOINT_ID: ${PORTAINER_ENDPOINT_ID:-0}
+      NTFY_URL: ${NTFY_URL:-http://thebe.sol.lan}
+      NTFY_TOPICS: ${NTFY_TOPICS:-polaris-alerts,polaris-updates}

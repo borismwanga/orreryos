@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "npm run dev -w @orrery/homepage",
     "build": "npm run build -w @orrery/homepage",
-    "typecheck": "tsc -p apps/homepage --noEmit"
+    "build:control": "npm run build -w @orrery/control",
+    "typecheck": "tsc -p apps/homepage --noEmit && tsc -p apps/control --noEmit"
   },
   "dependencies": {
     "react": "18.3.1",

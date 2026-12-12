@@ -3,7 +3,7 @@
 _Last updated: 2026-12-12_
 
 ## Current phase
-**Phase 3 — Orrery Web: homepage v1 built** (pending owner review). Phases 1 and 2 done.
+**Phase 4 — Orrery Control: v1 built** (needs tokens + first deploy). Phases 1–3 done.
 
 ## Rules (owner-confirmed)
 - **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
@@ -44,7 +44,7 @@ All decisions: `docs/architecture/decisions.md`.
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).
 2. Owner tries the homepage as new tab (load `web/apps/homepage/dist` unpacked) and/or as a SOL stack.
-3. Phase 4: Orrery Control (sol / jupiter / moons as an orrery; Uptime Kuma, Portainer, Proxmox APIs).
+3. Orrery Control: owner creates the Proxmox (PVEAuditor) and Portainer tokens, deploys the stack (server/control/README.md).
 4. Later (Linux phase): moving orrery, new grounds and accent markers on the laptop; R1–R10.
 
 ## Inputs needed from owner

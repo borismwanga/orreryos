@@ -12,3 +12,4 @@ applications/control-center/bin/
 .DS_Store
 Thumbs.db
 .vscode/
+server/control/bin/

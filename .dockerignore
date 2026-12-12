@@ -1,0 +1,6 @@
+# keep secrets, build output and dependencies out of every image built from this repo
+**/.env
+**/node_modules
+**/bin
+**/*.exe
+.git

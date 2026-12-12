@@ -1,0 +1,13 @@
+{
+  "name": "@orrery/control",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Orrery Control: the SOL home-server dashboard (served by server/control).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": { "@orrery/ui": "1.0.0" }
+}

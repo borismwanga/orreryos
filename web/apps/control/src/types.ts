@@ -1,0 +1,16 @@
+// Mirrors server/control/snapshot.go
+import type { State } from '@orrery/ui';
+
+export type SrcState = State | 'off';
+export interface Source { state: SrcState; at?: string; error?: string }
+export interface Storage { name: string; used: number; total: number }
+export interface Host { name: string; status: string; cpu: number; cpus: number; memUsed: number; memTotal: number; uptime: number; pveVersion?: string; storage: Storage[] }
+export interface VM { id: number; name: string; kind: string; status: string; cpu: number; cpus: number; memUsed: number; memTotal: number; uptime: number; note?: string; url?: string }
+export interface Probe { state: SrcState; ms?: number; code?: number }
+export interface Service { name: string; role: string; note: string; group: string; url: string; planet: string; container: string; probe: Probe }
+export interface Container { name: string; state: string; status: string; image: string; health?: string }
+export interface Alert { topic: string; time: number; title?: string; message: string; priority: number }
+export interface Snapshot {
+  at: string; hostCode: string; palette: 'a' | 'b' | 'c'; sources: Record<string, Source>;
+  host: Host | null; vms: VM[]; services: Service[]; containers: Container[]; alerts: Alert[];
+}

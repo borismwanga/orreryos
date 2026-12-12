@@ -1,0 +1,37 @@
+/* Orrery Control layout: header strip, system orrery + node/VM column, services table + containers/alerts. */
+.page { min-height: 100vh; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; gap: 28px;
+  padding: 24px clamp(16px, 3vw, 40px) 16px; }
+.boot { padding: 40px; }
+.muted { color: var(--o-muted); }
+.v2 { color: var(--o-value2); }
+.warn { color: var(--o-warn); }
+.fault { color: var(--o-danger); }
+.read { font-family: var(--o-font-read); line-height: 1.45; }
+.ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+.top { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; border-bottom: 1px solid var(--o-line); padding-bottom: 14px; }
+.brand { color: var(--o-bright); letter-spacing: .06em; }
+.sources { display: flex; flex-wrap: wrap; gap: 6px 18px; flex: 1; }
+.src { display: inline-flex; align-items: center; gap: 6px; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px 48px; align-content: start; }
+@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.system { display: grid; align-content: start; min-width: 0; }
+.system .o-orrery { max-width: 620px; justify-self: center; width: 100%; }
+.side { display: grid; gap: 36px; align-content: start; min-width: 0; }
+
+.meter { display: grid; grid-template-columns: 13ch minmax(60px, 1fr) 17ch; gap: 12px; align-items: center; margin: 3px 0; }
+.meter .o-v { text-align: right; }
+.off { display: flex; gap: 8px; align-items: center; }
+.vm { display: grid; grid-template-columns: 6px 12ch 9ch minmax(0, 1fr); gap: 10px; align-items: center; padding: 1px 0; }
+.vm > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+
+.table { display: grid; }
+.tr { display: grid; grid-template-columns: 6px 11ch 13ch 8ch minmax(0, 1fr) 9ch 5ch; gap: 12px; align-items: center; padding: 3px 4px; }
+a.tr:hover { background: var(--o-hover); }
+.th { color: var(--o-muted); }
+.n { text-align: right; }
+
+.alert { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: 4px 10px; margin-bottom: 10px; }
+
+.status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--o-line); padding-top: 10px; color: var(--o-muted); }

@@ -38,7 +38,10 @@ Open: living style guide page, screenshot tests, owner review.
 3. Homepage v1: chrono, command bar, shortcuts, weather (Open-Meteo, no key), settings import/export, palette/type switch.
 **Done when:** it's the new-tab page in your browsers, at 1440p, on the portrait screens and on a phone.
 
-## Phase 4 — Orrery Control (`server/` + `web/apps/control`)
+## Phase 4 — Orrery Control (`server/control` + `web/apps/control`) — v1 built 2026-12-12
+Done: Go service (inventory from gethomepage, server-side probes, ntfy, Proxmox + Portainer adapters ready for tokens,
+SSE stream, hardened static server), system orrery page, Portainer stack files. Open: tokens, first deploy on jupiter,
+AdGuard and Uptime Kuma adapters.
 Go service with read-only API tokens (Proxmox PVEAuditor, Portainer read-only), HTTP probes for AdGuard, Dozzle,
 NPM, ntfy; WebSocket telemetry; Docker image deployable as a Portainer stack.
 **Needs:** local URLs, API tokens in a local `.env` (never committed).
