@@ -39,6 +39,17 @@ export function HomeBoard({ snap, link, pal, pick }: { snap: Snapshot; link: str
         <section className="board-orrery" aria-label="System view"><SystemOrrery snap={snap} /></section>
         <div className="o-rule" />
         <section className="links">
+          {snap.vms.length > 0 && <div className="link-group">
+            <div className="o-panel-h">// PLANETS</div>
+            {snap.vms.map(vm => {
+              const live = snap.sources.proxmox?.state === 'live';
+              return <a key={vm.id} className="link" href={vm.url || undefined} title={live ? vm.status : 'state unknown'}>
+                <StatusDot state={!live ? 'nosignal' : vm.status === 'running' ? 'live' : 'fault'} />
+                <span className="o-v">{vm.name.toUpperCase()}</span><span className="muted">{vm.note || `VM.${vm.id}`}</span>
+                {vm.url && <span className="arrow" aria-hidden>↗</span>}
+              </a>;
+            })}
+          </div>}
           {groups.map(g => <div key={g} className="link-group">
             <div className="o-panel-h">{g}</div>
             {snap.services.filter(s => (s.group || '// SERVICES') === g).map((s: Service) => (

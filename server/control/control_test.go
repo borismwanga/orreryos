@@ -185,12 +185,15 @@ func TestPublicView(t *testing.T) {
 	}
 	b, _ := json.Marshal(publicView(s))
 	out := string(b)
-	for _, leak := range []string{"192.168", "DOCKER", "secret", `"adguard"`, "local", "memUsed\":9", "topBlocked\":[{"} {
+	for _, leak := range []string{"192.168", "secret", `"adguard"`, "local", "memUsed\":9", "topBlocked\":[{"} {
 		if strings.Contains(out, leak) {
 			t.Fatalf("public view leaks %q: %s", leak, out)
 		}
 	}
-	for _, keep := range []string{"EUROPA", "ADGUARD", "europa.sol.lan", `"alertCount":2`, "jupiter"} {
+	if got := publicNote("VM.101 — WIN11 · REMOTE.DESKTOP · 10.0.0.7"); got != "WIN11 · REMOTE.DESKTOP" {
+		t.Fatalf("publicNote %q", got)
+	}
+	for _, keep := range []string{"EUROPA", "ADGUARD", "europa.sol.lan", `"alertCount":2`, "jupiter", `"note":"DOCKER"`, `"url":"http://x"`} {
 		if !strings.Contains(out, keep) {
 			t.Fatalf("public view misses %q: %s", keep, out)
 		}
