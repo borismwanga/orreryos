@@ -17,6 +17,12 @@ One Go service (no third-party packages) and one page (`web/apps/control`), depl
 Two deployments, so the page anyone on the LAN can open holds no key that can change anything, and the one
 that can act is behind a login.
 
+**Two designs.** Control keeps the dense instrument layout (every figure, every source, the buttons). Home is a
+status board: one verdict line (ALL SYSTEMS NOMINAL / DEGRADED with what is down), the orrery, and the services
+as links. Home also *sends* less (`public.go`): names, roles, links, up/down and overall load only. No IP
+addresses or notes, VM memory, storage, container or image names, alert texts (only their count), DNS statistics
+or source error details ever leave the server in home mode.
+
 ## Sources
 | Source | Gives | Needs | Interval |
 |---|---|---|---|

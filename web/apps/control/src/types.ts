@@ -19,7 +19,7 @@ export interface Count { name: string; n: number }
 export interface DNS { queries: number; blocked: number; avgMs: number; protection: boolean; version?: string; days: number; topBlocked: Count[] }
 export interface Monitor { name: string; type: string; state: SrcState; ms?: number }
 export interface Snapshot {
-  at: string; hostCode: string; palette: 'a' | 'b' | 'c'; sources: Record<string, Source>;
+  alertCount: number; at: string; hostCode: string; palette: 'a' | 'b' | 'c'; sources: Record<string, Source>;
   host: Host | null; vms: VM[]; services: Service[]; containers: Container[]; alerts: Alert[];
   dns: DNS | null; monitors: Monitor[]; mode: Mode; stacks: Stack[]; actions: ActionLog[];
 }

@@ -354,10 +354,11 @@ func Ntfy(cfg Config, st *Store) func(context.Context) {
 		}
 		if err == nil {
 			sort.Slice(alerts, func(i, j int) bool { return alerts[i].Time > alerts[j].Time })
+			n := len(alerts)
 			if len(alerts) > 30 {
 				alerts = alerts[:30]
 			}
-			st.Update(func(s *Snapshot) { s.Alerts = alerts })
+			st.Update(func(s *Snapshot) { s.Alerts, s.AlertCount = alerts, n })
 		}
 		setSource(st, "ntfy", err)
 	}

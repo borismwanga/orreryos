@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Panel, KV, Bar, StatusDot, useNow, useTimeLapse, type State } from '@orrery/ui';
 import type { Snapshot, Source, SrcState, Service, VM, Session } from './types';
 import { useSession, Login, ActProvider, Acts, Stacks, Actions } from './control';
+import { HomeBoard } from './home';
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+export const pad = (n: number) => String(n).padStart(2, '0');
+export const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 const GIB = 1024 ** 3;
 const size = (b: number) => (b >= 1024 * GIB ? `${(b / 1024 / GIB).toFixed(2)}TIB` : `${(b / GIB).toFixed(1)}GIB`);
 const ratio = (u: number, t: number) => { const big = t >= 1024 * GIB; const d = big ? 1024 * GIB : GIB; return `${(u / d).toFixed(1)} / ${(t / d).toFixed(big ? 2 : 1)}${big ? 'TIB' : 'GIB'}`; };
-const dur = (s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+export const dur = (s: number) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   return d ? `${d}D ${pad(h)}H` : h ? `${h}H ${pad(m)}M` : `${m}M`; };
 const dotState = (s: SrcState): State => (s === 'off' ? 'nosignal' : s);
 // VMs named after planets orbit in the real order; any other name goes outside them, by VM id
@@ -17,7 +18,7 @@ const rank = (v: VM) => { const i = SOLAR.indexOf(v.name.toLowerCase()); return 
 
 // palette: the server's ORRERY_PALETTE, unless this viewer picked another one (kept in this browser only)
 const PAL_KEY = 'orrery.control.palette';
-function usePalette(server: string | undefined) {
+export function usePalette(server: string | undefined) {
   const [own, setOwn] = useState<string | null>(() => { try { return localStorage.getItem(PAL_KEY); } catch { return null; } });
   const pal = own ?? server;
   useEffect(() => { if (pal) document.documentElement.dataset.palette = pal; }, [pal]);
@@ -57,6 +58,7 @@ function Dashboard({ session, recheck }: { session: Session; recheck: () => void
   const palette = usePalette(snap?.palette);
   if (!snap) return <div className="boot muted">// {session.mode === 'home' ? 'HOME' : 'CONTROL'} — {link === 'lost' ? 'NO.SIGNAL: the service is not answering' : 'CONNECTING…'}</div>;
   const h = snap.hostCode, control = snap.mode === 'control';
+  if (!control) return <HomeBoard snap={snap} link={link} {...palette} />;
   const page = (
     <div className="page">
       <Top snap={snap} link={link} {...palette} />
@@ -91,7 +93,7 @@ function Dashboard({ session, recheck }: { session: Session; recheck: () => void
   return control ? <ActProvider snap={snap} session={session}>{page}</ActProvider> : page;
 }
 
-function srcLabel(src: Source | undefined) {
+export function srcLabel(src: Source | undefined) {
   if (!src) return 'NO.SIGNAL';
   if (src.state === 'off') return 'OFF';
   if (src.state === 'stale' && src.at) return `STALE ${Math.round((Date.now() - Date.parse(src.at)) / 60000)}M`;
@@ -118,7 +120,7 @@ function Top({ snap, link, pal, pick }: { snap: Snapshot; link: string; pal?: st
 }
 
 // ── the system as an orrery: sun = sol, planets = VMs, moons = services on that planet ─────────────────
-function SystemOrrery({ snap }: { snap: Snapshot }) {
+export function SystemOrrery({ snap }: { snap: Snapshot }) {
   const start = useMemo(() => new Date(), []);
   const t = useTimeLapse(1, start).getTime() - start.getTime();   // ms since load; 1 day/s just drives rotation
   const spin = (period: number) => ((t / 864e5) / period) * 2 * Math.PI;   // `period` in simulated days

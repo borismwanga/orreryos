@@ -168,10 +168,15 @@ func main() {
 		}
 	}
 
+	// Home sends the public view only; Control (logged in) gets everything
+	view := st.Get
+	if cfg.Mode == "home" {
+		view = func() Snapshot { return publicView(st.Get()) }
+	}
 	snapshot := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		json.NewEncoder(w).Encode(st.Get())
+		json.NewEncoder(w).Encode(view())
 	}
 	stream := func(w http.ResponseWriter, r *http.Request) {
 		fl, ok := w.(http.Flusher)
@@ -184,7 +189,7 @@ func main() {
 		ch, cancel := st.Subscribe()
 		defer cancel()
 		send := func() {
-			b, _ := json.Marshal(st.Get())
+			b, _ := json.Marshal(view())
 			fmt.Fprintf(w, "data: %s\n\n", b)
 			fl.Flush()
 		}

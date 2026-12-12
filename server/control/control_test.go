@@ -175,3 +175,24 @@ func TestActions(t *testing.T) {
 		t.Fatalf("log %+v", a)
 	}
 }
+
+func TestPublicView(t *testing.T) {
+	s := Snapshot{Mode: "home", AlertCount: 2, Sources: map[string]Source{"proxmox": {State: Live, Error: "x"}, "adguard": {State: Live}},
+		Host:       &Host{CPU: .1, MemUsed: 5, Storage: []Storage{{Name: "local"}}},
+		VMs:        []VM{{ID: 100, Name: "jupiter", MemUsed: 9, Note: "VM.100 — DOCKER · 192.168.1.41", URL: "http://x"}},
+		Services:   []Service{{Name: "EUROPA", Role: "ADGUARD", Note: "DNS — 192.168.1.41", Container: "adguard", URL: "http://europa.sol.lan", Probe: Probe{State: Live, Code: 200}}},
+		Containers: []Container{{Name: "adguard"}}, Alerts: []Alert{{Message: "secret"}}, DNS: &DNS{TopBlocked: []Count{{"a", 1}}},
+	}
+	b, _ := json.Marshal(publicView(s))
+	out := string(b)
+	for _, leak := range []string{"192.168", "DOCKER", "secret", `"adguard"`, "local", "memUsed\":9", "topBlocked\":[{"} {
+		if strings.Contains(out, leak) {
+			t.Fatalf("public view leaks %q: %s", leak, out)
+		}
+	}
+	for _, keep := range []string{"EUROPA", "ADGUARD", "europa.sol.lan", `"alertCount":2`, "jupiter"} {
+		if !strings.Contains(out, keep) {
+			t.Fatalf("public view misses %q: %s", keep, out)
+		}
+	}
+}

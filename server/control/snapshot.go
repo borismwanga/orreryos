@@ -147,6 +147,7 @@ type Snapshot struct {
 	Services   []Service         `json:"services"`
 	Containers []Container       `json:"containers"`
 	Alerts     []Alert           `json:"alerts"`
+	AlertCount int               `json:"alertCount"` // alerts in the last 24 h (Home shows only this)
 	DNS        *DNS              `json:"dns"`
 	Monitors   []Monitor         `json:"monitors"`
 	Stacks     []Stack           `json:"stacks"`
