@@ -18,3 +18,4 @@ Accepted 2026-12-10 by the owner. Proposals and context: `proposal.md`.
 | D12 | Logo: the ARM mark (study option 04). Masters and exports in `assets/brand/`, built by `assets/brand/build.mjs`. | Done |
 | D13 | Palettes show on passive surfaces: the `accent` token also marks "live / you are here" (clock, Earth in the orbit, prompt `▸`, cursor, fastfetch `›`). Palette A output is unchanged (its accent is white). | Done |
 | D14 | Every platform gets a guided setup: check requirements (never install third-party software silently, say how), then ask host code, palette, layout, wallpaper and terminal options; every answer also works as a flag. | Windows done |
+| D15 | Icons are 2D line glyphs drawn in code (`assets/icons/glyphs.mjs`), not engine output; the engine is for illustrations from 3D models. Each glyph has one accent "signal" element. | Done |

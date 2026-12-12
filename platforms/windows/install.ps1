@@ -26,6 +26,8 @@ param(
   [switch] $Backdrop,
   # lock screen (and so the sign-in screen) shows the orrery on the palette ground (assets/wallpapers)
   [switch] $LockScreen,
+  # Orrery icons for your folders, the desktop icons and pinned taskbar shortcuts (assets/icons)
+  [switch] $Icons,
   # all: Orrery colours and font on every Terminal profile (cmd, PowerShell, WSL) · orrery: only the Orrery profile
   [ValidateSet('all', 'orrery')] [string] $Terminal = 'all',
   # don't run fastfetch when the Orrery terminal opens
@@ -285,6 +287,87 @@ if ($LockScreen) {
   $file = Invoke-WinRT ([Windows.Storage.StorageFile]::GetFileFromPathAsync($img)) ([Windows.Storage.StorageFile])
   Invoke-WinRT ([Windows.System.UserProfile.LockScreen]::SetImageFileAsync($file)) $null
   Ok "lock screen: orrery $size on palette $($Palette.ToUpper()) (also shown, blurred, on the sign-in screen)"
+}
+
+# ── icons ────────────────────────────────────────────────────────────────────
+# User-level only: desktop.ini in your own folders, HKCU desktop-icon overrides, pinned taskbar shortcuts.
+# Every original is recorded in install.json (first install only) and restored by uninstall.ps1.
+if ($Icons) {
+  $iconDir = Join-Path $State 'icons'
+  if (Test-Path $iconDir) { Remove-Item $iconDir -Recurse -Force }
+  Copy-Item (Join-Path $Repo "assets\icons\ico\$Palette") $iconDir -Recurse
+  $ic = { param($n) Join-Path $iconDir "$n.ico" }
+  $firstRun = -not $rec.ContainsKey('icons')
+  $orig = if ($firstRun) { @{ folders = @{}; clsid = @{}; pins = @{} } } else { $rec['icons'] }
+
+  # folders: IconResource in [.ShellClassInfo] of desktop.ini, keeping its other lines and its encoding
+  $shell = New-Object -ComObject Shell.Application
+  $folders = [ordered]@{
+    desktop   = [Environment]::GetFolderPath('Desktop');    documents = [Environment]::GetFolderPath('MyDocuments')
+    downloads = $shell.Namespace('shell:Downloads').Self.Path
+    pictures  = [Environment]::GetFolderPath('MyPictures'); music = [Environment]::GetFolderPath('MyMusic')
+    videos    = [Environment]::GetFolderPath('MyVideos')
+  }
+  $done = 0
+  foreach ($k in $folders.Keys) {
+    $dir = $folders[$k]; if (-not $dir -or -not (Test-Path $dir)) { continue }
+    $ini = Join-Path $dir 'desktop.ini'
+    $enc = [Text.Encoding]::Unicode; $text = ''
+    if (Test-Path $ini) {
+      $bytes = [IO.File]::ReadAllBytes($ini)
+      if (-not ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE)) { $enc = [Text.Encoding]::Default }
+      $text = $enc.GetString($bytes).TrimStart([char]0xFEFF)
+      if ($firstRun) { $copy = Join-Path $Backup "desktop.ini.$k"; [IO.File]::WriteAllBytes($copy, $bytes); $orig.folders[$k] = @{ path = $dir; backup = $copy } }
+    } elseif ($firstRun) { $orig.folders[$k] = @{ path = $dir; backup = $null } }
+    $lines = [Collections.Generic.List[string]]($text -split "`r?`n" | Where-Object { $_ -notmatch '^\s*(IconResource|IconFile|IconIndex)\s*=' })
+    $at = $lines.FindIndex([Predicate[string]]{ param($l) $l -match '^\s*\[\.ShellClassInfo\]\s*$' })
+    if ($at -lt 0) { $lines.Insert(0, '[.ShellClassInfo]'); $at = 0 }
+    $lines.Insert($at + 1, "IconResource=$(& $ic $(if ($k -eq 'desktop') { 'desktop' } else { $k })),0")
+    if (Test-Path $ini) { (Get-Item $ini -Force).Attributes = 'Normal' }
+    [IO.File]::WriteAllText($ini, (($lines | Where-Object { $_ -ne '' }) -join "`r`n") + "`r`n", $enc)
+    (Get-Item $ini -Force).Attributes = 'Hidden, System'
+    $d = Get-Item $dir -Force; if (-not ($d.Attributes -band [IO.FileAttributes]::ReadOnly)) { $d.Attributes = $d.Attributes -bor [IO.FileAttributes]::ReadOnly }
+    $done++
+  }
+
+  # desktop icons: HKCU overrides of the shell's DefaultIcon (This PC, user files, Network, Recycle Bin)
+  $clsid = [ordered]@{
+    '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = @{ '(default)' = 'computer' }
+    '{59031a47-3f72-44a7-89c5-5595fe6b30ee}' = @{ '(default)' = 'home' }
+    '{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}' = @{ '(default)' = 'network' }
+    '{645FF040-5081-101B-9F08-00AA002F954E}' = @{ '(default)' = 'recycle-empty'; 'empty' = 'recycle-empty'; 'full' = 'recycle-full' }
+  }
+  foreach ($g in $clsid.Keys) {
+    $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\$g\DefaultIcon"
+    if ($firstRun) {
+      $prev = @{}
+      if (Test-Path $key) { $p = Get-ItemProperty $key; foreach ($v in $clsid[$g].Keys) { $prev[$v] = $p.$v } }
+      $orig.clsid[$g] = @{ existed = (Test-Path $key); values = $prev }
+    }
+    New-Item -Path $key -Force | Out-Null
+    foreach ($v in $clsid[$g].Keys) { Set-ItemProperty $key -Name $v -Value "$(& $ic $clsid[$g][$v]),0" }
+  }
+
+  # pinned taskbar shortcuts: browsers and File Explorer (Store apps such as Settings or Terminal can't be changed)
+  $map = @{ 'brave.exe' = 'browser'; 'chrome.exe' = 'browser'; 'msedge.exe' = 'browser'; 'firefox.exe' = 'browser'; 'zen.exe' = 'browser'
+            'code.exe' = 'code'; 'discord.exe' = 'chat'; 'steam.exe' = 'game'; 'spotify.exe' = 'music'; 'thunderbird.exe' = 'mail' }
+  $wsh = New-Object -ComObject WScript.Shell
+  $pins = 0
+  Get-ChildItem "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar" -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object {
+    $l = $wsh.CreateShortcut($_.FullName)
+    $exe = if ($l.TargetPath) { (Split-Path $l.TargetPath -Leaf).ToLower() } else { '' }
+    $glyph = if ($_.BaseName -eq 'File Explorer' -or $exe -eq 'explorer.exe') { 'folder' } else { $map[$exe] }
+    if (-not $glyph) { return }
+    if ($firstRun) { $orig.pins[$_.FullName] = $l.IconLocation }
+    $l.IconLocation = "$(& $ic $glyph),0"; $l.Save(); $pins++
+  }
+  $rec['icons'] = $orig
+
+  # ask Explorer to reload icons (a sign-out applies everything if some stay cached)
+  & "$env:SystemRoot\System32\ie4uinit.exe" -show
+  Add-Type -Namespace Orrery -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, IntPtr a, IntPtr b);'
+  [Orrery.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+  Ok "icons: $done folders, 4 desktop icons, $pins pinned shortcuts (palette $($Palette.ToUpper()))"
 }
 
 # ── record ───────────────────────────────────────────────────────────────────

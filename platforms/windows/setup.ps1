@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Any answer can be given as a parameter to skip its question:
-    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper flat -Backdrop yes -LockScreen yes -Terminal all -Fastfetch yes
+    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper flat -Backdrop yes -LockScreen yes -Icons yes -Terminal all -Fastfetch yes
   -DryRun prints the install command instead of running it.
 #>
 [CmdletBinding()]
@@ -16,6 +16,7 @@ param(
   [ValidateSet('flat', 'keep')] [string] $Wallpaper,
   [ValidateSet('yes', 'no')] [string] $Backdrop,
   [ValidateSet('yes', 'no')] [string] $LockScreen,
+  [ValidateSet('yes', 'no')] [string] $Icons,
   [ValidateSet('all', 'orrery')] [string] $Terminal,
   [ValidateSet('yes', 'no')] [string] $Fastfetch,
   [switch] $DryRun
@@ -138,6 +139,13 @@ if (-not $LockScreen) {
   $LockScreen = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
 }
 Line ' OK ' 'LOCK SCREEN' $LockScreen.ToUpper()
+if (-not $Icons) {
+  Write-Host "  Orrery line icons for Desktop, Documents, Downloads, Pictures, Music, Videos, the desktop icons" -ForegroundColor DarkGray
+  Write-Host "  (This PC, Recycle Bin, Network) and pinned browsers / File Explorer." -ForegroundColor DarkGray
+  do { $c = (Ask 'Use the Orrery icons? Y or N' 'Y').ToUpper() } until ($c -in 'Y', 'N')
+  $Icons = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
+}
+Line ' OK ' 'ICONS' $Icons.ToUpper()
 
 # ── 06 terminal ──────────────────────────────────────────────────────────────
 if ($wt) {
@@ -161,6 +169,7 @@ if ($Terminal) { $runArgs += '-Terminal', $Terminal }
 if ($Fastfetch -eq 'no') { $runArgs += '-NoFastfetch' }
 if ($Backdrop -eq 'yes') { $runArgs += '-Backdrop' }
 if ($LockScreen -eq 'yes') { $runArgs += '-LockScreen' }
+if ($Icons -eq 'yes') { $runArgs += '-Icons' }
 if ($DryRun) { Write-Host "`n  DRY RUN: powershell $($runArgs -join ' ')`n" -ForegroundColor Gray; exit 0 }
 & powershell.exe @runArgs
 exit $LASTEXITCODE

@@ -21,7 +21,8 @@ fully reversible.
 3. shows the three palettes as colour swatches and asks A, B or C (Enter = A),
 4. asks MAIN or SIDES (only when more than one screen is connected),
 5. asks the wallpaper: FLAT (the palette's ground: A black `#0A0A0A`, B dark blue `#0A121B`, C charcoal `#121518`)
-   or KEEP, whether to add the **moving orrery** behind the panels, and whether to use the **Orrery lock screen**,
+   or KEEP, whether to add the **moving orrery** behind the panels, whether to use the **Orrery lock screen**, and
+   whether to use the **Orrery icons**,
 6. asks whether to restyle **every** Terminal profile (cmd, PowerShell, WSL) or only the Orrery profile, and
    whether fastfetch should run when the Orrery terminal opens, then runs `install.ps1`.
 
@@ -49,6 +50,7 @@ powershell -ExecutionPolicy Bypass -File platforms\windows\uninstall.ps1
 | `-Wallpaper` | `flat` (palette ground) · `keep` | `flat` |
 | `-Backdrop` | moving orrery centred on the main screen, behind the panels | off |
 | `-LockScreen` | lock screen (and the blurred sign-in background) shows the orrery still for the palette | off |
+| `-Icons` | Orrery icons on Desktop/Documents/Downloads/Pictures/Music/Videos, This PC, Recycle Bin, Network, user files, and pinned browsers / File Explorer | off |
 | `-Terminal` | `all`: Orrery look on every profile via `profiles.defaults` · `orrery`: only the Orrery profile | `all` |
 | `-NoFastfetch` | don't run fastfetch when the Orrery terminal opens | off |
 
@@ -66,6 +68,9 @@ All backups and state live in `%USERPROFILE%\.config\orrery\`.
   Profiles with their own colour settings keep them.
 - `%USERPROFILE%\.config\fastfetch\config.jsonc` (an existing non-Orrery config is backed up).
 - Wallpaper path and style in `HKCU\Control Panel\Desktop`.
+- Icons: `desktop.ini` in your six main folders (originals copied byte for byte), HKCU `Explorer\CLSID\…\DefaultIcon`
+  overrides for the desktop icons, and the icon of pinned taskbar shortcuts. Store apps (Settings, Terminal) and
+  drives (needs admin) keep their icons. If some icons stay cached, sign out and back in.
 - Lock screen picture (WinRT `LockScreen` API, per user). The previous picture is copied to the backup folder;
   if Windows Spotlight was on, uninstall turns it back on. Windows' own clock and fonts stay on top of the image.
 

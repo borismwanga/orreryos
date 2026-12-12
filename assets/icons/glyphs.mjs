@@ -1,0 +1,98 @@
+// Orrery icon glyphs on a 24×24 grid. Line art only, square caps, mitre joins; content stays inside 2..22.
+// Each glyph has `line` (drawn in the palette's bright colour) and `signal`: the one element that carries the
+// accent colour (D13), e.g. the download arrow or the camera lens. `fill: true` marks shapes drawn filled.
+// Names are what the icon shows, not where it's used; platforms map their slots to these names.
+
+const gear = (() => {
+  // 8-tooth cog, outer radius 9, root radius 7, around (12,12)
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    for (const [da, r] of [[-0.20, 7], [-0.13, 9.3], [0.13, 9.3], [0.20, 7]]) {
+      pts.push([12 + Math.cos(a + da) * r, 12 + Math.sin(a + da) * r].map(v => +v.toFixed(2)).join(' '));
+    }
+  }
+  return `M${pts.join('L')}Z`;
+})();
+
+export const GLYPHS = {
+  folder: {
+    line: '<path d="M11.5 8.5h10v11h-19v-13"/>',
+    signal: '<path d="M2.5 6.5h7l2 2"/>' },
+  documents: {
+    line: '<path d="M5.5 2.5h9l4 4v15h-13z"/><path d="M14.5 2.5v4h4"/><path d="M8.5 15.5h7M8.5 18.5h5"/>',
+    signal: '<path d="M8.5 12.5h7"/>' },
+  downloads: {
+    line: '<path d="M3.5 15.5v5h17v-5"/>',
+    signal: '<path d="M12 3.5v11"/><path d="M7.5 10.5l4.5 4.5 4.5-4.5"/>' },
+  pictures: {
+    line: '<rect x="2.5" y="4.5" width="19" height="15"/><path d="M2.5 16.5l5.5-5 4.5 4 3-2.5 6 4.5"/>',
+    signal: '<circle cx="16" cy="9" r="1.8"/>' },
+  music: {
+    line: '<path d="M8.5 18V6.5l12-3V16"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="16" r="2.5"/>',
+    signal: '<path d="M8.5 10l12-3"/>' },
+  videos: {
+    line: '<rect x="2.5" y="5.5" width="19" height="13"/>',
+    signal: '<path d="M10 9v6l5-3z"/>' },
+  desktop: {
+    line: '<rect x="2.5" y="3.5" width="19" height="13"/><path d="M9 20.5h6M12 16.5v4"/>',
+    signal: '<path d="M5.5 6.5h3v3h-3z"/>' },
+  computer: {
+    line: '<rect x="3.5" y="4.5" width="17" height="11"/><path d="M1.5 19.5h21"/><path d="M8 15.5l-1.5 4M16 15.5l1.5 4"/>',
+    signal: '<path d="M6.5 7.5h5"/>' },
+  home: {
+    line: '<path d="M3.5 11l8.5-7.5 8.5 7.5"/><path d="M5.5 9.5v11h13v-11"/>',
+    signal: '<path d="M10 20.5v-6h4v6"/>' },
+  'recycle-empty': {
+    line: '<path d="M3.5 6.5h17"/><path d="M5.5 6.5l1.5 14h10l1.5-14"/><path d="M10 10v7M14 10v7"/>',
+    signal: '<path d="M9 6.5v-3h6v3"/>' },
+  'recycle-full': {
+    line: '<path d="M3.5 9.5h17"/><path d="M5.5 9.5l1.5 11h10l1.5-11"/><path d="M10 13v4.5M14 13v4.5"/>',
+    signal: '<path d="M7 9.5l2-6 5 1.5M13 9.5l3.5-5.5 2.5 1.5"/>' },
+  network: {
+    line: '<path d="M12 7v4.5M12 11.5l-6.5 5.5M12 11.5l6.5 5.5"/><circle cx="5" cy="18.5" r="2"/><circle cx="19" cy="18.5" r="2"/>',
+    signal: '<circle cx="12" cy="5" r="2"/>' },
+  drive: {
+    line: '<rect x="2.5" y="7.5" width="19" height="9"/><path d="M5.5 12h8"/>',
+    signal: '<circle cx="18" cy="12" r="1.2"/>', fill: true },
+  terminal: {
+    line: '<rect x="2.5" y="4.5" width="19" height="15"/><path d="M12 15.5h5"/>',
+    signal: '<path d="M6.5 9l3 3-3 3"/>' },
+  browser: {
+    line: '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/>',
+    signal: '<path d="M2.5 12h19"/>' },
+  settings: {
+    line: `<path d="${gear}"/>`,
+    signal: '<circle cx="12" cy="12" r="3"/>' },
+  camera: {
+    line: '<path d="M2.5 7.5h4.5l2-3h6l2 3h4.5v12h-19z"/>',
+    signal: '<circle cx="12" cy="13" r="3.5"/>' },
+  mail: {
+    line: '<rect x="2.5" y="5.5" width="19" height="13"/>',
+    signal: '<path d="M2.5 6l9.5 7.5 9.5-7.5"/>' },
+  code: {
+    line: '<path d="M7.5 7l-5 5 5 5M16.5 7l5 5-5 5"/>',
+    signal: '<path d="M13.5 4.5l-3 15"/>' },
+  chat: {
+    line: '<path d="M2.5 4.5h19v12h-11l-5 4v-4h-3z"/>',
+    signal: '<path d="M7.5 10.5h1M11.5 10.5h1M15.5 10.5h1"/>' },
+  game: {
+    line: '<path d="M6 7.5h12l3.5 10.5-4 1.5-3-4h-5l-3 4-4-1.5z"/><path d="M8 10v4M6 12h4"/>',
+    signal: '<circle cx="15" cy="11" r="0.9"/><circle cx="17.5" cy="13" r="0.9"/>', fill: true },
+  store: {
+    line: '<path d="M3.5 7.5h17l-1.5 13h-14z"/>',
+    signal: '<path d="M8.5 10V6a3.5 3.5 0 0 1 7 0v4"/>' },
+  notes: {
+    line: '<rect x="4.5" y="2.5" width="15" height="19"/><path d="M8 11.5h8M8 15h8M8 18.5h5"/>',
+    signal: '<path d="M8 7h8"/>' },
+  search: {
+    line: '<circle cx="10.5" cy="10.5" r="6.5"/>',
+    signal: '<path d="M15.5 15.5l5.5 5.5"/>' },
+  lock: {
+    line: '<rect x="4.5" y="10.5" width="15" height="11"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+    signal: '<path d="M12 14.5v3"/>' },
+  orrery: {
+    // the brand mark (assets/brand) on the 24 grid: 240° arc, arm, sun; the planet is the signal
+    line: '<path d="M12 2.25A9.75 9.75 0 1 1 3.56 16.88"/><path d="M12 12l6.9-6.9"/><circle cx="12" cy="12" r="1.9" class="solid"/>',
+    signal: '<circle cx="18.9" cy="5.1" r="1.6" class="solid"/>' },
+};

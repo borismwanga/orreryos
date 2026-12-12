@@ -63,6 +63,30 @@ if ($rec -and $rec.wallpaper) {
   Ok "wallpaper restored"
 }
 
+# icons: original desktop.ini files, desktop-icon registry values and shortcut icons
+if ($rec -and $rec.icons) {
+  foreach ($f in $rec.icons.folders.psobject.Properties) {
+    $ini = Join-Path $f.Value.path 'desktop.ini'
+    if (Test-Path $ini) { (Get-Item $ini -Force).Attributes = 'Normal' }
+    if ($f.Value.backup -and (Test-Path $f.Value.backup)) {
+      [IO.File]::WriteAllBytes($ini, [IO.File]::ReadAllBytes($f.Value.backup)); (Get-Item $ini -Force).Attributes = 'Hidden, System'
+    } elseif (Test-Path $ini) { Remove-Item $ini -Force }
+  }
+  foreach ($c in $rec.icons.clsid.psobject.Properties) {
+    $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\$($c.Name)\DefaultIcon"
+    if (-not $c.Value.existed) { Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue; continue }
+    foreach ($v in $c.Value.values.psobject.Properties) {
+      if ($null -eq $v.Value) { Remove-ItemProperty $key -Name $v.Name -ErrorAction SilentlyContinue } else { Set-ItemProperty $key -Name $v.Name -Value $v.Value }
+    }
+  }
+  $wsh = New-Object -ComObject WScript.Shell
+  foreach ($p in $rec.icons.pins.psobject.Properties) {
+    if (Test-Path $p.Name) { $l = $wsh.CreateShortcut($p.Name); $l.IconLocation = $p.Value; $l.Save() }
+  }
+  & "$env:SystemRoot\System32\ie4uinit.exe" -show
+  Ok "icons restored"
+}
+
 # lock screen: back to the previous picture, or to Windows Spotlight
 if ($rec -and $rec.lockscreen) {
   if ($rec.lockscreen.image -and (Test-Path $rec.lockscreen.image)) {

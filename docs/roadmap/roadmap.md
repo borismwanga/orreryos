@@ -16,7 +16,8 @@ Inventory, reference catalog, architecture proposal, palette study.
 - ⏳ Visual check of NOMAD on the stick; palettes B/C on the Debian laptop.
 
 ## Phase 2 — Windows 11 (`platforms/windows/`) · tested on 0xD01 — first pass installed 2026-12-10
-Done: 1–4 and 6 (Terminal schemes/profile, Starship, fastfetch, Rainmeter panels, installer with main|sides layout). Open: icons, mark wallpaper.
+Done: Terminal (all profiles), Starship, fastfetch at launch, Rainmeter panels, moving orrery, palette grounds,
+lock screen, icon pack, guided setup + installer/uninstaller. Open: Windows colours (dark mode, accent).
 Hardware: main 2560×1440 + two portrait 1080×1920 screens.
 1. Windows Terminal colour schemes A/B/C + profile defaults (font, padding, no acrylic).
 2. Starship prompt (shared config with Linux) for PowerShell; PowerShell 7 optional.
