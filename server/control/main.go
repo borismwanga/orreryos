@@ -1,6 +1,9 @@
-// Orrery Control: read-only dashboard service for the SOL home server.
-// Collects from gethomepage (inventory), the services themselves (reachability), ntfy (alerts), and, with tokens,
-// Proxmox VE and Portainer. Serves the page (web/apps/control/dist), GET /api/snapshot and GET /api/stream (SSE).
+// Orrery Control: the SOL dashboard service, in one of two modes (ORRERY_MODE):
+//   - home:    display only, no login, holds read-only tokens (home.sol.lan)
+//   - control: the same views plus actions on VMs, containers and stacks, behind a login (control.sol.lan)
+//
+// Collects from the inventory file, the services themselves (reachability), ntfy, and, with tokens, Proxmox VE,
+// Portainer, AdGuard Home and Uptime Kuma. Serves the page (web/apps/control/dist) and the /api endpoints.
 // No third-party packages. Configuration: environment variables or a .env file next to the binary.
 package main
 
@@ -30,6 +33,9 @@ type Config struct {
 	NtfyTopics                               []string
 	AdGuardURL, AdGuardUser, AdGuardPassword string
 	KumaURL, KumaKey                         string
+	Mode, InventoryFile, PasswordHash        string
+	Protected                                []string // targets that need their name typed to confirm
+	AuditTopic                               string   // ntfy topic that receives every action
 }
 
 // loadDotEnv sets variables from a .env file (KEY=VALUE lines) without overriding the real environment.
@@ -63,15 +69,27 @@ func env(k, def string) string {
 	return def
 }
 
-func loadConfig() Config {
-	ep, _ := strconv.Atoi(env("PORTAINER_ENDPOINT_ID", "0"))
-	var topics []string
-	for _, t := range strings.Split(env("NTFY_TOPICS", ""), ",") {
+func list(v string) []string {
+	out := []string{}
+	for _, t := range strings.Split(v, ",") {
 		if t = strings.TrimSpace(t); t != "" {
-			topics = append(topics, t)
+			out = append(out, t)
 		}
 	}
+	return out
+}
+
+func loadConfig() Config {
+	ep, _ := strconv.Atoi(env("PORTAINER_ENDPOINT_ID", "0"))
+	topics := list(env("NTFY_TOPICS", ""))
+	audit := ""
+	if len(topics) > 0 {
+		audit = topics[0]
+	}
+	protected := list(strings.ToLower(env("CONTROL_PROTECTED", "jupiter,portainer,adguard,npm,orrery-control,orrery-home")))
 	return Config{
+		Mode: env("ORRERY_MODE", "home"), InventoryFile: env("INVENTORY_FILE", ""), PasswordHash: env("CONTROL_PASSWORD_HASH", ""),
+		Protected: protected, AuditTopic: env("NTFY_AUDIT_TOPIC", audit),
 		Listen: env("ORRERY_LISTEN", ":8080"), HostCode: env("ORRERY_HOST", "0xS01"), Palette: env("ORRERY_PALETTE", "a"),
 		HomepageURL: env("HOMEPAGE_URL", ""),
 		PveURL:      env("PVE_URL", ""), PveTokenID: env("PVE_TOKEN_ID", ""), PveTokenSecret: env("PVE_TOKEN_SECRET", ""),
@@ -86,9 +104,38 @@ func loadConfig() Config {
 func main() {
 	ui := flag.String("ui", "ui", "folder with the built page (web/apps/control/dist)")
 	envFile := flag.String("env", ".env", "optional .env file")
+	hashPw := flag.Bool("hash-password", false, "read a password from stdin, print its CONTROL_PASSWORD_HASH and exit")
+	importHP := flag.String("import-homepage", "", "print an inventory.json made from this gethomepage URL and exit")
 	flag.Parse()
+	if *hashPw {
+		pw, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+		if pw = strings.TrimRight(pw, "\r\n"); len(pw) < 12 {
+			log.Fatal("use at least 12 characters")
+		}
+		h, err := hashPassword(pw)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println(h)
+		return
+	}
+	if *importHP != "" {
+		if err := importHomepage(*importHP); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	loadDotEnv(*envFile)
 	cfg := loadConfig()
+	switch cfg.Mode {
+	case "home":
+	case "control":
+		if !validHash(cfg.PasswordHash) {
+			log.Fatal("control mode needs CONTROL_PASSWORD_HASH (make one with: orrery-control -hash-password)")
+		}
+	default:
+		log.Fatalf("ORRERY_MODE must be home or control, not %q", cfg.Mode)
+	}
 	// the page folder must be the built page, never a source or config folder
 	if _, err := os.Stat(filepath.Join(*ui, "index.html")); err != nil {
 		log.Fatalf("-ui %q has no index.html: point it at web/apps/control/dist (run npm run build:control in web/)", *ui)
@@ -97,14 +144,17 @@ func main() {
 		log.Fatalf("-ui %q contains a .env file: refusing to serve it", *ui)
 	}
 
-	st := NewStore(cfg.HostCode, cfg.Palette)
+	st := NewStore(cfg.HostCode, cfg.Palette, cfg.Mode)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	if cfg.HomepageURL != "" {
+	switch {
+	case cfg.InventoryFile != "":
+		every(ctx, time.Minute, FileInventory(cfg, st))
+	case cfg.HomepageURL != "":
 		every(ctx, 5*time.Minute, Inventory(cfg, st))
-	} else {
-		st.Update(func(s *Snapshot) { s.Sources["inventory"] = Source{State: Off, Error: "no HOMEPAGE_URL in .env"} })
+	default:
+		st.Update(func(s *Snapshot) { s.Sources["inventory"] = Source{State: Off, Error: "no INVENTORY_FILE"} })
 	}
 	time.Sleep(1500 * time.Millisecond) // let the inventory arrive before the first probe round
 	every(ctx, 30*time.Second, Probes(st))
@@ -118,13 +168,12 @@ func main() {
 		}
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/snapshot", func(w http.ResponseWriter, r *http.Request) {
+	snapshot := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		json.NewEncoder(w).Encode(st.Get())
-	})
-	mux.HandleFunc("GET /api/stream", func(w http.ResponseWriter, r *http.Request) {
+	}
+	stream := func(w http.ResponseWriter, r *http.Request) {
 		fl, ok := w.(http.Flusher)
 		if !ok {
 			http.Error(w, "streaming unsupported", http.StatusInternalServerError)
@@ -153,7 +202,35 @@ func main() {
 				fl.Flush()
 			}
 		}
-	})
+	}
+
+	mux := http.NewServeMux()
+	// the page asks first which mode it is in and whether it needs to log in
+	session := func(w http.ResponseWriter, ok bool) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		if !ok {
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+		info := map[string]any{"mode": cfg.Mode, "palette": cfg.Palette, "hostCode": cfg.HostCode, "auth": ok}
+		if cfg.Mode == "control" && ok {
+			info["protected"] = cfg.Protected
+		}
+		json.NewEncoder(w).Encode(info)
+	}
+	if cfg.Mode == "control" {
+		auth, acts := NewAuth(cfg.PasswordHash), NewActions(cfg, st)
+		mux.HandleFunc("GET /api/session", func(w http.ResponseWriter, r *http.Request) { session(w, auth.valid(r)) })
+		mux.HandleFunc("POST /api/login", auth.login)
+		mux.HandleFunc("POST /api/logout", auth.logout)
+		mux.HandleFunc("GET /api/snapshot", auth.require(snapshot))
+		mux.HandleFunc("GET /api/stream", auth.require(stream))
+		mux.HandleFunc("POST /api/action", auth.require(acts.handle))
+	} else {
+		mux.HandleFunc("GET /api/session", func(w http.ResponseWriter, r *http.Request) { session(w, true) })
+		mux.HandleFunc("GET /api/snapshot", snapshot)
+		mux.HandleFunc("GET /api/stream", stream)
+	}
 	mux.Handle("GET /", staticUI(*ui))
 
 	srv := &http.Server{Addr: cfg.Listen, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
@@ -163,7 +240,7 @@ func main() {
 		defer c()
 		srv.Shutdown(sh)
 	}()
-	log.Printf("orrery control on %s (ui %s)", cfg.Listen, *ui)
+	log.Printf("orrery control (%s mode) on %s (ui %s)", cfg.Mode, cfg.Listen, *ui)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}

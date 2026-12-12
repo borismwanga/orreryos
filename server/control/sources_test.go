@@ -24,7 +24,7 @@ monitor_response_time{monitor_name="say \"hi\"",monitor_type="ping",monitor_url=
 `))
 	}))
 	defer srv.Close()
-	st := NewStore("0xS01", "a")
+	st := NewStore("0xS01", "a", "home")
 	Kuma(Config{KumaURL: srv.URL, KumaKey: "key"}, st)(context.Background())
 	s := st.Get()
 	if s.Sources["kuma"].State != Live {
@@ -59,7 +59,7 @@ func TestAdGuard(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	st := NewStore("0xS01", "a")
+	st := NewStore("0xS01", "a", "home")
 	AdGuard(Config{AdGuardURL: srv.URL, AdGuardUser: "orrery", AdGuardPassword: "pw"}, st)(context.Background())
 	s := st.Get()
 	if s.Sources["adguard"].State != Live || s.DNS == nil {
@@ -73,7 +73,7 @@ func TestAdGuard(t *testing.T) {
 }
 
 func TestOffWithoutCredentials(t *testing.T) {
-	st := NewStore("0xS01", "a")
+	st := NewStore("0xS01", "a", "home")
 	if AdGuard(Config{}, st) != nil || Kuma(Config{}, st) != nil {
 		t.Fatal("collectors must not run without credentials")
 	}

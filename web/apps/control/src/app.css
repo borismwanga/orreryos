@@ -38,3 +38,29 @@ a.tr:hover { background: var(--o-hover); }
 .alert { display: grid; grid-template-columns: 6ch minmax(0, 1fr); gap: 4px 10px; margin-bottom: 10px; }
 
 .status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--o-line); padding-top: 10px; color: var(--o-muted); }
+
+/* ── control mode ─────────────────────────────────────────────────────────────────────── */
+.acts { grid-column: 2 / -1; justify-self: end; display: inline-flex; gap: 6px; margin: 2px 0 6px; }
+.acts-row .acts { grid-column: auto; margin: 0; }
+.acts button, .confirm button, .login button, .logout {
+  font: inherit; font-size: 11px; letter-spacing: .06em; color: var(--o-muted); background: none;
+  border: 1px solid var(--o-line); padding: 1px 8px; cursor: pointer; }
+.acts button:hover, .confirm button:hover, .login button:hover, .logout:hover { color: var(--o-bright); border-color: var(--o-muted); }
+.acts button.danger, .confirm button.danger { color: var(--o-danger); border-color: color-mix(in srgb, var(--o-danger) 45%, transparent); }
+.confirm button.go, .login button[type=submit] { color: var(--o-accent); border-color: var(--o-accent); }
+button:disabled { opacity: .4; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 1px solid var(--o-accent); outline-offset: 2px; }
+.logout { margin-top: 10px; }
+
+.login { max-width: 420px; margin: 18vh auto 0; padding: 0 16px; display: grid; gap: 12px; }
+.login input, .confirm input {
+  font: inherit; color: var(--o-bright); background: none; border: 0; border-bottom: 1px solid var(--o-line);
+  padding: 6px 0; caret-color: var(--o-accent); }
+.login input:focus, .confirm input:focus { border-bottom-color: var(--o-accent); outline: none; }
+
+.confirm { background: var(--o-bg); color: var(--o-text); border: 1px solid var(--o-line); padding: 18px 22px;
+  width: min(460px, calc(100vw - 32px)); box-sizing: border-box; font: inherit; }
+.confirm::backdrop { background: rgba(0, 0, 0, .6); }
+.confirm form { display: grid; gap: 10px; }
+.confirm p { margin: 0; }
+.confirm .btns { display: flex; justify-content: flex-end; gap: 8px; }

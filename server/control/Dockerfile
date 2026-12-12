@@ -9,7 +9,7 @@ COPY web/apps/control web/apps/control
 COPY web/apps/homepage/package.json web/apps/homepage/package.json
 RUN cd web && npm ci --no-audit --no-fund && npm run build:control
 
-FROM golang:1.23-alpine AS go
+FROM golang:1.24-alpine AS go
 WORKDIR /src
 COPY server/control/go.mod server/control/*.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/orrery-control .

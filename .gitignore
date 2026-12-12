@@ -13,3 +13,4 @@ applications/control-center/bin/
 Thumbs.db
 .vscode/
 server/control/bin/
+server/control/inventory.json

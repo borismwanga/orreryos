@@ -1,10 +1,10 @@
 # Portainer stack (Repository): https://github.com/borismwanga/orreryos, compose path web/apps/homepage/compose.yaml
-# Then in Nginx Proxy Manager (io): proxy host orrery.sol.lan → jupiter (192.168.1.41) port 3010.
+# Then in Nginx Proxy Manager (io): proxy host start.sol.lan → jupiter (192.168.1.41) port 3010.
 services:
-  orrery-home:
+  orrery-start:
     build: .
-    image: orrery-home:v1
-    container_name: orrery-home
+    image: orrery-start:v1
+    container_name: orrery-start
     ports:
       - "3010:80"
     restart: unless-stopped

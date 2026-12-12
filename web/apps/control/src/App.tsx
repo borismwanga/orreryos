@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Panel, KV, Bar, StatusDot, useNow, useTimeLapse, type State } from '@orrery/ui';
-import type { Snapshot, Source, SrcState, Service, VM } from './types';
+import type { Snapshot, Source, SrcState, Service, VM, Session } from './types';
+import { useSession, Login, ActProvider, Acts, Stacks, Actions } from './control';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -29,25 +30,34 @@ function usePalette(server: string | undefined) {
 }
 
 // ── live snapshot over Server-Sent Events, with the connection state ────────────────────────────────────
-function useSnapshot() {
+function useSnapshot(onLost: () => void) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [link, setLink] = useState<'connecting' | 'live' | 'lost'>('connecting');
   useEffect(() => {
     const es = new EventSource('./api/stream');
     es.onmessage = e => { setSnap(JSON.parse(e.data)); setLink('live'); };
-    es.onerror = () => setLink('lost');       // EventSource reconnects by itself
+    es.onerror = () => { setLink('lost'); onLost(); };   // EventSource reconnects by itself; onLost re-checks the session
     return () => es.close();
   }, []);
   return { snap, link };
 }
 
+// the server says which page this is: ORRERY HOME (display only) or ORRERY CONTROL (login, actions)
 export default function App() {
-  const { snap, link } = useSnapshot();
+  const { session, lost, recheck } = useSession();
+  usePalette(session?.palette);
+  if (!session) return <div className="boot muted">// ORRERY — {lost ? 'NO.SIGNAL: the service is not answering' : 'CONNECTING…'}</div>;
+  if (session.mode === 'control' && !session.auth) return <Login session={session} onDone={recheck} />;
+  return <Dashboard session={session} recheck={recheck} />;
+}
+
+function Dashboard({ session, recheck }: { session: Session; recheck: () => void }) {
+  const { snap, link } = useSnapshot(recheck);
   useNow();   // re-render each second so ages stay current
   const palette = usePalette(snap?.palette);
-  if (!snap) return <div className="boot muted">// CONTROL — {link === 'lost' ? 'NO.SIGNAL: orrery-control is not answering' : 'CONNECTING…'}</div>;
-  const h = snap.hostCode;
-  return (
+  if (!snap) return <div className="boot muted">// {session.mode === 'home' ? 'HOME' : 'CONTROL'} — {link === 'lost' ? 'NO.SIGNAL: the service is not answering' : 'CONNECTING…'}</div>;
+  const h = snap.hostCode, control = snap.mode === 'control';
+  const page = (
     <div className="page">
       <Top snap={snap} link={link} {...palette} />
       <main className="grid">
@@ -66,13 +76,19 @@ export default function App() {
         <Services snap={snap} />
         <div className="side">
           <Containers snap={snap} />
+          {control && <Stacks snap={snap} />}
+          {control && <Actions snap={snap} onLogout={recheck} />}
           <Monitors snap={snap} />
           <Alerts snap={snap} />
         </div>
       </main>
-      <footer className="status"><span>ORRERY CONTROL V1 · {h} · READ-ONLY</span><span>{Object.values(snap.sources).filter(s => s.state === 'off').length ? 'SOME SOURCES OFF — SEE server/control/.env' : 'ALL SOURCES CONFIGURED'}</span></footer>
+      <footer className="status">
+        <span>ORRERY {control ? 'CONTROL' : 'HOME'} V1 · {h} · {control ? 'ACTIONS ON · LOGGED IN' : 'DISPLAY ONLY'}</span>
+        <span>{Object.values(snap.sources).filter(s => s.state === 'off').length ? 'SOME SOURCES OFF — SEE THE STACK VARIABLES' : 'ALL SOURCES CONFIGURED'}</span>
+      </footer>
     </div>
   );
+  return control ? <ActProvider snap={snap} session={session}>{page}</ActProvider> : page;
 }
 
 function srcLabel(src: Source | undefined) {
@@ -86,7 +102,7 @@ function Top({ snap, link, pal, pick }: { snap: Snapshot; link: string; pal?: st
   const order = ['inventory', 'probes', 'proxmox', 'portainer', 'ntfy', 'adguard', 'kuma'];
   return (
     <header className="top">
-      <span className="brand">ORRERY CONTROL <span className="muted">· SOL</span></span>
+      <span className="brand">ORRERY {snap.mode === 'control' ? 'CONTROL' : 'HOME'} <span className="muted">· SOL</span></span>
       <span className="sources">
         {order.map(k => { const s = snap.sources[k]; return <span key={k} title={s?.error ?? ''} className="src">
           <StatusDot state={dotState(s?.state ?? 'nosignal')} /> <span>{k.toUpperCase()}</span> <span className="muted">{srcLabel(s)}</span>
@@ -182,6 +198,7 @@ function VMs({ snap }: { snap: Snapshot }) {
         <span className="o-v">{v.name.toUpperCase()}</span>
         <span className="muted">VM.{v.id}</span>
         <span className={live ? 'v2' : 'muted'}>{live ? `${v.status.toUpperCase()} · ${Math.round(v.cpu * 100)}% · ${size(v.memUsed)}` : (v.note ?? '').replace(/^VM\.\d+ — /, '')}</span>
+        {live && <Acts kind="vm" target={v.name} ops={v.status === 'running' ? ['shutdown', 'reboot', 'stop'] : ['start']} />}
       </div>)}
     </Panel>
   );
@@ -216,6 +233,7 @@ function Containers({ snap }: { snap: Snapshot }) {
         <StatusDot state={c.state === 'running' ? (c.health === 'unhealthy' ? 'warn' : 'live') : 'fault'} />
         <span className="o-v ell">{c.name}</span><span className="muted ell">{c.image.split(':')[0].split('/').pop()}</span>
         <span className={c.state === 'running' ? 'v2' : 'fault'}>{c.status.toUpperCase()}</span>
+        <Acts kind="container" target={c.name} ops={c.state === 'running' ? ['restart', 'stop'] : ['start']} />
       </div>)}
     </Panel>
   );

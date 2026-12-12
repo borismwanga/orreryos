@@ -46,6 +46,7 @@ type VM struct {
 	ID       int     `json:"id"`
 	Name     string  `json:"name"`
 	Kind     string  `json:"kind"` // qemu | lxc
+	Node     string  `json:"node,omitempty"`
 	Status   string  `json:"status"`
 	CPU      float64 `json:"cpu"`
 	CPUs     int     `json:"cpus"`
@@ -80,6 +81,26 @@ type Container struct {
 	Status string `json:"status"` // "Up 3 days (healthy)"
 	Image  string `json:"image"`
 	Health string `json:"health,omitempty"`
+	Stack  string `json:"stack,omitempty"` // compose project
+}
+
+// Stack is a Portainer stack (control mode only); Git stacks can be pulled and redeployed.
+type Stack struct {
+	ID     int    `json:"id"`
+	Name   string `json:"name"`
+	Git    bool   `json:"git"`
+	Active bool   `json:"active"`
+}
+
+// ActionLog is one action taken from Orrery Control, newest first.
+type ActionLog struct {
+	Time   time.Time `json:"time"`
+	Kind   string    `json:"kind"` // vm | container | stack
+	Target string    `json:"target"`
+	Op     string    `json:"op"`
+	From   string    `json:"from"`
+	State  State     `json:"state"` // warn (running), live (done), fault (failed)
+	Error  string    `json:"error,omitempty"`
 }
 
 type Alert struct {
@@ -119,6 +140,7 @@ type Snapshot struct {
 	At         time.Time         `json:"at"`
 	HostCode   string            `json:"hostCode"`
 	Palette    string            `json:"palette"` // a | b | c, from ORRERY_PALETTE
+	Mode       string            `json:"mode"`    // home (display only) | control (actions, login)
 	Sources    map[string]Source `json:"sources"`
 	Host       *Host             `json:"host"`
 	VMs        []VM              `json:"vms"`
@@ -127,6 +149,8 @@ type Snapshot struct {
 	Alerts     []Alert           `json:"alerts"`
 	DNS        *DNS              `json:"dns"`
 	Monitors   []Monitor         `json:"monitors"`
+	Stacks     []Stack           `json:"stacks"`
+	Actions    []ActionLog       `json:"actions"`
 }
 
 // Store holds the current snapshot and notifies subscribers after every update.
@@ -136,9 +160,9 @@ type Store struct {
 	subs map[chan struct{}]struct{}
 }
 
-func NewStore(hostCode, palette string) *Store {
+func NewStore(hostCode, palette, mode string) *Store {
 	return &Store{
-		snap: Snapshot{HostCode: hostCode, Palette: palette, Sources: map[string]Source{}, VMs: []VM{}, Services: []Service{},
+		snap: Snapshot{HostCode: hostCode, Palette: palette, Mode: mode, Stacks: []Stack{}, Actions: []ActionLog{}, Sources: map[string]Source{}, VMs: []VM{}, Services: []Service{},
 			Containers: []Container{}, Alerts: []Alert{}, Monitors: []Monitor{}},
 		subs: map[chan struct{}]struct{}{},
 	}

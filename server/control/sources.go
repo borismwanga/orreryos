@@ -115,24 +115,7 @@ func Inventory(cfg Config, st *Store) func(context.Context) {
 						Planet: strings.ToLower(it.Server), Container: it.Container, Probe: Probe{State: NoSignal}})
 				}
 			}
-			st.Update(func(s *Snapshot) {
-				// keep probe results and Proxmox figures across inventory refreshes
-				prev := map[string]Probe{}
-				for _, sv := range s.Services {
-					prev[sv.Name+sv.URL] = sv.Probe
-				}
-				for i := range services {
-					if p, ok := prev[services[i].Name+services[i].URL]; ok {
-						services[i].Probe = p
-					}
-				}
-				s.Services = services
-				if s.Sources["proxmox"].State != Live {
-					s.VMs = vms
-				} else {
-					mergeVMNotes(s.VMs, vms)
-				}
-			})
+			applyInventory(st, services, vms)
 		}
 		setSource(st, "inventory", err)
 	}
@@ -238,7 +221,7 @@ func Proxmox(cfg Config, st *Store) func(context.Context) {
 					host = &Host{Name: r.Node, Status: r.Status, CPU: r.CPU, CPUs: r.MaxCPU, MemUsed: r.Mem, MemTotal: r.MaxMem,
 						Uptime: r.Uptime, PveVersion: ver.Data.Version}
 				case "qemu", "lxc":
-					vms = append(vms, VM{ID: r.VMID, Name: strings.ToLower(r.Name), Kind: r.Type, Status: r.Status, CPU: r.CPU,
+					vms = append(vms, VM{ID: r.VMID, Name: strings.ToLower(r.Name), Kind: r.Type, Node: r.Node, Status: r.Status, CPU: r.CPU,
 						CPUs: r.MaxCPU, MemUsed: r.Mem, MemTotal: r.MaxMem, Uptime: r.Uptime})
 				case "storage":
 					if r.MaxDisk > 0 {
@@ -287,6 +270,7 @@ func Portainer(cfg Config, st *Store) func(context.Context) {
 			Image  string
 			State  string
 			Status string
+			Labels map[string]string
 		}
 		if err == nil {
 			err = getJSON(ctx, plainClient, fmt.Sprintf("%s/endpoints/%d/docker/containers/json?all=true", base, id), auth, &list)
@@ -302,10 +286,34 @@ func Portainer(cfg Config, st *Store) func(context.Context) {
 				if i := strings.Index(c.Status, "("); i >= 0 {
 					health = strings.Trim(c.Status[i:], "()")
 				}
-				cs = append(cs, Container{Name: name, State: c.State, Status: c.Status, Image: c.Image, Health: health})
+				cs = append(cs, Container{Name: name, State: c.State, Status: c.Status, Image: c.Image, Health: health,
+					Stack: c.Labels["com.docker.compose.project"]})
 			}
 			sort.Slice(cs, func(i, j int) bool { return cs[i].Name < cs[j].Name })
-			st.Update(func(s *Snapshot) { s.Containers = cs })
+			portainerEndpoint.Store(int64(id))
+			var stacks []Stack
+			if cfg.Mode == "control" {
+				var raw []struct {
+					Id, EndpointId, Status int
+					Name                   string
+					GitConfig              *struct{ URL string }
+				}
+				if e := getJSON(ctx, plainClient, base+"/stacks", auth, &raw); e == nil {
+					stacks = []Stack{}
+					for _, k := range raw {
+						if k.EndpointId == id {
+							stacks = append(stacks, Stack{ID: k.Id, Name: k.Name, Git: k.GitConfig != nil && k.GitConfig.URL != "", Active: k.Status == 1})
+						}
+					}
+					sort.Slice(stacks, func(i, j int) bool { return stacks[i].Name < stacks[j].Name })
+				}
+			}
+			st.Update(func(s *Snapshot) {
+				s.Containers = cs
+				if stacks != nil {
+					s.Stacks = stacks
+				}
+			})
 		}
 		setSource(st, "portainer", err)
 	}

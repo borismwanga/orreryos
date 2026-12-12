@@ -1,0 +1,21 @@
+{
+  "vms": [
+    { "id": 100, "name": "jupiter", "note": "VM.100 — DOCKER · 192.168.1.41", "url": "" },
+    { "id": 101, "name": "mercury", "note": "VM.101 — WINDOWS 11", "url": "" }
+  ],
+  "groups": [
+    {
+      "name": "// CORE",
+      "services": [
+        { "name": "PROXMOX", "note": "HYPERVISOR — sol", "url": "https://sol.lan:8006" },
+        { "name": "GANYMEDE", "role": "PORTAINER", "note": "CONTAINERS — jupiter", "url": "http://ganymede.sol.lan", "planet": "jupiter", "container": "portainer" }
+      ]
+    },
+    {
+      "name": "// NETWORK",
+      "services": [
+        { "name": "EUROPA", "role": "ADGUARD", "note": "DNS", "url": "http://europa.sol.lan", "planet": "jupiter", "container": "adguard" }
+      ]
+    }
+  ]
+}

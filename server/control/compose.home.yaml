@@ -1,0 +1,38 @@
+# ORRERY HOME — the SOL dashboard, display only, no login (home.sol.lan; replaces gethomepage).
+# Portainer → Stacks → Add stack → Repository: https://github.com/borismwanga/orreryos,
+# compose path server/control/compose.home.yaml. Use READ-ONLY credentials here (see README.md).
+# Then point the NPM proxy host home.sol.lan → 192.168.1.41:3012.
+services:
+  orrery-home:
+    build:
+      context: ../..
+      dockerfile: server/control/Dockerfile
+    image: orrery-control:v1
+    container_name: orrery-home
+    dns:
+      - 192.168.1.41
+    ports:
+      - "3012:8080"
+    volumes:
+      - /opt/orrery:/app/config:ro
+    restart: unless-stopped
+    environment:
+      ORRERY_MODE: home
+      INVENTORY_FILE: /app/config/inventory.json
+      HOMEPAGE_URL: ${HOMEPAGE_URL:-}
+      ORRERY_HOST: ${ORRERY_HOST:-0xS01}
+      ORRERY_PALETTE: ${ORRERY_PALETTE:-a}
+      PVE_URL: ${PVE_URL:-https://sol.lan:8006}
+      PVE_TOKEN_ID: ${PVE_TOKEN_ID:-orrery@pve!control}
+      PVE_TOKEN_SECRET: ${PVE_TOKEN_SECRET:-}
+      PVE_INSECURE_TLS: ${PVE_INSECURE_TLS:-1}
+      PORTAINER_URL: ${PORTAINER_URL:-http://ganymede.sol.lan}
+      PORTAINER_API_KEY: ${PORTAINER_API_KEY:-}
+      PORTAINER_ENDPOINT_ID: ${PORTAINER_ENDPOINT_ID:-0}
+      NTFY_URL: ${NTFY_URL:-http://thebe.sol.lan}
+      NTFY_TOPICS: ${NTFY_TOPICS:-sol-alerts,sol-updates}
+      ADGUARD_URL: ${ADGUARD_URL:-http://europa.sol.lan}
+      ADGUARD_USER: ${ADGUARD_USER:-}
+      ADGUARD_PASSWORD: ${ADGUARD_PASSWORD:-}
+      KUMA_URL: ${KUMA_URL:-http://callisto.sol.lan}
+      KUMA_API_KEY: ${KUMA_API_KEY:-}
