@@ -28,7 +28,11 @@ Hardware: main 2560×1440 + two portrait 1080×1920 screens.
 6. `install.ps1`: user-level only, reversible, `-Palette a|b|c`.
 **Done when:** a fresh install on this PC matches the Linux desktop's look in all three palettes.
 
-## Phase 3 — Orrery Web homepage (`web/`)
+## Phase 3 — Orrery Web homepage (`web/`) — v1 built 2026-12-12
+Done: `@orrery/ui` (Panel, KV, Rule, StatusDot, Bar, Orrery with real positions, useNow), homepage with chrono +
+Open-Meteo weather, command bar (shortcuts by name/number, engine prefixes, /commands, import/export), 16 shortcuts
+seeded from SOL's gethomepage, SOL reachability probes, notes; works as a new-tab extension and as a SOL container.
+Open: living style guide page, screenshot tests, owner review.
 1. `@orrery/ui` components on `dist/tokens.css`: Panel, Rule, KV, Table, Bar, StatusDot, Orrery, Chrono, CommandBar, Tabs, Modal, Toast.
 2. Living style guide (also the screenshot-test baseline).
 3. Homepage v1: chrono, command bar, shortcuts, weather (Open-Meteo, no key), settings import/export, palette/type switch.

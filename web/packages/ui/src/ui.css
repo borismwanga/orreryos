@@ -1,0 +1,58 @@
+/* @orrery/ui — the panel grammar (docs/design-system/conventions.md) in CSS.
+   Every colour, size and duration comes from design-system/dist/tokens.css (--o-*). */
+@import '../../../../design-system/dist/tokens.css';
+
+@font-face { font-family: 'JetBrains Mono'; src: url('../../../../design-system/fonts/JetBrainsMono-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('../../../../design-system/fonts/JetBrainsMono-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+
+:root { color-scheme: dark; }
+html, body { background: var(--o-bg); color: var(--o-key); }
+body {
+  margin: 0;
+  font-family: var(--o-font-mono);
+  font-size: var(--o-size-body);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--o-highlight); color: var(--o-bright); }
+:focus-visible { outline: 1px solid var(--o-accent); outline-offset: 2px; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea { font: inherit; color: inherit; }
+
+/* panel: // NAME.HOST — QUALIFIER / rule / rows / rule / caption */
+.o-panel { display: grid; align-content: start; min-width: 0; }
+.o-panel-h { color: var(--o-header); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-rule { height: 1px; background: var(--o-header); opacity: .85; margin: 6px 0 9px; }
+.o-cap { color: var(--o-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* key / value rows */
+.o-kv { display: grid; grid-template-columns: var(--o-kv-key, 13ch) minmax(0, 1fr); align-items: baseline; }
+.o-k { color: var(--o-key); }
+.o-v { color: var(--o-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-v.is-v2 { color: var(--o-value2); }
+.o-v.is-warn { color: var(--o-warn); }
+.o-v.is-fault { color: var(--o-danger); }
+.o-v.is-muted, .o-q { color: var(--o-muted); }
+
+/* state dot: filled for live/warn/fault, hollow ring for no signal (word always shown next to it) */
+.o-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--o-ok); flex: none; }
+.o-dot.is-warn { background: var(--o-warn); }
+.o-dot.is-fault { background: var(--o-danger); }
+.o-dot.is-nosignal, .o-dot.is-pending { background: transparent; box-shadow: inset 0 0 0 1px var(--o-muted); }
+
+/* bar */
+.o-bar { height: 6px; background: var(--o-line); position: relative; }
+.o-bar > i { position: absolute; inset: 0 auto 0 0; background: var(--o-fill); }
+.o-bar > i.is-warn { background: var(--o-warn); }
+
+/* selectable index rows: ›  01  NAME */
+.o-row { display: grid; grid-template-columns: 2ch 3.5ch minmax(0, 1fr); padding: 2px 6px; cursor: pointer; }
+.o-row:hover { background: var(--o-hover); color: var(--o-bright); }
+.o-row.is-selected { background: var(--o-highlight); color: var(--o-bright); }
+.o-row .o-mark { color: var(--o-accent); }
+.o-row .o-num { color: var(--o-muted); }
+
+.o-orrery { display: block; width: 100%; height: auto; overflow: visible; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

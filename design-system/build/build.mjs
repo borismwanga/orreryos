@@ -253,8 +253,15 @@ ${IDS.map(id => `\t"${id}": {\n${names.map(n => `\t\t${(field(n) + ':').padEnd(w
   emit('platforms/windows/dist/terminal/orrery.json', JSON.stringify(fragment, null, 2) + '\n');
 }
 
+// ── target: fonts copied next to consumers that can't reference design-system/fonts directly ─────────
+// (Go's //go:embed only reaches files inside the package directory)
+for (const f of fs.readdirSync(path.join(ROOT, 'design-system/fonts'))) {
+  emit(`applications/control-center/fonts/${f}`, fs.readFileSync(path.join(ROOT, 'design-system/fonts', f)));
+}
+
 prune('platforms/linux/dist');
 prune('platforms/windows/dist');
+prune('applications/control-center/fonts');
 
 if (CHECK) {
   if (stale) { console.error(`\n${stale} generated file(s) out of date. Run: node design-system/build/build.mjs`); process.exit(1); }

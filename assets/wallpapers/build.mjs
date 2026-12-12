@@ -29,7 +29,7 @@ const days = (date - Date.UTC(2000, 0, 1, 12)) / 864e5;
 const lon = p => ((p.L0 + 360 / p.T * days) % 360 + 360) % 360;
 const moonLon = ((218.32 + 13.176396 * days) % 360 + 360) % 360;
 
-const font = fs.readFileSync(path.join(ROOT, 'applications/control-center/fonts/JetBrainsMono-Regular.ttf')).toString('base64');
+const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64');
 const f1 = n => +n.toFixed(1);
 
 function scene(W, H, pal) {

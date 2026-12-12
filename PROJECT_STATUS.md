@@ -3,7 +3,7 @@
 _Last updated: 2026-12-12_
 
 ## Current phase
-**Phase 2 — Windows: complete** (pending owner review). Phase 1 done. Next: Phase 3, Orrery Web homepage.
+**Phase 3 — Orrery Web: homepage v1 built** (pending owner review). Phases 1 and 2 done.
 
 ## Rules (owner-confirmed)
 - **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
@@ -43,13 +43,14 @@ All decisions: `docs/architecture/decisions.md`.
 
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).
-2. Phase 3: Orrery Web homepage.
-3. Later (Linux phase): moving orrery, new grounds and accent markers on the laptop; R1–R10.
+2. Owner tries the homepage as new tab (load `web/apps/homepage/dist` unpacked) and/or as a SOL stack.
+3. Phase 4: Orrery Control (sol / jupiter / moons as an orrery; Uptime Kuma, Portainer, Proxmox APIs).
+4. Later (Linux phase): moving orrery, new grounds and accent markers on the laptop; R1–R10.
 
 ## Inputs needed from owner
 - Still missing from the rice: fastfetch config, Plank launchers, dock icon theme name, SDDM theme.
 - More reference images (apps, file manager, homepage, server dashboard, icons), if any.
-- Real local URLs for the server services.
+- ~~Real local URLs~~ found in SOL's gethomepage (`*.sol.lan`). For Orrery Control: read-only API tokens (Proxmox PVEAuditor, Portainer).
 
 ## Known issues / risks
 - orrery-rice fails on a fresh install (R1 aborts the deploy; R2/R3 fail rice-status). See inventory §1.1.

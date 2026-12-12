@@ -1,0 +1,22 @@
+{
+  "name": "orrery-web",
+  "private": true,
+  "description": "Orrery OS web surfaces: shared UI (@orrery/ui) and apps (homepage, later Orrery Control).",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w @orrery/homepage",
+    "build": "npm run build -w @orrery/homepage",
+    "typecheck": "tsc -p apps/homepage --noEmit"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@orrery/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Orrery panel grammar as React components, styled only through design-system/dist/tokens.css.",
+  "main": "src/index.tsx"
+}

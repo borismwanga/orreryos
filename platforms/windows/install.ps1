@@ -179,7 +179,7 @@ $hasFont = (New-Object System.Drawing.Text.InstalledFontCollection).Families.Nam
 if (-not $hasFont) {
   $fonts = Join-Path $skins '@Resources\Fonts'
   New-Item -ItemType Directory -Force $fonts | Out-Null
-  Copy-Item (Join-Path $Repo 'applications\control-center\fonts\*.ttf') $fonts
+  Copy-Item (Join-Path $Repo 'design-system\fonts\*.ttf') $fonts
 }
 Ok "rainmeter skins in $skins$(if (-not $hasFont) { ' (font bundled)' })"
 
