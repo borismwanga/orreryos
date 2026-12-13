@@ -1,9 +1,10 @@
 # PROJECT STATUS — Orrery OS V1
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Current phase
-**Phase 4 — Orrery Control: deployed on SOL** (Proxmox, Portainer, ntfy, inventory, probes live; AdGuard + Uptime Kuma sources built, need credentials). Phases 1–3 done.
+**Phase 4 — Orrery Home + Orrery Control: done, deployed on SOL** (one known issue: Earth's Wake-on-LAN, below).
+Next in the build order: Engine. Phases 1–3 done.
 
 ## Rules (owner-confirmed)
 - **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
@@ -41,11 +42,20 @@ All decisions: `docs/architecture/decisions.md`.
   orrery, all Terminal profiles themed + fastfetch at launch, palette grounds (A black, B dark blue, C charcoal),
   lock screen with real planet positions, 26-glyph icon pack, Windows colours, admin extras, full uninstall.
 
+- **Phase 4 Home + Control (SOL, 2026-12-13):** one Go service, two stacks.
+  - **Home** (`home.sol.lan`, replaces gethomepage): public status board, no login. The server sends it names,
+    up/down and load only (`public.go`).
+  - **Control** (`control.sol.lan`): full dashboard behind a login. Actions on VMs (Proxmox), containers and Git
+    stacks (Portainer), and Earth (sleep · restart · shutdown over a restricted SSH key); confirmations, ntfy audit.
+  - Sources: inventory file, probes, Proxmox, Portainer, ntfy, AdGuard, Uptime Kuma, windows_exporter (Earth).
+  - Earth is a planet (`machines` in the inventory). **Sleep works** end to end.
+
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).
 2. Owner tries the homepage as new tab (load `web/apps/homepage/dist` unpacked) and/or as a SOL stack.
 3. Orrery Control: owner adds an AdGuard login and an Uptime Kuma API key to the stack, then Pull and redeploy.
-4. Later (Linux phase): moving orrery, new grounds and accent markers on the laptop; R1–R10.
+4. Next version: fix Earth's Wake-on-LAN (see Known issues).
+5. Later (Linux phase): moving orrery, new grounds and accent markers on the laptop; R1–R10.
 
 ## Inputs needed from owner
 - Still missing from the rice: fastfetch config, Plank launchers, dock icon theme name, SDDM theme.
@@ -53,6 +63,16 @@ All decisions: `docs/architecture/decisions.md`.
 - ~~Real local URLs~~ found in SOL's gethomepage (`*.sol.lan`). For Orrery Control: read-only API tokens (Proxmox PVEAuditor, Portainer).
 
 ## Known issues / risks
+- **Earth doesn't wake from the network (deferred to the next version).** Found so far (2026-12-12):
+  - Control sends the magic packet (`done` on ntfy). A packet sent straight from jupiter's shell doesn't wake
+    Earth either, so it is not the container or Orrery's code.
+  - jupiter's neighbour entry for Earth is `PERMANENT`; Earth sleeps in real S3; Windows has the Realtek NIC
+    wake-armed with Wake on Magic Packet on; driver 1125.26.50.2025. Every wake so far came from USB.
+  - Still to check: BIOS (Settings → Platform Power: Wake on LAN / Resume by PCI-E Device enabled, ErP disabled);
+    the NIC's sleep link (`WOL & Shutdown Link Speed: Not Speed Down`, Green Ethernet and Power Saving Mode off);
+    whether Earth's port lights stay on while asleep; whether the router keeps a 10 Mbps link.
+- Earth's sleep needed a fix on Earth's side: sshd ends every process of the session when it closes, so
+  `power.ps1` now starts the scheduled task `\Orrery\Orrery sleep` (sol repo, `nodes/earth`).
 - orrery-rice fails on a fresh install (R1 aborts the deploy; R2/R3 fail rice-status). See inventory §1.1.
 - Host code `0xL13` is still hard-coded in the Linux templates (R7); becomes a deploy-time value in Phase 4a.
 - Conky and Plank only run through X11/XWayland; the Hyprland session has no corner panels yet.
