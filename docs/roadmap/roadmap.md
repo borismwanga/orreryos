@@ -38,14 +38,12 @@ Open: living style guide page, screenshot tests, owner review.
 3. Homepage v1: chrono, command bar, shortcuts, weather (Open-Meteo, no key), settings import/export, palette/type switch.
 **Done when:** it's the new-tab page in your browsers, at 1440p, on the portrait screens and on a phone.
 
-## Phase 4 — Orrery Control (`server/control` + `web/apps/control`) — v1 built 2026-12-12
-Done: Go service (inventory from gethomepage, server-side probes, ntfy, Proxmox + Portainer adapters ready for tokens,
-SSE stream, hardened static server), system orrery page, Portainer stack files. Open: tokens, first deploy on jupiter,
-AdGuard and Uptime Kuma adapters.
-Go service with read-only API tokens (Proxmox PVEAuditor, Portainer read-only), HTTP probes for AdGuard, Dozzle,
-NPM, ntfy; WebSocket telemetry; Docker image deployable as a Portainer stack.
-**Needs:** local URLs, API tokens in a local `.env` (never committed).
-**Done when:** it runs in your Portainer and every value on screen is live or marked `NO.SIGNAL`.
+## Phase 4 — Orrery Home + Orrery Control (`server/control` + `web/apps/control`) ✅ 2026-12-13
+One Go service, two stacks on jupiter. **Home** (`home.sol.lan`, replaces gethomepage): public status board, no
+login, the server sends names, up/down and load only. **Control** (`control.sol.lan`): full dashboard behind a login,
+actions on VMs, containers, Git stacks and Earth, with confirmations and an ntfy audit. Sources: inventory file,
+probes, Proxmox, Portainer, ntfy, AdGuard, Uptime Kuma, windows_exporter.
+Open for the next version: Earth's Wake-on-LAN (see PROJECT_STATUS known issues); AdGuard and Kuma credentials.
 
 ## Phase 5 — Orrery Engine (`engine/`)
 Blender 5.1 headless → Freestyle SVG → restyle → SVGO. Presets: wireframe, hidden-line, silhouette, blueprint.
