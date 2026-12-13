@@ -16,3 +16,4 @@ web/** text eol=lf
 *.png binary
 *.ico binary
 *.ttf binary
+*.jpg binary

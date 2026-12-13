@@ -96,3 +96,49 @@ export const GLYPHS = {
     line: '<path d="M12 2.25A9.75 9.75 0 1 1 3.56 16.88"/><path d="M12 12l6.9-6.9"/><circle cx="12" cy="12" r="1.9" class="solid"/>',
     signal: '<circle cx="18.9" cy="5.1" r="1.6" class="solid"/>' },
 };
+
+// Extra glyphs for the mobile pack (iOS / iPadOS home-screen icons). Kept apart so the desktop pack is unchanged.
+export const MOBILE_GLYPHS = {
+  phone: {
+    line: '<path d="M6.5 3.5h3l1.5 4.5-2 1.5c1 2.5 3 4.5 5.5 5.5l1.5-2 4.5 1.5v3c0 1.1-.9 2-2 2C10 19.5 4.5 14 4.5 5.5c0-1.1.9-2 2-2z"/>',
+    signal: '<path d="M14.5 3.5a6 6 0 0 1 6 6"/>' },
+  maps: {
+    line: '<path d="M2.5 5.5l6-2 7 2 6-2v15l-6 2-7-2-6 2z"/><path d="M8.5 3.5v15M15.5 5.5v15"/>',
+    signal: '<circle cx="12" cy="11" r="1.6"/>', fill: true },
+  weather: {
+    line: '<path d="M7.5 19.5h10a3.5 3.5 0 0 0 .4-7 5.5 5.5 0 0 0-10.6-1.2A4.1 4.1 0 0 0 7.5 19.5z"/>',
+    signal: '<path d="M8.5 2.5v2M2.5 8.5h2M4.3 4.3l1.4 1.4M12.7 4.3l-1.4 1.4"/>' },
+  clock: {
+    line: '<circle cx="12" cy="12" r="9.5"/>',
+    signal: '<path d="M12 6.5V12l3.5 2.5"/>' },
+  calendar: {
+    line: '<rect x="3.5" y="4.5" width="17" height="16"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/>',
+    signal: '<path d="M13.5 13.5h3v3h-3z"/>' },
+  reminders: {
+    line: '<path d="M10.5 6.5h10M10.5 12h10M10.5 17.5h10"/><circle cx="5.5" cy="12" r="1.5"/><circle cx="5.5" cy="17.5" r="1.5"/>',
+    signal: '<path d="M3.5 6.5l1.5 1.5 3-3"/>' },
+  health: {
+    line: '<path d="M12 20.5s-8.5-5-8.5-11a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>',
+    signal: '<path d="M6.5 11.5h3l1.5-3 2 6 1.5-3h3"/>' },
+  wallet: {
+    line: '<rect x="2.5" y="6.5" width="19" height="14"/><path d="M4.5 6.5l11-3.5 1.5 3.5"/>',
+    signal: '<path d="M15.5 11.5h6v4h-6z"/>' },
+  shortcuts: {
+    line: '<path d="M12 2.5l9.5 9.5-9.5 9.5-9.5-9.5z"/>',
+    signal: '<path d="M12 7.5l4.5 4.5-4.5 4.5-4.5-4.5z"/>' },
+  calculator: {
+    line: '<rect x="4.5" y="2.5" width="15" height="19"/><path d="M7.5 5.5h9v4h-9z"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17.5h2M11 17.5h2"/>',
+    signal: '<path d="M14.5 16.5h2v3h-2z"/>' },
+  contacts: {
+    line: '<rect x="5.5" y="2.5" width="15" height="19"/><circle cx="13" cy="9.5" r="2.5"/><path d="M8.5 17.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4"/>',
+    signal: '<path d="M3.5 7h3M3.5 12h3M3.5 17h3"/>' },
+  watch: {
+    line: '<rect x="6.5" y="6.5" width="11" height="11"/><path d="M8.5 6.5l1-4h5l1 4M8.5 17.5l1 4h5l1-4"/>',
+    signal: '<path d="M12 9.5V12l2 1"/>' },
+  podcasts: {
+    line: '<path d="M6.3 17.5a8 8 0 1 1 11.4 0"/><path d="M8.8 14.8a4.5 4.5 0 1 1 6.4 0"/><path d="M12 15.5v6"/>',
+    signal: '<circle cx="12" cy="11.5" r="1.6"/>', fill: true },
+  fitness: {
+    line: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="6.5"/>',
+    signal: '<circle cx="12" cy="12" r="3.5"/>' },
+};
