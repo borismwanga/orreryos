@@ -1,10 +1,10 @@
 # PROJECT STATUS — Orrery OS V1
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-14_
 
 ## Current phase
-**Phase 4 — Orrery Home + Orrery Control: done, deployed on SOL** (one known issue: Earth's Wake-on-LAN, below).
-Next in the build order: Engine. Phases 1–3 done.
+**Phase 5 — Orrery Engine: first slice working** (`engine/`, see its README). Apple design pass approved
+(icons, wallpapers, layout references). Phase 4 done (Earth's Wake-on-LAN deferred). Phases 1–3 done.
 
 ## Rules (owner-confirmed)
 - **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
@@ -49,6 +49,10 @@ All decisions: `docs/architecture/decisions.md`.
     stacks (Portainer), and Earth (sleep · restart · shutdown over a restricted SSH key); confirmations, ntfy audit.
   - Sources: inventory file, probes, Proxmox, Portainer, ntfy, AdGuard, Uptime Kuma, windows_exporter (Earth).
   - Earth is a planet (`machines` in the inventory). **Sleep works** end to end.
+
+- **Apple design pass (2026-12-13, approved):** 35 mobile app icons × A/B/C, wallpapers for iPhone / iPad / Watch,
+  layout references (`docs/design-system/previews/mobile/`). README rebuilt with an image per derivation.
+- **Phase 5 Engine, first slice (2026-12-14):** Blender headless + Line Art → SVG in 4 presets × 3 palettes + draw-on.
 
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).

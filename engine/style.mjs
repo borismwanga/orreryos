@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// Orrery Engine, styling side: engine/out/<scene>/lines.json (from engine/blender/lines.py) → SVG per preset and
+// palette, a draw-on animated SVG for the web, and a contact sheet to judge them. No npm packages.
+//   node engine/style.mjs [scene]            (default: orrery)
+// Presets
+//   hidden-line  visible lines solid, hidden lines dashed and dim (the default technical drawing)
+//   silhouette   outlines and loose edges only
+//   wireframe    every edge, seen through the bodies
+//   blueprint    hidden-line on a measured grid with a title block
+// The accent (D13) only marks the scene's signal objects, e.g. Earth.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { rasterise, cleanup } from '../design-system/build/raster.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
+const scene = process.argv[2] || 'orrery';
+const DIR = path.join(HERE, 'out', scene);
+const data = JSON.parse(fs.readFileSync(path.join(DIR, 'lines.json'), 'utf8'));
+const { width: W, height: H } = data;
+const u = Math.min(W, H) / 1000;                 // line weights are set for a 1000 px short side
+
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
+const d = polys => polys.map(p => `M${p[0]} ${p[1]}L${p.slice(2).join(' ')}`).join('');
+const f = n => +n.toFixed(2);
+
+// one layer as a <path>; draw: animate it on (web) unless dashed
+function layer(name, style, draw) {
+  const polys = data.layers[name] || [];
+  if (!polys.length) return '';
+  const { stroke, w, dash } = style;
+  const common = `fill="none" stroke="${stroke}" stroke-width="${f(w * u)}" stroke-linecap="round" stroke-linejoin="round"`;
+  if (!draw) return `<path class="${name.replace('.', '-')}" ${common}${dash ? ` stroke-dasharray="${dash.map(x => f(x * u)).join(' ')}"` : ''} d="${d(polys)}"/>`;
+  if (dash) return `<path class="fade" ${common} stroke-dasharray="${dash.map(x => f(x * u)).join(' ')}" d="${d(polys)}"/>`;
+  // one path per polyline so each draws on its own, staggered
+  return polys.map((p, i) => `<path class="draw" style="animation-delay:${f(0.2 + i * 0.035)}s" pathLength="1" ${common} d="${d([p])}"/>`).join('');
+}
+
+function labels(t, size = 12) {
+  const L = data.meta?.labels || {}, sig = new Set(data.meta?.signal || []);
+  // beside the body, clear of its outline (r = on-screen radius from the scene)
+  return Object.entries(L).map(([n, [x, y, r = 0]]) =>
+    `<text x="${f(x + r * 0.75 + 8 * u)}" y="${f(y - r * 0.75 - 6 * u)}" font-size="${f(size * u)}" fill="${sig.has(n) ? t.accent : t.orbitLabel}">${n}</text>`).join('');
+}
+
+function svg(preset, pal, { draw = false, font = '' } = {}) {
+  const t = tokens.palettes[pal];
+  const orb = a => `rgba(${rgb(t.orbit)},${t[`orbitAlpha.${a}`]})`;
+  let body = '', extra = '';
+  if (preset === 'hidden-line') {
+    body = layer('base.hidden', { stroke: orb('mid'), w: 0.9, dash: [3, 5] }, draw) + layer('signal.hidden', { stroke: t.accent, w: 0.9, dash: [3, 5] }, draw) +
+      layer('base.visible', { stroke: t.bright, w: 1.3 }, draw) + layer('signal.visible', { stroke: t.accent, w: 1.6 }, draw) + labels(t);
+  } else if (preset === 'silhouette') {
+    body = layer('base.contour', { stroke: t.bright, w: 1.6 }, draw) + layer('signal.contour', { stroke: t.accent, w: 1.9 }, draw);
+  } else if (preset === 'wireframe') {
+    body = layer('base.wire', { stroke: orb('hi'), w: 0.55 }, draw) + layer('signal.wire', { stroke: t.accent, w: 0.7 }, draw);
+  } else if (preset === 'blueprint') {
+    // measured grid, minor every 25 px, major every 125 px; title block bottom right
+    const g = 25 * u;
+    let grid = '';
+    for (let x = 0; x <= W; x += g) grid += `M${f(x)} 0V${H}`;
+    for (let y = 0; y <= H; y += g) grid += `M0 ${f(y)}H${W}`;
+    let major = '';
+    for (let x = 0; x <= W; x += g * 5) major += `M${f(x)} 0V${H}`;
+    for (let y = 0; y <= H; y += g * 5) major += `M0 ${f(y)}H${W}`;
+    extra = `<path d="${grid}" stroke="${orb('faint')}" stroke-width="${f(0.5 * u)}"/><path d="${major}" stroke="${orb('dim')}" stroke-width="${f(0.7 * u)}"/>`;
+    const bw = 360 * u, bh = 96 * u, bx = W - bw - 30 * u, by = H - bh - 30 * u;
+    body = layer('base.hidden', { stroke: t.muted, w: 0.8, dash: [4, 4] }, draw) + layer('signal.hidden', { stroke: t.accent, w: 0.8, dash: [4, 4] }, draw) +
+      layer('base.visible', { stroke: t.key, w: 1.1 }, draw) + layer('signal.visible', { stroke: t.accent, w: 1.5 }, draw) + labels(t, 11) +
+      `<g font-size="${f(11 * u)}"><rect x="${f(bx)}" y="${f(by)}" width="${f(bw)}" height="${f(bh)}" fill="${t.bg}" stroke="${t.line}" stroke-width="${f(u)}"/>
+<line x1="${f(bx)}" y1="${f(by + bh / 2)}" x2="${f(bx + bw)}" y2="${f(by + bh / 2)}" stroke="${t.line}" stroke-width="${f(u)}"/>
+<text x="${f(bx + 14 * u)}" y="${f(by + 30 * u)}" fill="${t.header}">// ORRERY ENGINE · ${scene.toUpperCase()}</text>
+<text x="${f(bx + 14 * u)}" y="${f(by + 78 * u)}" fill="${t.muted}">HELIOCENTRIC · ${data.meta?.date ?? ''} · NOT TO SCALE</text></g>`;
+  }
+  const css = draw ? `<style>.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s cubic-bezier(.2,.6,.2,1) forwards}
+.fade{opacity:0;animation:fade 1.2s ease 1.6s forwards}text{opacity:0;animation:fade .8s ease 2.4s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.draw,.fade,text{animation:none;stroke-dashoffset:0;opacity:1}}</style>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+${font}${css}<style>text{font-family:JBM,'JetBrains Mono',monospace;letter-spacing:.04em}</style>
+<rect width="${W}" height="${H}" fill="${t.bg}"/>${extra}${body}</svg>\n`;
+}
+
+const PRESETS = ['hidden-line', 'silhouette', 'wireframe', 'blueprint'];
+const PALS = Object.keys(tokens.palettes);
+for (const pal of PALS) {
+  for (const p of PRESETS) fs.writeFileSync(path.join(DIR, `${p}-${pal}.svg`), svg(p, pal));
+  fs.writeFileSync(path.join(DIR, `draw-${pal}.svg`), svg('hidden-line', pal, { draw: true }));
+}
+console.log(`wrote  out/${scene}/{${PRESETS.join(',')}}-{${PALS.join(',')}}.svg, draw-{${PALS.join(',')}}.svg`);
+
+// contact sheet: presets across, palettes down
+const fontCss = `<style>@font-face{font-family:JBM;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64')})}</style>`;
+const cw = 640, ch = Math.round(cw * H / W), pad = 24, head = 44;
+const SW = PRESETS.length * (cw + pad) + pad, SH = PALS.length * (ch + head) + pad;
+let sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}">${fontCss}<rect width="${SW}" height="${SH}" fill="#000"/>`;
+PALS.forEach((pal, r) => PRESETS.forEach((p, c) => {
+  const x = pad + c * (cw + pad), y = r * (ch + head) + head;
+  const inner = svg(p, pal).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  sheet += `<text x="${x}" y="${y - 14}" font-family="JBM,monospace" font-size="14" fill="#888">// ${p.toUpperCase()} · PALETTE ${pal.toUpperCase()}</text>
+<svg x="${x}" y="${y}" width="${cw}" height="${ch}" viewBox="0 0 ${W} ${H}">${inner}</svg>`;
+}));
+rasterise(sheet + '</svg>', SW, SH, path.join(DIR, 'sheet.png'));
+console.log(`wrote  out/${scene}/sheet.png`);
+cleanup();

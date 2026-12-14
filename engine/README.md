@@ -1,0 +1,46 @@
+# Orrery Engine
+
+3D scenes → Orrery line art (SVG), in every palette. Phase 5 of the [roadmap](../docs/roadmap/roadmap.md).
+
+```bash
+node engine/build.mjs orrery            # Blender (headless) + styling → engine/out/orrery/
+node engine/build.mjs orrery --date 2027-01-01 --size 2560x1440
+node engine/style.mjs orrery            # restyle only (no Blender), after changing presets or tokens
+```
+
+![The orrery scene in four presets and three palettes](out/orrery/sheet.png)
+
+## How it works
+
+1. **Blender 5.1, headless** (`blender/lines.py`) builds a scene from `scenes/<name>.py`, then finds its lines with
+   **Line Art** (part of Blender, no add-ons): silhouettes, creases, intersections, loose edges, and which of them are
+   hidden behind something. Every stroke is projected through the scene camera and simplified; the result is
+   `out/<scene>/lines.json`, in pixels.
+2. **Styling** (`style.mjs`, Node, no packages) turns those lines into SVG for each preset and palette from
+   `design-system/dist/tokens.json`. The 3D work runs once; restyling takes a second.
+
+| Preset | Draws |
+|---|---|
+| `hidden-line` | visible lines solid, hidden lines dashed and dim: the default technical drawing |
+| `silhouette` | outlines and loose edges only |
+| `wireframe` | every edge, seen through the bodies |
+| `blueprint` | hidden-line on a measured grid with a title block |
+
+`draw-<palette>.svg` is the hidden-line drawing animated for the web: each line draws itself on, the hidden lines and
+labels fade in after (CSS only; still for `prefers-reduced-motion`).
+
+The accent marks the scene's signal object only (D13): an object with `obj["orrery_signal"] = True`.
+
+## Scenes
+
+| Scene | |
+|---|---|
+| `orrery` | Sun, Mercury → Saturn at their real mean longitudes for the date, Saturn's ring, the Moon. Earth is the signal. Not to scale. |
+
+A scene is a Python file with `build(opts) -> camera` that creates meshes (and optionally `META(opts)` for label
+anchors and `CREASE` for the crease angle). See `scenes/orrery.py`.
+
+## Next
+
+Scenes for icons and illustrations (the ARM mark in 3D, a probe, hardware for Earth and sol), wallpapers from the
+engine, Debian boot frames (Plymouth), and the draw-on SVG on the web pages.
