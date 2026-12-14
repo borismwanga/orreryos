@@ -70,21 +70,22 @@ function Dashboard({ session, recheck }: { session: Session; recheck: () => void
     <div className="page">
       <Top snap={snap} link={link} {...palette} />
       <main className="grid">
-        <section className="system" aria-label="System view">
-          <div className="o-panel-h">// SYSTEM.{h} — SOL</div>
-          <div className="o-rule" />
-          <SystemOrrery snap={snap} />
-          <div className="o-rule" />
-          <div className="o-cap">SUN · SOL (PROXMOX) · PLANETS · VMS · MOONS · SERVICES ON JUPITER</div>
-        </section>
+        {/* two independent columns, so neither waits for the other on tall screens */}
+        <div className="side">
+          <section className="system" aria-label="System view">
+            <div className="o-panel-h">// SYSTEM.{h} — SOL</div>
+            <div className="o-rule" />
+            <SystemOrrery snap={snap} />
+            <div className="o-rule" />
+            <div className="o-cap">SUN · SOL (PROXMOX) · PLANETS · VMS · MOONS · SERVICES ON JUPITER</div>
+          </section>
+          <Services snap={snap} />
+        </div>
         <div className="side">
           <Node snap={snap} />
           <VMs snap={snap} />
           {snap.vms.filter(v => v.kind === 'pc').map(v => <Machine key={v.name} snap={snap} v={v} />)}
           <Dns snap={snap} />
-        </div>
-        <Services snap={snap} />
-        <div className="side">
           <Containers snap={snap} />
           {control && <Stacks snap={snap} />}
           {control && <Actions snap={snap} onLogout={recheck} />}
