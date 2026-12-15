@@ -35,12 +35,12 @@ Rectangle {
     // the panel: bottom left, like the desktop's corner panels
     Column {
         id: panel
-        x: root.u * 3; anchors.bottom: parent.bottom; anchors.bottomMargin: root.u * 4
+        x: root.u * 3; anchors.bottom: parent.bottom; anchors.bottomMargin: root.u * 9   // above the wallpaper's footer
         width: root.u * 26
         spacing: root.u * 0.8
 
         Text { color: config.header; font.family: root.mono; font.pixelSize: root.u
-               text: "// LOGIN." + config.host + " — " + sddm.hostName.toUpperCase() }
+               text: "// LOGIN." + config.host + (sddm.hostName ? " — " + sddm.hostName.toUpperCase() : "") }
         Rectangle { width: root.u * 6; height: 1; color: config.line }
 
         Text { color: config.muted; font.family: root.mono; font.pixelSize: root.u * 0.85; text: "USER" }
@@ -85,7 +85,7 @@ Rectangle {
     // power: bottom right, text buttons
     Row {
         anchors.right: parent.right; anchors.bottom: parent.bottom
-        anchors.rightMargin: root.u * 3; anchors.bottomMargin: root.u * 4
+        anchors.rightMargin: root.u * 3; anchors.bottomMargin: root.u * 9
         spacing: root.u * 2
         Repeater {
             model: [["SUSPEND", sddm.canSuspend, function() { sddm.suspend() }],
