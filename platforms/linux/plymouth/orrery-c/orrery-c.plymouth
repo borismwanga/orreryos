@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Orrery C
+Description=Orrery OS V1 — the ARM mark draws itself on, then turns until boot ends (palette C)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/orrery-c/frames
+ScriptFile=/usr/share/plymouth/themes/orrery-c/orrery.script

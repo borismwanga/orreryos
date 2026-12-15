@@ -38,6 +38,7 @@ The accent marks the scene's signal object only (D13): an object with `obj["orre
 |---|---|---|
 | `assets/illustrations/<scene>-<palette>.svg` | every scene at its default size: hidden-line, transparent ground | any Orrery page or document |
 | `assets/wallpapers/engine/orrery3d-<palette>-<W>x<H>.png` | `node engine/wallpapers.mjs [--date …]`: the orrery rendered at each exact size, placed low so the clock area stays free | desktops (4K, 1440p, 1080p, portrait side screens) and iPhone |
+| `platforms/linux/plymouth/orrery-<palette>/` | `node engine/plymouth.mjs`: the mark drawing itself on, then a 48-frame turntable (one Blender render per angle) | Debian boot splash (see that folder's README) |
 | `assets/engine-icons/<scene>-<palette>-{1024,180}.png` | the square build (`--size 1024x1024 --name <scene>-square`): hidden-line with heavier lines on the palette ground, centred on the drawn lines | `mark` 180 px is the iOS home-screen icon (`apple-touch-icon`) of the homepage, Home and Control |
 
 ## Scenes
@@ -58,4 +59,4 @@ anchors and `CREASE` for the crease angle). See `scenes/orrery.py`.
 
 ## Next
 
-Debian boot frames (Plymouth) and the draw-on SVG on the web pages.
+The draw-on SVG on the web pages.
