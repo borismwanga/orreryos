@@ -53,8 +53,8 @@ if [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
 fi
 
 # ── records ──────────────────────────────────────────────────────────────────
-mkdir -p "$STATE" "$BACKUP"
-touch "$MANIFEST" "$SETTINGS"
+# (created by install only: uninstall must not leave an empty state behind)
+(( UNINSTALL )) || { mkdir -p "$STATE" "$BACKUP"; touch "$MANIFEST" "$SETTINGS"; }
 
 # remember a file once, before the first time we write it
 record_file() {
@@ -138,7 +138,11 @@ restart_desktop() {
 # ══ uninstall ════════════════════════════════════════════════════════════════
 if (( UNINSTALL )); then
   hdr "ORRERY.UNINSTALL"
-  [[ -s "$MANIFEST" || -s "$SETTINGS" ]] || die "nothing recorded in $STATE: Orrery wasn't installed by this setup"
+  if [[ ! -s "$MANIFEST" && ! -s "$SETTINGS" ]]; then
+    rm -rf "$STATE"
+    ok "nothing to undo: Orrery isn't installed (or was already uninstalled)"
+    exit 0
+  fi
   # files, newest first
   tac "$MANIFEST" | while IFS=$'\t' read -r p existed; do
     [[ -n "$p" ]] || continue
