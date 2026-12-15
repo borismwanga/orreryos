@@ -8,7 +8,7 @@
 //   design-system/dist/tokens.css               CSS custom properties, [data-palette] / [data-type] switches
 //   design-system/dist/tokens.json              resolved flat tokens per palette
 //   applications/control-center/orrery_tokens.go
-//   platforms/{linux,windows}/dist/palette-{a,b,c}/  rendered from platforms/{linux,windows,shared}/src ({{token|filter}} templates)
+//   platforms/{linux,windows,macos}/dist/palette-{a,b,c}/  rendered from platforms/{linux,windows,macos,shared}/src ({{token|filter}} templates)
 //   platforms/windows/dist/terminal/orrery.json  Windows Terminal fragment (all palettes)
 
 import fs from 'node:fs';
@@ -200,6 +200,8 @@ ${IDS.map(id => `\t"${id}": {\n${names.map(n => `\t\t${(field(n) + ':').padEnd(w
     { src: 'platforms/shared/src',  dist: 'platforms/linux/dist',   into: 'rice/' },
     { src: 'platforms/windows/src', dist: 'platforms/windows/dist', into: '' },
     { src: 'platforms/shared/src',  dist: 'platforms/windows/dist', into: '' },
+    { src: 'platforms/macos/src',   dist: 'platforms/macos/dist',   into: '' },
+    { src: 'platforms/shared/src',  dist: 'platforms/macos/dist',   into: '' },
   ];
   const COPY_ONLY = ['rice/polonium/'];                     // third-party code, never templated
   const BINARY = /\.(png|ico|ttf|otf|woff2?)$/i;
@@ -261,6 +263,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'design-system/fonts'))) {
 
 prune('platforms/linux/dist');
 prune('platforms/windows/dist');
+prune('platforms/macos/dist');
 prune('applications/control-center/fonts');
 
 if (CHECK) {
