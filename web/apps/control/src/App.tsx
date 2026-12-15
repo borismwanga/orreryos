@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Panel, KV, Bar, StatusDot, useNow, useTimeLapse, type State } from '@orrery/ui';
+import { Panel, KV, Bar, StatusDot, EngineDraw, useNow, useTimeLapse, type State } from '@orrery/ui';
 import type { Snapshot, Source, SrcState, Service, VM, Session } from './types';
 import { useSession, Login, ActProvider, Acts, Stacks, Actions } from './control';
 import { HomeBoard } from './home';
@@ -54,7 +54,7 @@ export default function App() {
   const { session, lost, recheck } = useSession();
   usePalette(session?.palette);
   useEffect(() => { if (session) document.title = session.mode === 'home' ? 'Home' : 'Orrery Control'; }, [session?.mode]);
-  if (!session) return <div className="boot muted">// ORRERY — {lost ? 'NO.SIGNAL: the service is not answering' : 'CONNECTING…'}</div>;
+  if (!session) return <div className="boot muted"><EngineDraw scene="mark" className="boot-mark" />// ORRERY — {lost ? 'NO.SIGNAL: the service is not answering' : 'CONNECTING…'}</div>;
   if (session.mode === 'control' && !session.auth) return <Login session={session} onDone={recheck} />;
   return <Dashboard session={session} recheck={recheck} />;
 }
@@ -63,7 +63,7 @@ function Dashboard({ session, recheck }: { session: Session; recheck: () => void
   const { snap, link } = useSnapshot(recheck);
   useNow();   // re-render each second so ages stay current
   const palette = usePalette(snap?.palette);
-  if (!snap) return <div className="boot muted">// {session.mode === 'home' ? 'HOME' : 'CONTROL'} — {link === 'lost' ? 'NO.SIGNAL: the service is not answering' : 'CONNECTING…'}</div>;
+  if (!snap) return <div className="boot muted"><EngineDraw scene="mark" className="boot-mark" />// {session.mode === 'home' ? 'HOME' : 'CONTROL'} — {link === 'lost' ? 'NO.SIGNAL: the service is not answering' : 'CONNECTING…'}</div>;
   const h = snap.hostCode, control = snap.mode === 'control';
   if (!control) return <HomeBoard snap={snap} link={link} {...palette} />;
   const page = (

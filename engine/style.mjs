@@ -46,10 +46,13 @@ function labels(t, size = 12) {
     `<text x="${f(x + r * 0.75 + 8 * u)}" y="${f(y - r * 0.75 - 6 * u)}" font-size="${f(size * u)}" fill="${sig.has(n) ? t.accent : t.orbitLabel}">${n}</text>`).join('');
 }
 
+// pal 'css': colours are the page's CSS variables (--o-*), so the drawing follows a live palette switch
+const CSS = { bg: 'none', bright: 'var(--o-bright)', accent: 'var(--o-accent)', key: 'var(--o-key)', muted: 'var(--o-muted)',
+  line: 'var(--o-line)', header: 'var(--o-header)', orbitLabel: 'var(--o-orbit-label)' };
 function svg(preset, pal, { draw = false, font = '', ground = true, weight = 1 } = {}) {
-  const t = tokens.palettes[pal], u0 = u;
+  const t = pal === 'css' ? CSS : tokens.palettes[pal], u0 = u;
   u = u0 * weight;
-  const orb = a => `rgba(${rgb(t.orbit)},${t[`orbitAlpha.${a}`]})`;
+  const orb = a => (pal === 'css' ? 'var(--o-muted)' : `rgba(${rgb(t.orbit)},${t[`orbitAlpha.${a}`]})`);
   let body = '', extra = '';
   if (preset === 'hidden-line') {
     body = layer('base.hidden', { stroke: orb('mid'), w: 0.9, dash: [3, 5] }, draw) + layer('signal.hidden', { stroke: t.accent, w: 0.9, dash: [3, 5] }, draw) +
@@ -98,6 +101,21 @@ console.log(`wrote  out/${folder}/{${PRESETS.join(',')}}-{${PALS.join(',')}}.svg
 // exports for the rest of the project
 const ASSETS = path.join(ROOT, 'assets');
 if (folder === scene) {
+  // web: the draw-on drawing in CSS variables, sized by its container, in @orrery/ui (inside the Docker build context)
+  // line widths in screen pixels (the drawing is shown far smaller than it is drawn): 1.3 / 1.6 px, hidden 1 px
+  const web = svg('hidden-line', 'css', { draw: true, ground: false, weight: 1 / u })
+    .replace(/<path /g, '<path vector-effect="non-scaling-stroke" ')
+    .replace(`width="${W}" height="${H}" viewBox`, `class="o-engine" role="img" aria-label="${scene} drawing" viewBox`)
+    // inline in a page, the drawing's styles must only reach the drawing: replace them with a scoped block
+    .replace(/<style>[\s\S]*?<\/style>/g, '')
+    .replace(/(<svg[^>]*>)/, `$1<style>.o-engine .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:o-engine-draw 1.6s cubic-bezier(.2,.6,.2,1) forwards}
+.o-engine .fade{opacity:0;animation:o-engine-fade 1.2s ease 1.6s forwards}
+.o-engine text{font-family:'JetBrains Mono',monospace;letter-spacing:.04em;opacity:0;animation:o-engine-fade .8s ease 2.4s forwards}
+@keyframes o-engine-draw{to{stroke-dashoffset:0}}@keyframes o-engine-fade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.o-engine .draw,.o-engine .fade,.o-engine text{animation:none;stroke-dashoffset:0;opacity:1}}</style>`);
+  const uiDir = path.join(ROOT, 'web/packages/ui/src/engine');
+  fs.mkdirSync(uiDir, { recursive: true });
+  fs.writeFileSync(path.join(uiDir, `${scene}-draw.svg`), web);
   // illustrations: hidden-line on a transparent ground, to sit on any Orrery page
   fs.mkdirSync(path.join(ASSETS, 'illustrations'), { recursive: true });
   for (const pal of PALS) fs.writeFileSync(path.join(ASSETS, 'illustrations', `${scene}-${pal}.svg`), svg('hidden-line', pal, { ground: false }));

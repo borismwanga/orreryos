@@ -1,10 +1,10 @@
 # PROJECT STATUS — Orrery OS V1
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
 ## Current phase
-**Phase 5 — Orrery Engine: first slice working** (`engine/`, see its README). Apple design pass approved
-(icons, wallpapers, layout references). Phase 4 done (Earth's Wake-on-LAN deferred). Phases 1–3 done.
+**Phase 5 — Orrery Engine: done** (`engine/`). Next in the build order: Phase 6, Debian. Phases 1–4 done
+(Earth's Wake-on-LAN deferred); Apple design pass approved.
 
 ## Rules (owner-confirmed)
 - **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
@@ -52,7 +52,9 @@ All decisions: `docs/architecture/decisions.md`.
 
 - **Apple design pass (2026-12-13, approved):** 35 mobile app icons × A/B/C, wallpapers for iPhone / iPad / Watch,
   layout references (`docs/design-system/previews/mobile/`). README rebuilt with an image per derivation.
-- **Phase 5 Engine, first slice (2026-12-14):** Blender headless + Line Art → SVG in 4 presets × 3 palettes + draw-on.
+- **Phase 5 Engine (2026-12-15):** Blender headless + Line Art → SVG in 4 presets × 3 palettes + draw-on. Scenes
+  orrery, mark, probe, earth, sol. Illustrations, icons (iOS home-screen icon of the web pages), 3D wallpapers,
+  Plymouth boot splash (to test on the laptop), EngineDraw on Control's login and loading screens.
 
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).

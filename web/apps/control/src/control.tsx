@@ -1,7 +1,7 @@
 // Control mode: login, action buttons, the confirmation dialog, and the STACKS / ACTIONS panels.
 // The server checks everything again (session, target, confirmation); the page only asks first.
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Panel, StatusDot } from '@orrery/ui';
+import { Panel, StatusDot, EngineDraw } from '@orrery/ui';
 import type { Kind, Session, Snapshot, SrcState } from './types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -35,6 +35,7 @@ export function Login({ session, onDone }: { session: Session; onDone: () => voi
   };
   return (
     <form className="login" onSubmit={submit}>
+      <EngineDraw scene="mark" className="login-mark" />
       <div className="o-panel-h">// CONTROL.{session.hostCode} — LOGIN</div>
       <div className="o-rule" />
       <label className="o-k" htmlFor="pw">PASSWORD</label>

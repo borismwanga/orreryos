@@ -105,3 +105,5 @@ export function Orrery({ date, labels = true, title = 'Orrery: Sun, Mercury, Ven
     </svg>
   );
 }
+
+export { EngineDraw } from './engine';

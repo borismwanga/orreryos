@@ -82,3 +82,6 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--o-accent); 
 .link .arrow { color: var(--o-muted); }
 .link:hover .o-v, .link:hover .arrow, .link:focus-visible .arrow { color: var(--o-accent); }
 .link:hover { border-bottom-color: var(--o-line); }
+.login-mark { max-width: 300px; margin: 0 auto 8px; }
+.boot { display: grid; justify-items: center; gap: 12px; padding-top: 18vh; }
+.boot-mark { max-width: 360px; }

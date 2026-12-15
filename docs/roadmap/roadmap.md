@@ -45,12 +45,11 @@ actions on VMs, containers, Git stacks and Earth, with confirmations and an ntfy
 probes, Proxmox, Portainer, ntfy, AdGuard, Uptime Kuma, windows_exporter.
 Open for the next version: Earth's Wake-on-LAN (see PROJECT_STATUS known issues); AdGuard and Kuma credentials.
 
-## Phase 5 — Orrery Engine (`engine/`) — first slice 2026-12-14
-Done: Blender 5.1 headless + Line Art (no add-ons) → projected 2D lines (`lines.json`) → Node styler (no packages):
-presets hidden-line, silhouette, wireframe, blueprint × palettes A/B/C, a draw-on animated SVG, contact sheet.
-Scene `orrery` (real planet positions for the date). One command: `node engine/build.mjs orrery` (~4 s).
-Next: more scenes (ARM mark in 3D, probe, hardware), icons and illustrations, wallpapers, Plymouth boot frames,
-draw-on SVG on the web pages.
+## Phase 5 — Orrery Engine (`engine/`) ✅ 2026-12-15
+Blender 5.1 headless + Line Art (no add-ons) → projected 2D lines → Node styler (no packages): presets hidden-line,
+silhouette, wireframe, blueprint × palettes A/B/C, draw-on SVG. Scenes: orrery (real positions), mark (ARM logo in
+3D), probe, earth, sol. Exports: illustrations, icons (3D mark = iOS home-screen icon of the web pages), 3D wallpapers
+(desktop, portrait, iPhone), Debian Plymouth boot splash (untested on a real boot), `<EngineDraw/>` on the web.
 
 ## Phase 6 — Debian (`platforms/linux/`)
 Fix R1–R10 (can be pulled forward anytime: small text fixes, tested on 0xL13). Host code at deploy time.

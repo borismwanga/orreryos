@@ -56,3 +56,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .o-orrery { display: block; width: 100%; height: auto; overflow: visible; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Orrery Engine drawings (EngineDraw) */
+.o-engine-wrap { width: 100%; }
+.o-engine-wrap .o-engine { display: block; width: 100%; height: auto; }
