@@ -171,7 +171,9 @@ bash platforms/linux/setup.sh --uninstall     # everything back as it was (and s
 
 `setup.sh` (no root) installs the rice and, on Plasma: the **colour scheme** Orrery A/B/C (switches Kvantum to
 Breeze, which follows colour schemes), the **icon theme** Orrery A/B/C (places, devices, a few system apps; the rest
-from your own theme), the **lock screen** (the orrery, real planet positions) and the **wallpaper**. It records every
+from your own theme), the **lock screen** (the orrery, real planet positions), the **splash after login**
+(`org.orreryos.splash`: the boot splash's frames, a session line and Plasma's startup stages; test with
+`ksplashqml --test org.orreryos.splash`) and the **wallpaper**. It records every
 file and setting first (`~/.config/orrery/`), works over SSH (borrows the running Plasma session) and reloads the
 panels, dock, KWin and kitty. `--no-colors` / `--no-icons` skip those parts; `--dry-run` shows what would change.
 
