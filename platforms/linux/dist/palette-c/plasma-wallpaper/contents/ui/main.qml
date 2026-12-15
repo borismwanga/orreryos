@@ -7,6 +7,7 @@
 // Both start from today's real positions (mean longitudes) and run as a time-lapse, 1 year = 4 min; the caption
 // shows the simulated date, so it never passes for live data. Earth carries the accent (D13: "you are here").
 import QtQuick
+import QtQuick.Shapes
 import org.kde.plasma.plasmoid
 import "engine.js" as Engine
 
@@ -151,85 +152,139 @@ WallpaperItem {
             smooth: true; asynchronous: true
         }
 
-        Canvas {
-            id: live
-            anchors.fill: parent
-            Connections { target: root; function onDaysChanged() { if (engine.visible) live.requestPaint() } }
-            onPaint: {
-                const c = getContext("2d"), D = engine.d
-                c.reset()
-                if (!D) return
-                const P = D.proj, K = engine.k, OX = engine.ox, OY = engine.oy, U = D.label / 12 * K
-                // world → screen through the engine camera (row-major 4 × 4), then placement and fill
-                function px(x, y, z) {
-                    const w = P[12] * x + P[13] * y + P[14] * z + P[15]
-                    const nx = (P[0] * x + P[1] * y + P[2] * z + P[3]) / w, ny = (P[4] * x + P[5] * y + P[6] * z + P[7]) / w
-                    return [OX + (D.tx + D.scale * (nx + 1) / 2 * D.renderW) * K, OY + (D.ty + D.scale * (1 - ny) / 2 * D.renderH) * K, w]
-                }
-                function radius(x, y, z, r) {
-                    const a = px(x, y, z), b = px(x + D.right[0] * r, y + D.right[1] * r, z + D.right[2] * r)
-                    return Math.hypot(b[0] - a[0], b[1] - a[1])
-                }
-                function disc(x, y, r, col, w) {
-                    c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI)
-                    c.fillStyle = root.ground; c.fill()
-                    c.strokeStyle = col; c.lineWidth = w * K; c.stroke()
-                }
-                function line(pts, col, w) {
-                    if (pts.length < 2) return
-                    c.beginPath(); c.moveTo(pts[0][0], pts[0][1])
-                    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1])
-                    c.strokeStyle = col; c.lineWidth = w * K; c.stroke()
-                }
-                // a closed outline: the run behind the body's centre, and the run in front of it
-                function split(pts, wc) {
-                    const n = pts.length
-                    let start = -1
-                    for (let i = 0; i < n; i++) if (pts[i][2] <= wc && pts[(i + 1) % n][2] > wc) { start = (i + 1) % n; break }
-                    if (start < 0) return [pts, []]
-                    const back = [], front = []
-                    for (let k = 0; k < n; k++) {
-                        const p = pts[(start + k) % n]
-                        if (p[2] > wc && front.length === 0) back.push(p); else front.push(p)
-                    }
-                    front.unshift(back[back.length - 1]); front.push(back[0])
-                    return [back, front]
-                }
+        // the live layer: recomputed each tick, drawn by the scene graph (moving a few items is cheap, unlike
+        // repainting a full-screen Canvas)
+        readonly property var live: visible && d ? compute(root.days) : null
+        readonly property var names: ["MERCURY", "VENUS", "EARTH", "MARS", "JUPITER", "SATURN"]
 
-                const days = root.days, bodies = []
-                for (const p of D.planets) {
-                    const a = root.norm(p[1] + 360 / p[2] * days) * Math.PI / 180
-                    const x = Math.cos(a) * p[3], y = Math.sin(a) * p[3], s = px(x, y, 0)
-                    bodies.push({ name: p[0], x: x, y: y, sx: s[0], sy: s[1], w: s[2], r: radius(x, y, 0, p[4]) })
+        function compute(days) {
+            const D = d, P = D.proj, K = k, OX = ox, OY = oy
+            // world → screen through the engine camera (row-major 4 × 4), then placement and fill
+            function px(x, y, z) {
+                const w = P[12] * x + P[13] * y + P[14] * z + P[15]
+                const nx = (P[0] * x + P[1] * y + P[2] * z + P[3]) / w, ny = (P[4] * x + P[5] * y + P[6] * z + P[7]) / w
+                return [OX + (D.tx + D.scale * (nx + 1) / 2 * D.renderW) * K, OY + (D.ty + D.scale * (1 - ny) / 2 * D.renderH) * K, w]
+            }
+            function radius(x, y, z, r) {
+                const a = px(x, y, z), b = px(x + D.right[0] * r, y + D.right[1] * r, z + D.right[2] * r)
+                return Math.hypot(b[0] - a[0], b[1] - a[1])
+            }
+            const pt = a => Qt.point(a[0], a[1])
+            // a closed outline: the run behind the body's centre, and the run in front of it
+            function split(pts, wc) {
+                const n = pts.length
+                let start = -1
+                for (let i = 0; i < n; i++) if (pts[i][2] <= wc && pts[(i + 1) % n][2] > wc) { start = (i + 1) % n; break }
+                if (start < 0) return [pts.map(pt), []]
+                const back = [], front = []
+                for (let j = 0; j < n; j++) {
+                    const q = pts[(start + j) % n]
+                    if (q[2] > wc && front.length === 0) back.push(q); else front.push(q)
                 }
-                bodies.sort((a, b) => b.w - a.w)            // far first
-                c.font = Math.round(D.label * K) + "px 'JetBrains Mono'"
-                for (const b of bodies) {
-                    const earth = b.name === "EARTH"
-                    if (b.name === "SATURN") {
-                        const parts = D.saturnRing.map(ring => split(ring.map(o => px(b.x + o[0], b.y + o[1], o[2])), b.w))
-                        for (const pr of parts) line(pr[0], root.bright, D.line)
-                        disc(b.sx, b.sy, b.r, root.bright, D.line)
-                        for (const pr of parts) line(pr[1], root.bright, D.line)
-                    } else {
-                        disc(b.sx, b.sy, b.r, earth ? root.signal : root.bright, earth ? D.lineSignal : D.line)
+                front.unshift(back[back.length - 1]); front.push(back[0])
+                return [back.map(pt), front.map(pt)]
+            }
+            const out = { bodies: {}, ringBack: [[], []], ringFront: [[], []], moonRing: [], moon: null }
+            const order = []
+            for (const p of D.planets) {
+                const a = root.norm(p[1] + 360 / p[2] * days) * Math.PI / 180
+                const x = Math.cos(a) * p[3], y = Math.sin(a) * p[3], s = px(x, y, 0)
+                const b = { x: s[0], y: s[1], w: s[2], r: radius(x, y, 0, p[4]) }
+                out.bodies[p[0]] = b
+                order.push(p[0])
+                if (p[0] === "SATURN") {
+                    D.saturnRing.forEach((ring, i) => {
+                        const parts = split(ring.map(o => px(x + o[0], y + o[1], o[2])), s[2])
+                        out.ringBack[i] = parts[0]; out.ringFront[i] = parts[1]
+                    })
+                }
+                if (p[0] === "EARTH") {
+                    for (let i = 0; i <= 48; i++) {
+                        const t = i / 48 * 2 * Math.PI
+                        out.moonRing.push(pt(px(x + Math.cos(t) * D.moon[0], y + Math.sin(t) * D.moon[0], 0)))
                     }
-                    if (earth) {
-                        const ring = []
-                        for (let i = 0; i <= 48; i++) {
-                            const t = i / 48 * 2 * Math.PI
-                            ring.push(px(b.x + Math.cos(t) * D.moon[0], b.y + Math.sin(t) * D.moon[0], 0))
-                        }
-                        line(ring, root.signal, D.line)
-                        const m = root.norm(218.32 + 13.176396 * days) * Math.PI / 180
-                        const mx = b.x + Math.cos(m) * D.moon[0], my = b.y + Math.sin(m) * D.moon[0], ms = px(mx, my, 0)
-                        disc(ms[0], ms[1], Math.max(radius(mx, my, 0, D.moon[1]), 1.5), root.signal, D.line)
-                    }
-                    // label beside the body, clear of its outline (as engine/style.mjs)
-                    c.fillStyle = earth ? root.signal : root.labelC
-                    c.fillText(b.name, b.sx + b.r * 0.75 + 8 * U, b.sy - b.r * 0.75 - 6 * U)
+                    const m = root.norm(218.32 + 13.176396 * days) * Math.PI / 180
+                    const mx = x + Math.cos(m) * D.moon[0], my = y + Math.sin(m) * D.moon[0], ms = px(mx, my, 0)
+                    out.moon = { x: ms[0], y: ms[1], r: Math.max(radius(mx, my, 0, D.moon[1]), 1.5) }
                 }
             }
+            // far first: z by depth
+            order.sort((a, b) => out.bodies[b].w - out.bodies[a].w).forEach((n, i) => out.bodies[n].z = 2 + i * 2)
+            return out
+        }
+
+        component Outline: Shape {
+            property var points: []
+            property color colour: root.bright
+            property real weight: 1
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: colour; strokeWidth: weight; fillColor: "transparent"
+                capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                PathPolyline { path: points }
+            }
+        }
+
+        Repeater {
+            model: engine.names
+            Item {
+                required property string modelData
+                readonly property var b: engine.live ? engine.live.bodies[modelData] : null
+                readonly property bool earth: modelData === "EARTH"
+                anchors.fill: parent
+                visible: b !== null
+                z: b ? b.z : 0
+                Rectangle {   // the body: an outline filled with the ground, so the orbit behind it is hidden
+                    x: b ? b.x - b.r : 0; y: b ? b.y - b.r : 0; width: b ? 2 * b.r : 0; height: width; radius: width / 2
+                    color: root.ground; antialiasing: true
+                    border.color: earth ? root.signal : root.bright
+                    border.width: engine.d ? (earth ? engine.d.lineSignal : engine.d.line) * engine.k : 1
+                }
+                Text {        // label beside the body, clear of its outline (as engine/style.mjs; Text is placed by its top)
+                    readonly property real u: engine.d ? engine.d.label / 12 * engine.k : 1
+                    x: b ? b.x + b.r * 0.75 + 8 * u : 0
+                    y: b ? b.y - b.r * 0.75 - 6 * u - font.pixelSize * 0.95 : 0
+                    text: modelData; color: earth ? root.signal : root.labelC
+                    font.family: "JetBrains Mono"; font.pixelSize: Math.round(12 * u)
+                }
+            }
+        }
+
+        // Saturn's ring: the half behind the planet under it, the half in front over it
+        Repeater {
+            model: 2
+            Outline {
+                required property int index
+                z: engine.live ? engine.live.bodies.SATURN.z - 0.5 : 0
+                points: engine.live ? engine.live.ringBack[index] : []
+                weight: engine.d ? engine.d.line * engine.k : 1
+            }
+        }
+        Repeater {
+            model: 2
+            Outline {
+                required property int index
+                z: engine.live ? engine.live.bodies.SATURN.z + 0.5 : 0
+                points: engine.live ? engine.live.ringFront[index] : []
+                weight: engine.d ? engine.d.line * engine.k : 1
+            }
+        }
+
+        // the Moon and its orbit around Earth (accent)
+        Outline {
+            z: engine.live ? engine.live.bodies.EARTH.z + 0.5 : 0
+            points: engine.live ? engine.live.moonRing : []
+            colour: root.signal
+            weight: engine.d ? engine.d.line * engine.k : 1
+        }
+        Rectangle {
+            readonly property var m: engine.live ? engine.live.moon : null
+            z: engine.live ? engine.live.bodies.EARTH.z + 0.6 : 0
+            visible: m !== null
+            x: m ? m.x - m.r : 0; y: m ? m.y - m.r : 0; width: m ? 2 * m.r : 0; height: width; radius: width / 2
+            color: root.ground; antialiasing: true
+            border.color: root.signal; border.width: engine.d ? engine.d.line * engine.k : 1
         }
     }
 
