@@ -5,7 +5,7 @@
 #   bash platforms/linux/setup.sh                                   guided (asks palette, host code, wallpaper)
 #   bash platforms/linux/setup.sh --palette b --host 0xL13 --wallpaper orrery --yes      unattended
 #   bash platforms/linux/setup.sh --uninstall                       put everything back as it was
-#   add --dry-run to print what would change
+#   add --dry-run to print what would change · --no-colors leaves Plasma's colour scheme alone
 #
 # Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · keep.
 # State and backups: ~/.config/orrery/ (manifest of every file written, previous settings, backups).
@@ -19,7 +19,7 @@ MANIFEST="$STATE/files.tsv"       # path <TAB> 1 if it existed before (backed up
 SETTINGS="$STATE/settings.tsv"    # kind <TAB> file/schema <TAB> group <TAB> key <TAB> previous value (__absent__)
 CHOICES="$STATE/choices"
 
-PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0
+PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 COLORS=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --palette) PALETTE="$2"; shift 2 ;;
@@ -28,6 +28,7 @@ while [[ $# -gt 0 ]]; do
     --yes|-y) YES=1; shift ;;
     --dry-run) DRY=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
+    --no-colors) COLORS=0; shift ;;
     -h|--help) sed -n 2,12p "$0"; exit 0 ;;
     *) echo "unknown option $1 (see --help)" >&2; exit 2 ;;
   esac
@@ -154,6 +155,7 @@ if (( UNINSTALL )); then
     case "$kind" in
       kconfig) if [[ "$old" == __absent__ ]]; then run kwriteconfig6 --file "$f" --group "$g" --key "$k" --delete; else run kwriteconfig6 --file "$f" --group "$g" --key "$k" "$old"; fi ;;
       gsettings) [[ "$old" == __absent__ ]] || run gsettings set "$f" "$k" "$old" ;;
+      colorscheme) [[ "$old" == __absent__ ]] || { run plasma-apply-colorscheme "$old" >/dev/null 2>&1 || warn "colours: pick $old in System Settings → Colours"; } ;;
       wallpaper)
         [[ "$old" == __absent__ ]] && continue
         if [[ "$f" == org.kde.color ]]; then key=Color; else key=Image; f=org.kde.image; fi
@@ -275,6 +277,21 @@ if [[ -f "$HOME/.zshrc" ]] || command -v zsh >/dev/null; then
   addz 'command -v starship >/dev/null && eval "$(starship init zsh)"'
   addz '[[ -n "$KITTY_WINDOW_ID" ]] && command -v fastfetch >/dev/null && fastfetch'
   ok "zsh: ~/.local/bin on PATH, Starship prompt, fastfetch in kitty"
+fi
+
+# Plasma colour scheme (windows, menus, dialogs) from the palette
+if (( COLORS )) && command -v plasma-apply-colorscheme >/dev/null; then
+  put "$RICE/kde/Orrery.colors" "$HOME/.local/share/color-schemes/Orrery${PALETTE^^}.colors"
+  if ! grep -q '^colorscheme' "$SETTINGS"; then
+    old=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
+    (( DRY )) || printf 'colorscheme	-	-	-	%s
+' "${old:-BreezeDark}" >> "$SETTINGS"
+  fi
+  if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+    run plasma-apply-colorscheme "Orrery${PALETTE^^}" >/dev/null 2>&1 && ok "Plasma colours: Orrery ${PALETTE^^}" || warn "colours: pick Orrery ${PALETTE^^} in System Settings → Colours"
+  else
+    warn "colours installed: pick Orrery ${PALETTE^^} in System Settings → Colours"
+  fi
 fi
 
 hdr "WALLPAPER"
