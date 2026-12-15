@@ -123,7 +123,7 @@ dock_remove() {
 
 reload_ui() {
   [ "$DRY" = 1 ] && return
-  pkill -x Übersicht 2>/dev/null || true
+  pkill -f "bersicht.app/Contents/MacOS/" 2>/dev/null || true   # -x misses: the name has a decomposed Ü
   sleep 1
   [ -d "/Applications/Übersicht.app" ] && [ -d "$UB_WIDGETS/orrery" ] && { open -g -a "Übersicht" || true; }
   killall Dock 2>/dev/null || true
@@ -154,7 +154,7 @@ if [ "$UNINSTALL" = 1 ]; then
     ok "settings restored (Dock, highlight colour, default terminal, folder icons, wallpaper)"
   fi
   [ -f "$HOME/.zshrc" ] && run sed -i '' '/# orrery$/d' "$HOME/.zshrc" && ok "Orrery lines removed from ~/.zshrc"
-  run pkill -x Übersicht 2>/dev/null || true
+  run pkill -f "bersicht.app/Contents/MacOS/" 2>/dev/null || true   # -x misses: the name has a decomposed Ü
   [ "$DRY" = 1 ] || killall Dock 2>/dev/null || true
   run rm -rf "$STATE"
   info "Homebrew packages stay installed (brew uninstall --cask ubersicht kitty font-jetbrains-mono; brew uninstall starship fastfetch)"
