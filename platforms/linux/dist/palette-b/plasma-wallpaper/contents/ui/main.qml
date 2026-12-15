@@ -302,15 +302,18 @@ WallpaperItem {
         }
     }
 
-    // caption, bottom left (as the image wallpapers)
+    // caption, bottom right: CHRONO has the bottom left, and the ORBIT panel is left out with a moving wallpaper
     Column {
-        x: 40 * root.u; anchors.bottom: parent.bottom; anchors.bottomMargin: 40 * root.u
+        anchors.right: parent.right; anchors.rightMargin: 40 * root.u
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 40 * root.u
         spacing: 4 * root.u
         Text {
+            anchors.right: parent.right
             text: "// ORRERY OS V1 — " + (root.mode === "engine" ? "ENGINE" : "ORBIT"); color: "#87919a"
             font.family: "JetBrains Mono"; font.pixelSize: Math.round(12 * root.u)
         }
         Text {
+            anchors.right: parent.right
             text: new Date(root.j2000 + root.days * 86400000).toISOString().slice(0, 10)
                   + (root.onAC ? " · TIME-LAPSE · 1 YEAR = 4 MIN" : " · TIME-LAPSE PAUSED ON BATTERY")
             color: "#56636f"

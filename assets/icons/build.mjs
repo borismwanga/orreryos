@@ -15,8 +15,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
 const NAMES = Object.keys(GLYPHS);
-const SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
-const PNG_SIZES = [32, 48, 256];
+const SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512];   // 512: PNG only (macOS folder icons)
+const PNG_SIZES = [32, 48, 256, 512];
 
 const strokePx = px => Math.min(5, Math.max(1.25, px / 48));
 
@@ -54,8 +54,8 @@ for (const [id, pal] of Object.entries(tokens.palettes)) {
       if (PNG_SIZES.includes(px)) fs.writeFileSync(out('png', id, `${n}-${px}.png`), png);
     });
   }
-  for (const n of NAMES) fs.writeFileSync(out('ico', id, `${n}.ico`), ico(images[n]));
-  console.log(`wrote  ico/${id}/{${NAMES.length} glyphs}.ico  (${SIZES.join(', ')} px)`);
+  for (const n of NAMES) fs.writeFileSync(out("ico", id, `${n}.ico`), ico(images[n].filter(i => i.px <= 256)));   // .ico stops at 256
+  console.log(`wrote  ico/${id}/{${NAMES.length} glyphs}.ico  (${SIZES.filter(px => px <= 256).join(", ")} px) + png`);
 }
 fs.rmSync(path.join(HERE, '.strips'), { recursive: true, force: true });
 

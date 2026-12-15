@@ -5,11 +5,14 @@
 #   bash platforms/macos/setup.sh                                   guided (asks palette, host code, wallpaper)
 #   bash platforms/macos/setup.sh --palette a --host 0xM13 --wallpaper engine --yes      unattended
 #   bash platforms/macos/setup.sh --uninstall                       put everything back as it was
-#   add --dry-run to print what would change · --no-dock leaves the Dock alone
+#   add --dry-run to print what would change · --no-dock leaves the Dock alone · --no-icons keeps your folder icons ·
+#   --no-terminal leaves the default terminal alone · --moving makes the wallpaper move (engine: 3D, orrery/flat: 2D;
+#   the ORBIT panel is then left out, --keep-orbit keeps it)
 #
-# Installs: kitty config (Linux colours + Mac overrides), Starship and fastfetch configs (shared with Linux and
-# Windows), Übersicht panels PROCS / SYS / CHRONO / ORBIT (started at login), zsh lines, Dock auto-hide, the
-# palette's highlight colour, and the wallpaper: flat · orrery (2D) · engine (3D orrery) · mark (3D ARM logo) · keep.
+# Installs: kitty config (Linux colours + Mac overrides, opens centred), kitty as the default terminal (shell scripts,
+# ssh:// links, in the Dock; needs duti), Starship and fastfetch configs (shared with Linux and Windows), Übersicht
+# panels PROCS / SYS / CHRONO / ORBIT (started at login), zsh lines, Dock auto-hide, the palette's highlight colour,
+# Orrery folder icons, and the wallpaper: flat · orrery (2D) · engine (3D orrery) · mark (3D ARM logo) · keep.
 # State and backups: ~/.config/orrery/ (manifest of every file written, previous settings, backups).
 # Written for the bash 3.2 that ships with macOS.
 set -euo pipefail
@@ -24,7 +27,7 @@ CHOICES="$STATE/choices"
 UB_WIDGETS="$HOME/Library/Application Support/Übersicht/widgets"
 AGENT="$HOME/Library/LaunchAgents/org.orreryos.ubersicht.plist"
 
-PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 DOCK=1
+PALETTE="" HOST="" WALL="" MOVING="" YES=0 DRY=0 UNINSTALL=0 DOCK=1 ICONS=1 TERMDEF=1 KEEP_ORBIT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --palette) PALETTE="$2"; shift 2 ;;
@@ -34,7 +37,12 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
     --no-dock) DOCK=0; shift ;;
-    -h|--help) sed -n 2,14p "$0"; exit 0 ;;
+    --no-icons) ICONS=0; shift ;;
+    --no-terminal) TERMDEF=0; shift ;;
+    --moving) MOVING=1; shift ;;
+    --still) MOVING=0; shift ;;
+    --keep-orbit) KEEP_ORBIT=1; shift ;;
+    -h|--help) sed -n 2,17p "$0"; exit 0 ;;
     *) echo "unknown option $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -85,9 +93,32 @@ dset() {          # defaults write, with the previous value recorded once: dset 
 # wallpaper through AppKit (no AppleScript, so no permission prompt): every screen, current Space
 jxa() { osascript -l JavaScript -e "$1"; }
 wall_get() { jxa 'ObjC.import("AppKit"); const u = $.NSWorkspace.sharedWorkspace.desktopImageURLForScreen($.NSScreen.mainScreen); u.isNil() ? "" : u.path.js'; }
-wall_set() {
-  run jxa "ObjC.import(\"AppKit\"); const ws = \$.NSWorkspace.sharedWorkspace, s = \$.NSScreen.screens, u = \$.NSURL.fileURLWithPath(\"$1\");
-    for (let i = 0; i < s.count; i++) ws.setDesktopImageURLForScreenOptionsError(u, s.objectAtIndex(i), \$({}), null); \"ok\"" >/dev/null
+wall_set() {      # wall_set <main screen image> [<other screens' image>]
+  run jxa "ObjC.import(\"AppKit\"); const ws = \$.NSWorkspace.sharedWorkspace, s = \$.NSScreen.screens;
+    const a = \$.NSURL.fileURLWithPath(\"$1\"), b = \$.NSURL.fileURLWithPath(\"${2:-$1}\");
+    for (let i = 0; i < s.count; i++) ws.setDesktopImageURLForScreenOptionsError(i === 0 ? a : b, s.objectAtIndex(i), \$({}), null); \"ok\"" >/dev/null
+}
+# a folder's custom icon (Finder): set from an image, or cleared with no image
+icon_set() { run jxa "ObjC.import(\"AppKit\"); const i = \$.NSImage.alloc.initWithContentsOfFile(\"$2\"); \$.NSWorkspace.sharedWorkspace.setIconForFileOptions(i, \"$1\", 0)" >/dev/null; }
+icon_clear() { run jxa "ObjC.import(\"AppKit\"); \$.NSWorkspace.sharedWorkspace.setIconForFileOptions(\$(), \"$1\", 0)" >/dev/null; }
+DUTI=$(command -v duti || ls /opt/homebrew/bin/duti /usr/local/bin/duti 2>/dev/null | head -1 || true)
+# the Dock's kept apps: add or remove one (by its path), through a copy of the Dock's settings
+dock_add() {
+  run defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>file://$1/</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>"
+}
+dock_remove() {
+  [ "$DRY" = 1 ] && { echo "  DRY  remove $1 from the Dock"; return; }
+  local f; f=$(mktemp -t orrery-dock).plist
+  defaults export com.apple.dock "$f"
+  local n i; n=$(/usr/libexec/PlistBuddy -c "Print :persistent-apps" "$f" 2>/dev/null | grep -c "_CFURLString =" || true)
+  i=$(( n - 1 ))
+  while [ "$i" -ge 0 ]; do
+    case "$(/usr/libexec/PlistBuddy -c "Print :persistent-apps:$i:tile-data:file-data:_CFURLString" "$f" 2>/dev/null)" in
+      *"$1"*) /usr/libexec/PlistBuddy -c "Delete :persistent-apps:$i" "$f" ;;
+    esac
+    i=$(( i - 1 ))
+  done
+  defaults import com.apple.dock "$f"; rm -f "$f"
 }
 
 reload_ui() {
@@ -115,9 +146,12 @@ if [ "$UNINSTALL" = 1 ]; then
       case "$kind" in
         defaults) if [ "$old" = __absent__ ]; then run defaults delete "$d" "$k" 2>/dev/null || true; else run defaults write "$d" "$k" "-$t" "$old"; fi ;;
         wallpaper) [ -n "$old" ] && [ -e "$old" ] && wall_set "$old" ;;
+        handler) [ -n "$DUTI" ] && [ "$old" != __absent__ ] && { if [ "$d" = url ]; then run "$DUTI" -s "$old" "$k"; else run "$DUTI" -s "$old" "$k" all; fi; } ;;
+        docktile) dock_remove "$k" ;;
+        icon) icon_clear "$k" ;;
       esac
     done < "$SETTINGS"
-    ok "settings restored (Dock, highlight colour, wallpaper)"
+    ok "settings restored (Dock, highlight colour, default terminal, folder icons, wallpaper)"
   fi
   [ -f "$HOME/.zshrc" ] && run sed -i '' '/# orrery$/d' "$HOME/.zshrc" && ok "Orrery lines removed from ~/.zshrc"
   run pkill -x Übersicht 2>/dev/null || true
@@ -166,7 +200,16 @@ if [ "$YES" = 0 ] && [ -t 0 ]; then
   echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
   echo "             mark (3D ARM logo) · keep"
   ask WALL "Wallpaper?" "flat|orrery|engine|mark|keep"
+  if printf '%s' "$WALL" | grep -qE '^(flat|orrery|engine)$'; then
+    if [ "$WALL" = engine ]; then what='the planets travel along the 3D orbits'; else what='the 2D orrery turns'; fi
+    echo "  It can move: $what (time-lapse, 1 year = 4 min). The ORBIT panel is then left out."
+    MV=$( [ "${MOVING:-${prev_moving:-0}}" = 1 ] && echo y || echo n ); ask MV "Make it move? (y/n)" "y|n"
+    [ "$MV" = y ] && MOVING=1 || MOVING=0
+  fi
 fi
+MOVING="${MOVING:-${prev_moving:-0}}"
+if [ "$MOVING" = 1 ] && ! printf '%s' "$WALL" | grep -qE '^(flat|orrery|engine)$'; then info "--moving works with flat, orrery or engine: $WALL stays still"; MOVING=0; fi
+ORBIT=1; [ "$MOVING" = 1 ] && [ "$KEEP_ORBIT" = 0 ] && ORBIT=0
 printf '%s' "$PALETTE" | grep -qE '^(a|b|c)$' || die "palette must be a, b or c"
 printf '%s' "$WALL" | grep -qE '^(flat|orrery|engine|mark|keep)$' || die "wallpaper must be flat, orrery, engine, mark or keep"
 DIST="$HERE/dist/palette-$PALETTE"
@@ -177,7 +220,10 @@ LDIST="$REPO/platforms/linux/dist/palette-$PALETTE/rice"
 SCREEN=$(jxa 'ObjC.import("AppKit"); const f = $.NSScreen.mainScreen.frame; Math.round(f.size.width) + "x" + Math.round(f.size.height)' 2>/dev/null || echo 1440x900)
 KITTY_W="$(( ${SCREEN%x*} * 62 / 100 * 10 / 78 ))c"
 KITTY_H="$(( ${SCREEN#*x} * 65 / 100 * 10 / 172 ))c"
-info "palette $PALETTE · host $HOST · wallpaper $WALL · screen ${SCREEN} pt"
+# and where its first window goes, centred (window ≈ cells + 13 pt padding each side + a 28 pt title bar)
+KW=$(( ${KITTY_W%c} * 78 / 10 + 26 )); KH=$(( ${KITTY_H%c} * 172 / 10 + 26 + 28 ))
+KITTY_POS="$(( (${SCREEN%x*} - KW) / 2 ))x$(( (${SCREEN#*x} - KH) / 2 ))"
+info "palette $PALETTE · host $HOST · wallpaper $WALL$( [ "$MOVING" = 1 ] && echo ', moving')$( [ "$ORBIT" = 1 ] || echo ' (no ORBIT panel)') · screen ${SCREEN} pt"
 if [ "$YES" = 0 ] && [ -t 0 ]; then read -r -p "  Apply? [Y/n] " go || true; case "${go:-y}" in [Yy]*) ;; *) exit 0 ;; esac; fi
 
 [ "$DRY" = 1 ] || mkdir -p "$STATE"
@@ -186,14 +232,31 @@ hdr "FILES"
 put_text "$HOME/.config/kitty/kitty.conf" "$LDIST/kitty/kitty.conf" "$DIST/kitty/macos.conf"
 put "$DIST/starship.toml" "$HOME/.config/starship.toml"
 put "$DIST/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
-for w in procs sys chrono orbit; do put "$DIST/ubersicht/orrery/$w.jsx" "$UB_WIDGETS/orrery/$w.jsx"; done
+for w in procs sys chrono; do put "$DIST/ubersicht/orrery/$w.jsx" "$UB_WIDGETS/orrery/$w.jsx"; done
+if [ "$ORBIT" = 1 ]; then put "$DIST/ubersicht/orrery/orbit.jsx" "$UB_WIDGETS/orrery/orbit.jsx"
+elif [ -e "$UB_WIDGETS/orrery/orbit.jsx" ]; then record_file "$UB_WIDGETS/orrery/orbit.jsx"; run rm -f "$UB_WIDGETS/orrery/orbit.jsx"; fi
+M="$UB_WIDGETS/orrery/moving.jsx"
+if [ "$MOVING" = 1 ]; then
+  # the moving wallpaper's live layer, with the engine data (projection, planets) above the template
+  mode=$( [ "$WALL" = engine ] && echo engine || echo orrery )
+  J="$REPO/assets/wallpapers/engine/orrery3d-moving-3840x2160.json"
+  [ "$mode" = orrery ] || [ -f "$J" ] || die "missing $J (node engine/wallpapers.mjs --moving)"
+  record_file "$M"
+  if [ "$DRY" = 1 ]; then echo "  DRY  write $M ($mode)"; else
+    { if [ "$mode" = engine ]; then printf 'const D = '; cat "$J"; printf ';\n'; else printf 'const D = null;\n'; fi
+      sed "s/__MODE__/$mode/" "$DIST/ubersicht/orrery/moving.jsx"; } > "$M"
+  fi
+elif [ -e "$M" ]; then record_file "$M"; run rm -f "$M"; fi
+put_raw_text() { record_file "$2"; run mkdir -p "$(dirname "$2")"; if [ "$DRY" = 1 ]; then echo "  DRY  write $2"; else printf '%s\n' "$1" > "$2"; fi; }
+# kitty reads extra command-line options from this file when started from the Dock or Finder: open centred
+put_raw_text "--position=$KITTY_POS" "$HOME/.config/kitty/macos-launch-services-cmdline"
 # Übersicht's own sample widget would sit on the desktop too: kept in the backup, put back on uninstall
 for f in "$UB_WIDGETS"/GettingStarted.jsx "$UB_WIDGETS"/getting-started.jsx "$UB_WIDGETS"/*.widget; do
   [ -e "$f" ] || continue
   case "$f" in *orrery*) continue ;; esac
   record_file "$f"; run rm -rf "$f"; info "Übersicht sample widget moved to the backup: $(basename "$f")"
 done
-ok "configs for kitty, starship, fastfetch, Übersicht panels (PROCS · SYS · CHRONO · ORBIT)"
+ok "configs for kitty (opens centred at $KITTY_POS), starship, fastfetch, Übersicht panels (PROCS · SYS · CHRONO$( [ "$ORBIT" = 1 ] && echo ' · ORBIT')$( [ "$MOVING" = 1 ] && echo ' + moving wallpaper'))"
 
 # Übersicht at login: a LaunchAgent (no login-item AppleScript, so no permission prompt)
 record_file "$AGENT"
@@ -238,6 +301,42 @@ if [ "$grey" = 1 ]; then dset -g AppleAccentColor int -1; else dset -g AppleAcce
 ok "highlight colour $hl, accent $( [ "$grey" = 1 ] && echo graphite || echo blue) (macOS offers a fixed set of accents)"
 [ "$(defaults read -g AppleInterfaceStyle 2>/dev/null || true)" = Dark ] || warn "light mode: switch to Dark in System Settings → Appearance (Orrery is dark)"
 
+# kitty as the default terminal: shell scripts and ssh:// / telnet:// links open in kitty
+if [ "$TERMDEF" = 1 ]; then
+  if [ -z "$DUTI" ]; then warn "default terminal: install duti (brew install duti) and run this again"
+  else
+    for spec in "uti public.unix-executable" "uti com.apple.terminal.shell-script" "uti public.shell-script" \
+                "ext command" "ext sh" "ext tool" "ext zsh" "ext bash" "url ssh" "url telnet"; do
+      t=${spec%% *}; n=${spec#* }
+      if ! grep -qF -- "handler	$t	$n	" "$SETTINGS" 2>/dev/null; then
+        case "$t" in ext) old=$("$DUTI" -x "$n" 2>/dev/null | sed -n 3p) ;; *) old=$("$DUTI" -d "$n" 2>/dev/null) ;; esac
+        [ "$DRY" = 1 ] || printf 'handler\t%s\t%s\t-\t%s\n' "$t" "$n" "${old:-__absent__}" >> "$SETTINGS"
+      fi
+      if [ "$t" = url ]; then run "$DUTI" -s net.kovidgoyal.kitty "$n"; else run "$DUTI" -s net.kovidgoyal.kitty "$n" all; fi
+    done
+    ok "default terminal: kitty for shell scripts (.command .sh .tool .zsh .bash, executables) and ssh:// telnet:// links"
+  fi
+  if [ "$DOCK" = 1 ] && ! defaults read com.apple.dock persistent-apps 2>/dev/null | grep -q "kitty.app"; then
+    dock_add /Applications/kitty.app
+    [ "$DRY" = 1 ] || printf 'docktile\t-\t/Applications/kitty.app\t-\t-\n' >> "$SETTINGS"
+    ok "kitty added to the Dock"
+  fi
+fi
+
+# Orrery icons on your folders (only folders without a custom icon of their own; cleared on uninstall)
+if [ "$ICONS" = 1 ]; then
+  n=0
+  for pair in Desktop:desktop Documents:documents Downloads:downloads Pictures:pictures Music:music Movies:videos; do
+    f="$HOME/${pair%%:*}"; img="$REPO/assets/icons/png/$PALETTE/${pair#*:}-512.png"
+    [ -d "$f" ] && [ -f "$img" ] || continue
+    if grep -qF -- "icon	-	$f	" "$SETTINGS" 2>/dev/null; then icon_set "$f" "$img"; n=$((n + 1)); continue; fi
+    [ -e "$f/Icon"$'\r' ] && { info "$(basename "$f") has its own icon: left as it is"; continue; }
+    [ "$DRY" = 1 ] || printf 'icon\t-\t%s\t-\t-\n' "$f" >> "$SETTINGS"
+    icon_set "$f" "$img"; n=$((n + 1))
+  done
+  ok "folder icons: $n folders (palette $PALETTE; Finder shows them in the sidebar only as small glyphs)"
+fi
+
 hdr "WALLPAPER"
 if [ "$WALL" = keep ]; then
   ok "wallpaper kept"
@@ -246,21 +345,30 @@ else
     old=$(wall_get 2>/dev/null || true)
     [ "$DRY" = 1 ] || printf 'wallpaper\t-\t-\t-\t%s\n' "$old" >> "$SETTINGS"
   fi
+  ground="$REPO/assets/wallpapers/flat/ground-$PALETTE.png"
   case "$WALL" in
-    flat)   img="$REPO/assets/wallpapers/flat/ground-$PALETTE.png" ;;
+    flat)   img="$ground" ;;
     orrery) img="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png" ;;
     engine) img="$REPO/assets/wallpapers/engine/orrery3d-$PALETTE-3840x2160.png" ;;
     mark)   img="$REPO/assets/wallpapers/engine/mark3d-$PALETTE-3840x2160.png" ;;
   esac
+  # moving: the main screen gets the still layer under the live one (engine) or the ground (2D); others the ground
+  [ "$MOVING" = 1 ] && { [ "$WALL" = engine ] && img="$REPO/assets/wallpapers/engine/orrery3d-moving-$PALETTE-3840x2160.png" || img="$ground"; }
   [ -f "$img" ] || die "missing $img"
-  dest="$STATE/wallpaper-$WALL-$PALETTE.png"
+  dest="$STATE/wallpaper-$WALL$( [ "$MOVING" = 1 ] && echo -moving)-$PALETTE.png"
   record_file "$dest"
   run cp "$img" "$dest"
-  wall_set "$dest"
-  ok "wallpaper: $WALL ($(basename "$img")) on every screen (current Space)"
+  if [ "$MOVING" = 1 ]; then
+    gdest="$STATE/wallpaper-ground-$PALETTE.png"; record_file "$gdest"; run cp "$ground" "$gdest"
+    wall_set "$dest" "$gdest"
+    ok "wallpaper: $WALL, moving on the main screen ($( [ "$WALL" = engine ] && echo '3D' || echo '2D')), the ground on other screens"
+  else
+    wall_set "$dest"
+    ok "wallpaper: $WALL ($(basename "$img")) on every screen (current Space)"
+  fi
 fi
 
-[ "$DRY" = 1 ] || printf 'prev_palette=%s\nprev_host=%s\nprev_wall=%s\n' "$PALETTE" "$HOST" "$WALL" > "$CHOICES"
+[ "$DRY" = 1 ] || printf 'prev_palette=%s\nprev_host=%s\nprev_wall=%s\nprev_moving=%s\n' "$PALETTE" "$HOST" "$WALL" "$MOVING" > "$CHOICES"
 hdr "RELOAD"
 reload_ui
 ok "Übersicht and the Dock restarted"

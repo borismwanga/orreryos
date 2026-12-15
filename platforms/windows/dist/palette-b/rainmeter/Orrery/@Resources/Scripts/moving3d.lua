@@ -18,12 +18,14 @@ function Initialize()
   days0 = (os.time() - J2000) / 86400
   tick, dt = 0, tonumber(SKIN:GetVariable('Tick')) / 1000
   col = { line = SKIN:GetVariable('Bright'), signal = SKIN:GetVariable('Accent'), ground = SKIN:GetVariable('Bg') }
-  -- caption, bottom left like the still wallpapers (wallpaper units: min(W, H) / 1440)
+  -- caption, bottom right (CHRONO has the bottom left, and the ORBIT panel is left out with a moving wallpaper);
+  -- wallpaper units: min(W, H) / 1440. The meters are right-aligned (StringAlign=Right)
   local u = math.min(D.W, D.H) / 1440 * K
   local m = 40 * u
-  SKIN:Bang('!SetOption', 'lCaption1', 'X', string.format('%.1f', OX + m))
+  local right = tonumber(SKIN:GetVariable('SW')) - m
+  SKIN:Bang('!SetOption', 'lCaption1', 'X', string.format('%.1f', right))
   SKIN:Bang('!SetOption', 'lCaption1', 'Y', string.format('%.1f', OY + D.H * K - m - 18 * u - 12 * u * 0.95))
-  SKIN:Bang('!SetOption', 'lCaption2', 'X', string.format('%.1f', OX + m))
+  SKIN:Bang('!SetOption', 'lCaption2', 'X', string.format('%.1f', right))
   SKIN:Bang('!SetOption', 'lCaption2', 'Y', string.format('%.1f', OY + D.H * K - m - 12 * u * 0.95))
 end
 
