@@ -355,6 +355,17 @@ if [[ -f "$lockimg" ]]; then
   ok "lock screen: the orrery, palette $PALETTE"
 fi
 
+# splash after login: the boot splash's frames, a session line and Plasma's startup stages
+K="$HOME/.local/share/plasma/look-and-feel/org.orreryos.splash"
+if [[ -d "$HERE/plymouth/orrery-$PALETTE/frames" && -f "$HERE/dist/palette-$PALETTE/ksplash/Splash.qml" ]]; then
+  put "$HERE/dist/palette-$PALETTE/ksplash/metadata.json" "$K/metadata.json"
+  put "$HERE/dist/palette-$PALETTE/ksplash/Splash.qml" "$K/contents/splash/Splash.qml"
+  put_dir "$HERE/plymouth/orrery-$PALETTE/frames" "$K/contents/splash/images"
+  kset ksplashrc KSplash Engine KSplashQML
+  kset ksplashrc KSplash Theme org.orreryos.splash
+  ok "splash after login: Orrery ${PALETTE^^} (test: ksplashqml --test org.orreryos.splash)"
+fi
+
 hdr "WALLPAPER"
 # R5: Plasma's wallpaper is set through Plasma itself (gsettings / dconf have no effect on it)
 plasma_js() { run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null; }
