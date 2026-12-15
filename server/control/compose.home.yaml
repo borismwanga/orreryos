@@ -21,6 +21,9 @@ services:
     environment:
       ORRERY_MODE: home
       INVENTORY_FILE: /app/config/inventory.json
+      # extra trusted CAs (e.g. a mkcert root for *.sol.lan behind NPM's Force SSL): put the public rootCA.pem in
+      # /opt/orrery/ca on jupiter. The system store stays trusted too.
+      SSL_CERT_DIR: ${SSL_CERT_DIR:-/etc/ssl/certs:/app/config/ca}
       HOMEPAGE_URL: ${HOMEPAGE_URL:-}
       ORRERY_HOST: ${ORRERY_HOST:-0xS01}
       ORRERY_PALETTE: ${ORRERY_PALETTE:-a}
@@ -28,12 +31,12 @@ services:
       PVE_TOKEN_ID: ${PVE_TOKEN_ID:-orrery@pve!control}
       PVE_TOKEN_SECRET: ${PVE_TOKEN_SECRET:-}
       PVE_INSECURE_TLS: ${PVE_INSECURE_TLS:-1}
-      PORTAINER_URL: ${PORTAINER_URL:-http://ganymede.sol.lan}
+      PORTAINER_URL: ${PORTAINER_URL:-https://ganymede.sol.lan}
       PORTAINER_API_KEY: ${PORTAINER_API_KEY:-}
       PORTAINER_ENDPOINT_ID: ${PORTAINER_ENDPOINT_ID:-0}
       NTFY_URL: ${NTFY_URL:-http://thebe.sol.lan}
       NTFY_TOPICS: ${NTFY_TOPICS:-sol-alerts,sol-updates}
-      ADGUARD_URL: ${ADGUARD_URL:-http://europa.sol.lan}
+      ADGUARD_URL: ${ADGUARD_URL:-https://europa.sol.lan}
       ADGUARD_USER: ${ADGUARD_USER:-}
       ADGUARD_PASSWORD: ${ADGUARD_PASSWORD:-}
       KUMA_URL: ${KUMA_URL:-http://callisto.sol.lan}
