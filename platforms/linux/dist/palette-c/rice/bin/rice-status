@@ -14,7 +14,7 @@ check() {
     printf "  %s %-20s %s%s%s\n" "$status" "$label" "$DIM" "$detail" "$RST"
 }
 
-printf "\n${HDR}// RICE.STATUS — ORRERY.0xL13${RST}\n"
+printf "\n${HDR}// RICE.STATUS — ORRERY.__HOST__${RST}\n"
 printf "${DIM}────────────────────────────────────────${RST}\n"
 
 # --- Stage 6: Plank dock ---
@@ -168,8 +168,8 @@ fi
 if pgrep -f 'conky.*clock.conf' >/dev/null 2>&1; then
     if [ -f "$HOME/.config/conky/clock.conf" ] && \
        [ -f "$HOME/.config/autostart/Conky-Clock.desktop" ] && \
-       grep -q 'wttr.in' "$HOME/.config/conky/clock.conf" 2>/dev/null; then
-        loc=$(curl -s --max-time 3 'wttr.in/?format=%l' 2>/dev/null | head -c 40)
+       grep -q 'orrery-weather' "$HOME/.config/conky/clock.conf" 2>/dev/null; then
+        loc=$("$HOME/.local/bin/orrery-weather" 1 | head -c 40)
         check "STAGE.17 CHRONO" "$OK" "clock + weather, loc=${loc:-?}"
     else
         check "STAGE.17 CHRONO" "$FAIL" "config or autostart missing"

@@ -20,3 +20,6 @@ web/** text eol=lf
 engine/** text eol=lf
 engine/**/*.png binary
 assets/illustrations/** text eol=lf
+*.sh text eol=lf
+platforms/linux/** text eol=lf
+platforms/linux/**/*.png binary

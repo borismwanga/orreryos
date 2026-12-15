@@ -1,7 +1,7 @@
 --[[
   Orrery — orbital widget
   Sun at center, earth + mars orbit sun, moon orbits earth.
-  Monochrome, hairline; inspired by SYS.0xL13 — ORRERY-IDX radar.
+  Monochrome, hairline; inspired by SYS.__HOST__ — ORRERY-IDX radar.
 ]]
 
 package.cpath = "/usr/lib/conky/lib?.so;" .. package.cpath
@@ -120,7 +120,7 @@ function conky_orbital()
   stroke_circle(cr, max, may, MARS_R + 3, 0.4, dim)
 
   -- header + caption
-  label(cr, 10, 16, "// ORBIT.0xL13 — ORRERY", label_c, 9)
+  label(cr, 10, 16, "// ORBIT.__HOST__ — ORRERY", label_c, 9)
   label(cr, 10, H - 10, "SUN · EARTH · MOON · MARS", label_c, 8)
 
   -- body labels (offset from each body)

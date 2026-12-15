@@ -1,0 +1,293 @@
+#!/usr/bin/env bash
+# ORRERY OS — Linux setup (Debian 13 · KDE Plasma; Hyprland configs included). Decision D14: guided, checks what it
+# needs and says how to install it, never installs packages itself, records everything it changes.
+#
+#   bash platforms/linux/setup.sh                                   guided (asks palette, host code, wallpaper)
+#   bash platforms/linux/setup.sh --palette b --host 0xL13 --wallpaper orrery --yes      unattended
+#   bash platforms/linux/setup.sh --uninstall                       put everything back as it was
+#   add --dry-run to print what would change
+#
+# Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · keep.
+# State and backups: ~/.config/orrery/ (manifest of every file written, previous settings, backups).
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+STATE="$HOME/.config/orrery"
+BACKUP="$STATE/backup"
+MANIFEST="$STATE/files.tsv"       # path <TAB> 1 if it existed before (backed up) / 0 if new
+SETTINGS="$STATE/settings.tsv"    # kind <TAB> file/schema <TAB> group <TAB> key <TAB> previous value (__absent__)
+CHOICES="$STATE/choices"
+
+PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --palette) PALETTE="$2"; shift 2 ;;
+    --host) HOST="$2"; shift 2 ;;
+    --wallpaper) WALL="$2"; shift 2 ;;
+    --yes|-y) YES=1; shift ;;
+    --dry-run) DRY=1; shift ;;
+    --uninstall) UNINSTALL=1; shift ;;
+    -h|--help) sed -n 2,12p "$0"; exit 0 ;;
+    *) echo "unknown option $1 (see --help)" >&2; exit 2 ;;
+  esac
+done
+
+# ── output ───────────────────────────────────────────────────────────────────
+hdr()  { printf '\n\e[97m// %s\e[0m\n\e[90m────────────────────────────────────────\e[0m\n' "$*"; }
+ok()   { printf '\e[97m  OK   \e[0m%s\n' "$*"; }
+info() { printf '\e[90m  ──   \e[0m%s\n' "$*"; }
+warn() { printf '\e[93m  WARN \e[0m%s\n' "$*"; }
+die()  { printf '\e[91m  FAIL \e[0m%s\n' "$*" >&2; exit 1; }
+run()  { if (( DRY )); then echo "  DRY  $*"; else "$@"; fi; }
+
+# ── the Plasma session's environment, when run over SSH or from a TTY ─────────
+if [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+  pid=$(pgrep -u "$UID" -x plasmashell | head -1 || true)
+  if [[ -n "$pid" ]]; then
+    while IFS= read -r -d '' kv; do
+      case "$kv" in DISPLAY=*|WAYLAND_DISPLAY=*|XAUTHORITY=*|DBUS_SESSION_BUS_ADDRESS=*|XDG_RUNTIME_DIR=*) export "${kv?}" ;; esac
+    done < "/proc/$pid/environ"
+    info "using the running Plasma session (${DISPLAY:-$WAYLAND_DISPLAY})"
+  fi
+fi
+
+# ── records ──────────────────────────────────────────────────────────────────
+mkdir -p "$STATE" "$BACKUP"
+touch "$MANIFEST" "$SETTINGS"
+
+# remember a file once, before the first time we write it
+record_file() {
+  local p="$1"
+  grep -qxF -- "$p"$'	'0 "$MANIFEST" 2>/dev/null && return 0
+  grep -qxF -- "$p"$'	'1 "$MANIFEST" 2>/dev/null && return 0
+  if [[ -e "$p" ]]; then
+    run mkdir -p "$BACKUP$(dirname "$p")"
+    run cp -a "$p" "$BACKUP$p"
+    (( DRY )) || printf '%s\t1\n' "$p" >> "$MANIFEST"
+  else
+    (( DRY )) || printf '%s\t0\n' "$p" >> "$MANIFEST"
+  fi
+}
+
+# put <src> <dest> [mode]: copy through the machine substitutions
+put() {
+  local src="$1" dest="$2" mode="${3:-644}"
+  record_file "$dest"
+  run mkdir -p "$(dirname "$dest")"
+  if (( DRY )); then echo "  DRY  write $dest"; return; fi
+  sed -e "s|__HOST__|$HOST|g" -e "s|wlp0s20f3|$NET_IF|g" -e "s|BAT0|$BAT|g" -e "s|/home/boris|$HOME|g" "$src" > "$dest"
+  chmod "$mode" "$dest"
+}
+
+put_raw() {   # binary file (images), verbatim
+  record_file "$2"
+  run mkdir -p "$(dirname "$2")"
+  run cp "$1" "$2"
+}
+
+put_dir() {   # whole directory, verbatim
+  record_file "$2"
+  run mkdir -p "$(dirname "$2")"
+  run rm -rf "$2"
+  run cp -r "$1" "$2"
+}
+
+# kwriteconfig6 with the previous value recorded once
+kset() {
+  local file="$1" group="$2" key="$3" value="$4"
+  if ! awk -F'\t' -v f="$file" -v g="$group" -v k="$key" '$1=="kconfig" && $2==f && $3==g && $4==k {found=1} END {exit !found}' "$SETTINGS"; then
+    local old; old=$(kreadconfig6 --file "$file" --group "$group" --key "$key" 2>/dev/null || true)
+    (( DRY )) || printf 'kconfig\t%s\t%s\t%s\t%s\n' "$file" "$group" "$key" "${old:-__absent__}" >> "$SETTINGS"
+  fi
+  run kwriteconfig6 --file "$file" --group "$group" --key "$key" "$value"
+}
+
+gset() {   # gsettings with the previous value recorded once
+  local schema="$1" key="$2" value="$3"
+  if ! awk -F'\t' -v s="$schema" -v k="$key" '$1=="gsettings" && $2==s && $4==k {found=1} END {exit !found}' "$SETTINGS"; then
+    local old; old=$(gsettings get "$schema" "$key" 2>/dev/null || echo __absent__)
+    (( DRY )) || printf 'gsettings\t%s\t-\t%s\t%s\n' "$schema" "$key" "$old" >> "$SETTINGS"
+  fi
+  run gsettings set "$schema" "$key" "$value"
+}
+
+restart_desktop() {
+  [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || { warn "no graphical session found: log out and in to see the changes"; return; }
+  run pkill -u "$UID" -x conky || true
+  run pkill -u "$UID" -x plank || true
+  sleep 1
+  if [[ -x "$HOME/.local/bin/conky-launch" ]]; then
+    for c in orrery.conf procs.conf clock.conf orbital.conf; do
+      [[ -f "$HOME/.config/conky/$c" ]] && { run setsid -f "$HOME/.local/bin/conky-launch" "$c" >/dev/null 2>&1 || true; }
+    done
+  fi
+  command -v plank >/dev/null && { run setsid -f plank >/dev/null 2>&1 || true; }
+  command -v qdbus6 >/dev/null && { run qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true; }
+  ok "panels, dock and window rules reloaded"
+}
+
+# ══ uninstall ════════════════════════════════════════════════════════════════
+if (( UNINSTALL )); then
+  hdr "ORRERY.UNINSTALL"
+  [[ -s "$MANIFEST" || -s "$SETTINGS" ]] || die "nothing recorded in $STATE: Orrery wasn't installed by this setup"
+  # files, newest first
+  tac "$MANIFEST" | while IFS=$'\t' read -r p existed; do
+    [[ -n "$p" ]] || continue
+    run rm -rf "$p"
+    if [[ "$existed" == 1 && -e "$BACKUP$p" ]]; then run cp -a "$BACKUP$p" "$p"; fi
+  done
+  ok "files restored ($(wc -l < "$MANIFEST") paths)"
+  while IFS=$'\t' read -r kind f g k old; do
+    case "$kind" in
+      kconfig) if [[ "$old" == __absent__ ]]; then run kwriteconfig6 --file "$f" --group "$g" --key "$k" --delete; else run kwriteconfig6 --file "$f" --group "$g" --key "$k" "$old"; fi ;;
+      gsettings) [[ "$old" == __absent__ ]] || run gsettings set "$f" "$k" "$old" ;;
+      wallpaper) [[ "$old" == __absent__ ]] || { command -v plasma-apply-wallpaperimage >/dev/null && run plasma-apply-wallpaperimage "$old" >/dev/null 2>&1 || true; } ;;
+    esac
+  done < "$SETTINGS"
+  ok "settings restored"
+  [[ -f "$HOME/.zshrc" ]] && run sed -i '/# orrery$/d' "$HOME/.zshrc" && ok "Orrery lines removed from ~/.zshrc"
+  restart_desktop
+  run rm -rf "$STATE"
+  printf '\n\e[97m// ORRERY.UNINSTALL — COMPLETE\e[0m\n'
+  exit 0
+fi
+
+# ══ install ══════════════════════════════════════════════════════════════════
+hdr "ORRERY.SETUP — LINUX"
+
+# requirements: say how to install, never install
+need=(conky plank kitty kwriteconfig6 kreadconfig6 gsettings sed awk curl flock)
+want=(starship fastfetch zsh plasma-apply-wallpaperimage qdbus6)
+miss=(); for c in "${need[@]}"; do command -v "$c" >/dev/null || miss+=("$c"); done
+if (( ${#miss[@]} )); then
+  die "missing: ${miss[*]}   install first, e.g.  sudo apt install conky-all plank kitty kde-cli-tools libglib2.0-bin curl util-linux"
+fi
+ok "required tools present"
+opt=(); for c in "${want[@]}"; do command -v "$c" >/dev/null || opt+=("$c"); done
+if (( ${#opt[@]} )); then
+  warn "optional, not installed: ${opt[*]}"
+  info "  sudo apt install ${opt[*]/plasma-apply-wallpaperimage/plasma-workspace}"
+  info "  (the prompt and system info stay plain until they are; everything else works)"
+fi
+
+# previous choices are the defaults
+[[ -f "$CHOICES" ]] && . "$CHOICES"
+PALETTE="${PALETTE:-${prev_palette:-a}}"
+HOST="${HOST:-${prev_host:-0xL13}}"
+WALL="${WALL:-${prev_wall:-flat}}"
+
+ask() {   # ask <var> <question> <allowed regex>
+  local var="$1" q="$2" re="$3" ans
+  while true; do
+    read -r -p "  $q [${!var}] " ans || true
+    ans="${ans:-${!var}}"
+    [[ "$ans" =~ ^($re)$ ]] && { printf -v "$var" '%s' "$ans"; return; }
+    echo "    → one of: ${re//|/, }"
+  done
+}
+if (( ! YES )) && [[ -t 0 ]]; then
+  echo "  Palettes: a strict mono (default) · b blue · c mono + signal"
+  ask PALETTE "Palette?" "a|b|c"
+  echo "  Host code: shown in every panel header (screen size for one built-in screen, e.g. 0xL13 = 13\" laptop)"
+  ask HOST "Host code?" "0x[A-Z][0-9A-Z]{1,5}"
+  echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) · keep"
+  ask WALL "Wallpaper?" "flat|orrery|engine|keep"
+fi
+[[ "$PALETTE" =~ ^(a|b|c)$ ]] || die "palette must be a, b or c"
+[[ "$WALL" =~ ^(flat|orrery|engine|keep)$ ]] || die "wallpaper must be flat, orrery, engine or keep"
+RICE="$HERE/dist/palette-$PALETTE/rice"
+[[ -d "$RICE" ]] || die "missing $RICE (run: node design-system/build/build.mjs)"
+
+# machine
+NET_IF=$(ip -o link show | awk -F': ' '{print $2}' | grep -E '^w' | head -1); NET_IF="${NET_IF:-wlp0s20f3}"
+BAT=""; for b in /sys/class/power_supply/BAT{0,1,2}; do [[ -e "$b" ]] && { BAT=$(basename "$b"); break; }; done; BAT="${BAT:-BAT0}"
+info "palette $PALETTE · host $HOST · wallpaper $WALL · net $NET_IF · battery $BAT"
+if (( ! YES )) && [[ -t 0 ]]; then read -r -p "  Apply? [Y/n] " go || true; [[ "${go:-y}" =~ ^[Yy] ]] || exit 0; fi
+
+hdr "FILES"
+for c in orrery.conf procs.conf clock.conf orbital.conf orbital.lua; do put "$RICE/conky/$c" "$HOME/.config/conky/$c"; done
+put "$RICE/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
+put "$RICE/starship.toml" "$HOME/.config/starship.toml"
+put "$RICE/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
+put "$RICE/waybar/config" "$HOME/.config/waybar/config"
+put "$RICE/waybar/style.css" "$HOME/.config/waybar/style.css"
+put "$RICE/hypr/hyprland.conf" "$HOME/.config/hypr/hyprland.conf"
+put "$RICE/plank/dock.theme" "$HOME/.local/share/plank/themes/Orrery/dock.theme"
+for s in conky-launch plank-launch rice-status orrery-weather; do put "$RICE/bin/$s" "$HOME/.local/bin/$s" 755; done
+for d in Plank.desktop Kitty.desktop Conky.desktop Conky-Orbital.desktop Conky-Procs.desktop Conky-Clock.desktop; do
+  put "$RICE/autostart/$d" "$HOME/.config/autostart/$d"
+done
+put "$RICE/kde/kwinrulesrc" "$HOME/.config/kwinrulesrc"
+# R1: the KWin scripts folder may not exist yet
+[[ -d "$RICE/polonium" ]] && put_dir "$RICE/polonium" "$HOME/.local/share/kwin/scripts/polonium"
+ok "configs for conky, kitty, starship, fastfetch, waybar, hyprland, plank, autostart, KWin rules, Polonium"
+
+hdr "SETTINGS"
+kset kwinrc org.kde.kdecoration2 BorderSize None
+kset kwinrc ModifierOnlyShortcuts Meta "org.kde.krunner,/App,,toggleDisplay"
+kset kwinrc Plugins poloniumEnabled true
+kset kdeglobals General TerminalApplication kitty
+kset kdeglobals General TerminalService kitty.desktop
+ok "KWin and terminal defaults"
+# R2: Plank's theme and behaviour live in gsettings
+PL=net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/
+if gsettings list-keys "${PL%%:*}" >/dev/null 2>&1; then
+  gset "$PL" theme "'Orrery'"
+  gset "$PL" hide-mode "'dodge-maximized'"
+  ok "Plank theme Orrery, hides when a window is maximized"
+  # R10: launchers only when the dock has none (yours stay)
+  L="$HOME/.config/plank/dock1/launchers"
+  if [[ -z "$(ls -A "$L" 2>/dev/null)" ]]; then
+    for app in org.kde.dolphin kitty brave-browser code org.kde.systemsettings; do
+      f=/usr/share/applications/$app.desktop
+      [[ -f "$f" ]] || continue
+      record_file "$L/$app.dockitem"; run mkdir -p "$L"
+      (( DRY )) || printf '[PlankDockItemPreferences]\nLauncher=file://%s\n' "$f" > "$L/$app.dockitem"
+    done
+    ok "dock launchers: files, terminal, browser, code, settings"
+  else
+    ok "dock launchers: yours kept ($(ls "$L" | wc -l))"
+  fi
+fi
+
+# shell: starship and fastfetch in zsh, marked so uninstall can remove exactly these lines
+if [[ -f "$HOME/.zshrc" ]] || command -v zsh >/dev/null; then
+  record_file "$HOME/.zshrc"
+  addz() { grep -qF -- "$1" "$HOME/.zshrc" 2>/dev/null || run bash -c "printf '%s # orrery\n' \"\$1\" >> \"\$HOME/.zshrc\"" _ "$1"; }
+  addz 'export PATH="$HOME/.local/bin:$PATH"'
+  addz 'command -v starship >/dev/null && eval "$(starship init zsh)"'
+  addz '[[ -n "$KITTY_WINDOW_ID" ]] && command -v fastfetch >/dev/null && fastfetch'
+  ok "zsh: ~/.local/bin on PATH, Starship prompt, fastfetch in kitty"
+fi
+
+hdr "WALLPAPER"
+# R5: Plasma takes wallpapers from images (gsettings / dconf have no effect on it)
+if [[ "$WALL" != keep ]]; then
+  case "$WALL" in
+    flat) img="$REPO/assets/wallpapers/flat/ground-$PALETTE.png" ;;
+    orrery) img="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png" ;;
+    engine) img="$REPO/assets/wallpapers/engine/orrery3d-$PALETTE-3840x2160.png" ;;
+  esac
+  [[ -f "$img" ]] || die "missing $img"
+  dest="$HOME/.local/share/orrery/wallpaper-$WALL-$PALETTE.png"
+  put_raw "$img" "$dest"
+  if command -v plasma-apply-wallpaperimage >/dev/null && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+    if ! grep -q '^wallpaper' "$SETTINGS"; then
+      old=$(grep -m1 '^Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2- | sed 's|^file://||')
+      (( DRY )) || printf 'wallpaper\t-\t-\t-\t%s\n' "${old:-__absent__}" >> "$SETTINGS"
+    fi
+    run plasma-apply-wallpaperimage "$dest" >/dev/null && ok "wallpaper: $WALL ($(basename "$img"))"
+  else
+    warn "Plasma not reachable: set $dest in System Settings → Wallpaper"
+  fi
+else
+  ok "wallpaper kept"
+fi
+
+(( DRY )) || printf 'prev_palette=%s\nprev_host=%s\nprev_wall=%s\n' "$PALETTE" "$HOST" "$WALL" > "$CHOICES"
+hdr "RELOAD"
+restart_desktop
+
+printf '\n\e[97m// ORRERY.SETUP — COMPLETE\e[0m   palette %s · %s\n' "$PALETTE" "$HOST"
+printf '\e[90m  check: ~/.local/bin/rice-status · undo: bash %s --uninstall\e[0m\n' "${BASH_SOURCE[0]}"

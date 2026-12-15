@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# orrery-weather <field>: one cached wttr.in reading for every weather line in the CHRONO panel (R8).
+# Fields: 1 location · 2 conditions · 3 temperature · 4 wind · 5 humidity.
+# The cache (~/.cache/orrery/weather) is refreshed at most every 30 min, by one request for all fields.
+# Offline or failed: the last reading stays (field 6 says how old it is); with no reading at all, "--".
+set -u
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/orrery/weather"
+mkdir -p "$(dirname "$CACHE")"
+now=$(date +%s)
+age=$(( now - $(stat -c %Y "$CACHE" 2>/dev/null || echo 0) ))
+if (( age > 1800 )); then
+  # one refresh at a time; the other conky lines read the old file meanwhile
+  exec 9>"$CACHE.lock"
+  if flock -n 9; then
+    line=$(curl -s --max-time 6 'wttr.in/?format=%l|%C|%t|%w|%h' 2>/dev/null)
+    # a real reading has 5 fields and no HTML / error text
+    if [[ $(tr -cd '|' <<<"$line" | wc -c) -eq 4 && "$line" != *"<"* && "$line" != *nknown* ]]; then
+      printf '%s\n' "$line" > "$CACHE.tmp" && mv "$CACHE.tmp" "$CACHE"
+    fi
+  fi
+fi
+[[ -s "$CACHE" ]] || { echo "--"; exit 0; }
+if [[ "${1:-1}" == 6 ]]; then
+  a=$(( ( $(date +%s) - $(stat -c %Y "$CACHE") ) / 60 ))
+  (( a > 45 )) && echo "STALE ${a}M" || echo "LIVE"
+  exit 0
+fi
+cut -d'|' -f"${1:-1}" "$CACHE" | sed 's/^[[:space:]]*//; s/+\([0-9]\)/\1/'
