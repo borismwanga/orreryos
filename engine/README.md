@@ -31,6 +31,13 @@ labels fade in after (CSS only; still for `prefers-reduced-motion`).
 
 The accent marks the scene's signal object only (D13): an object with `obj["orrery_signal"] = True`.
 
+## Exports
+
+| Output | From | Used by |
+|---|---|---|
+| `assets/illustrations/<scene>-<palette>.svg` | every scene at its default size: hidden-line, transparent ground | any Orrery page or document |
+| `assets/engine-icons/<scene>-<palette>-{1024,180}.png` | the square build (`--size 1024x1024 --name <scene>-square`): hidden-line with heavier lines on the palette ground, centred on the drawn lines | `mark` 180 px is the iOS home-screen icon (`apple-touch-icon`) of the homepage, Home and Control |
+
 ## Scenes
 
 | Scene | |
@@ -49,5 +56,4 @@ anchors and `CREASE` for the crease angle). See `scenes/orrery.py`.
 
 ## Next
 
-Scenes for icons and illustrations (the ARM mark in 3D, a probe, hardware for Earth and sol), wallpapers from the
-engine, Debian boot frames (Plymouth), and the draw-on SVG on the web pages.
+Wallpapers from the engine, Debian boot frames (Plymouth), and the draw-on SVG on the web pages.

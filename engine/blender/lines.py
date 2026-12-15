@@ -21,7 +21,7 @@ ENGINE = os.path.dirname(HERE)
 
 def args():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    o = {'scene': 'orrery', 'size': '1600x1000', 'date': None, 'out': None}
+    o = {'scene': 'orrery', 'size': '1600x1000', 'date': None, 'out': None, 'name': None}
     for i in range(0, len(a) - 1, 2):
         o[a[i].lstrip('-')] = a[i + 1]
     o['w'], o['h'] = (int(v) for v in o['size'].split('x'))
@@ -141,7 +141,7 @@ def main():
     bpy.context.view_layer.update()
     data = {name: project(obj, cam, o['w'], o['h']) for name, obj in layers.items()}
 
-    out = o['out'] or os.path.join(ENGINE, 'out', o['scene'], 'lines.json')
+    out = o['out'] or os.path.join(ENGINE, 'out', o['name'] or o['scene'], 'lines.json')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     meta = getattr(scene, 'META', lambda o: {})(o)
     with open(out, 'w', encoding='utf-8') as f:

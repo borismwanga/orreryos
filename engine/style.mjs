@@ -17,11 +17,11 @@ import { rasterise, cleanup } from '../design-system/build/raster.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
-const scene = process.argv[2] || 'orrery';
-const DIR = path.join(HERE, 'out', scene);
+const folder = process.argv[2] || 'orrery';
+const DIR = path.join(HERE, 'out', folder);
 const data = JSON.parse(fs.readFileSync(path.join(DIR, 'lines.json'), 'utf8'));
-const { width: W, height: H } = data;
-const u = Math.min(W, H) / 1000;                 // line weights are set for a 1000 px short side
+const { width: W, height: H, scene } = data;
+let u = Math.min(W, H) / 1000;                   // line weights are set for a 1000 px short side
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
 const d = polys => polys.map(p => `M${p[0]} ${p[1]}L${p.slice(2).join(' ')}`).join('');
@@ -46,8 +46,9 @@ function labels(t, size = 12) {
     `<text x="${f(x + r * 0.75 + 8 * u)}" y="${f(y - r * 0.75 - 6 * u)}" font-size="${f(size * u)}" fill="${sig.has(n) ? t.accent : t.orbitLabel}">${n}</text>`).join('');
 }
 
-function svg(preset, pal, { draw = false, font = '' } = {}) {
-  const t = tokens.palettes[pal];
+function svg(preset, pal, { draw = false, font = '', ground = true, weight = 1 } = {}) {
+  const t = tokens.palettes[pal], u0 = u;
+  u = u0 * weight;
   const orb = a => `rgba(${rgb(t.orbit)},${t[`orbitAlpha.${a}`]})`;
   let body = '', extra = '';
   if (preset === 'hidden-line') {
@@ -79,9 +80,11 @@ function svg(preset, pal, { draw = false, font = '' } = {}) {
 .fade{opacity:0;animation:fade 1.2s ease 1.6s forwards}text{opacity:0;animation:fade .8s ease 2.4s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.draw,.fade,text{animation:none;stroke-dashoffset:0;opacity:1}}</style>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  const out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 ${font}${css}<style>text{font-family:JBM,'JetBrains Mono',monospace;letter-spacing:.04em}</style>
-<rect width="${W}" height="${H}" fill="${t.bg}"/>${extra}${body}</svg>\n`;
+${ground ? `<rect width="${W}" height="${H}" fill="${t.bg}"/>` : ''}${extra}${body}</svg>\n`;
+  u = u0;
+  return out;
 }
 
 const PRESETS = ['hidden-line', 'silhouette', 'wireframe', 'blueprint'];
@@ -90,7 +93,34 @@ for (const pal of PALS) {
   for (const p of PRESETS) fs.writeFileSync(path.join(DIR, `${p}-${pal}.svg`), svg(p, pal));
   fs.writeFileSync(path.join(DIR, `draw-${pal}.svg`), svg('hidden-line', pal, { draw: true }));
 }
-console.log(`wrote  out/${scene}/{${PRESETS.join(',')}}-{${PALS.join(',')}}.svg, draw-{${PALS.join(',')}}.svg`);
+console.log(`wrote  out/${folder}/{${PRESETS.join(',')}}-{${PALS.join(',')}}.svg, draw-{${PALS.join(',')}}.svg`);
+
+// exports for the rest of the project
+const ASSETS = path.join(ROOT, 'assets');
+if (folder === scene) {
+  // illustrations: hidden-line on a transparent ground, to sit on any Orrery page
+  fs.mkdirSync(path.join(ASSETS, 'illustrations'), { recursive: true });
+  for (const pal of PALS) fs.writeFileSync(path.join(ASSETS, 'illustrations', `${scene}-${pal}.svg`), svg('hidden-line', pal, { ground: false }));
+  console.log(`wrote  assets/illustrations/${scene}-{${PALS.join(',')}}.svg`);
+}
+if (folder.endsWith('-square') && W === H) {
+  // icons: hidden-line with heavier lines on the palette ground; 1024 px master, 180 px for iOS home-screen bookmarks
+  const dir = path.join(ASSETS, 'engine-icons');
+  for (const pal of PALS) {
+    // centre on the drawn lines themselves (3D bounding boxes overshoot), square, with a 14 % margin
+    const pts = ['base.visible', 'base.hidden', 'signal.visible', 'signal.hidden'].flatMap(k => data.layers[k] || []).flat();
+    const xs = pts.filter((_, i) => i % 2 === 0), ys = pts.filter((_, i) => i % 2 === 1);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const side = Math.max(x1 - x0, y1 - y0) / 0.72, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const vb = `${f(cx - side / 2)} ${f(cy - side / 2)} ${f(side)} ${f(side)}`;
+    const s1 = svg('hidden-line', pal, { weight: 2.6 * side / W }).replace(`viewBox="0 0 ${W} ${H}"`, `viewBox="${vb}"`)
+      .replace(/<rect width="\d+" height="\d+" fill="([^"]+)"\/>/, `<rect x="${f(cx - side / 2)}" y="${f(cy - side / 2)}" width="${f(side)}" height="${f(side)}" fill="$1"/>`);
+    for (const px of [1024, 180]) {
+      rasterise(s1.replace(`width="${W}" height="${H}"`, `width="${px}" height="${px}"`), px, px, path.join(dir, `${scene}-${pal}-${px}.png`));
+    }
+  }
+  console.log(`wrote  assets/engine-icons/${scene}-{${PALS.join(',')}}-{1024,180}.png`);
+}
 
 // contact sheet: presets across, palettes down
 const fontCss = `<style>@font-face{font-family:JBM;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64')})}</style>`;
@@ -104,5 +134,5 @@ PALS.forEach((pal, r) => PRESETS.forEach((p, c) => {
 <svg x="${x}" y="${y}" width="${cw}" height="${ch}" viewBox="0 0 ${W} ${H}">${inner}</svg>`;
 }));
 rasterise(sheet + '</svg>', SW, SH, path.join(DIR, 'sheet.png'));
-console.log(`wrote  out/${scene}/sheet.png`);
+console.log(`wrote  out/${folder}/sheet.png`);
 cleanup();
