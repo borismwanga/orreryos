@@ -44,6 +44,11 @@ local function dot(cr, x, y, r, c)
 end
 
 local function label(cr, x, y, text, c, size)
+  -- grey antialiasing: sub-pixel (coloured) antialiasing fringes text on a transparent window
+  local fo = cairo_font_options_create()
+  cairo_font_options_set_antialias(fo, CAIRO_ANTIALIAS_GRAY)
+  cairo_set_font_options(cr, fo)
+  cairo_font_options_destroy(fo)
   cairo_select_font_face(cr, "JetBrains Mono", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL)
   cairo_set_font_size(cr, size)
   rgba(cr, c)
@@ -105,7 +110,7 @@ function conky_orbital()
   end
 
   label(cr, 10, 16, "// ORBIT.__HOST__ — ORRERY", label_c, 9)
-  label(cr, 10, H - 10, os.date("!%Y-%m-%d", J2000 + days * 86400) .. " · 1 YEAR = 4 MIN", label_c, 8)
+  label(cr, 10, H - 10, os.date("!%Y-%m-%d", math.floor(J2000 + days * 86400)) .. " · 1 YEAR = 4 MIN", label_c, 8)
 
   cairo_destroy(cr)
   cairo_surface_destroy(cs)
