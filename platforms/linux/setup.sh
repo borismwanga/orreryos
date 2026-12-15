@@ -95,14 +95,18 @@ put_dir() {   # whole directory, verbatim
   run cp -r "$1" "$2"
 }
 
-# kwriteconfig6 with the previous value recorded once
+# kwriteconfig6 with the previous value recorded once; nested groups are written A/B/C
+gargs() { local IFS=/; local g; for g in $1; do printf -- '--group
+%s
+' "$g"; done; }
 kset() {
   local file="$1" group="$2" key="$3" value="$4"
+  local -a G; mapfile -t G < <(gargs "$group")
   if ! awk -F'\t' -v f="$file" -v g="$group" -v k="$key" '$1=="kconfig" && $2==f && $3==g && $4==k {found=1} END {exit !found}' "$SETTINGS"; then
-    local old; old=$(kreadconfig6 --file "$file" --group "$group" --key "$key" 2>/dev/null || true)
+    local old; old=$(kreadconfig6 --file "$file" "${G[@]}" --key "$key" 2>/dev/null || true)
     (( DRY )) || printf 'kconfig\t%s\t%s\t%s\t%s\n' "$file" "$group" "$key" "${old:-__absent__}" >> "$SETTINGS"
   fi
-  run kwriteconfig6 --file "$file" --group "$group" --key "$key" "$value"
+  run kwriteconfig6 --file "$file" "${G[@]}" --key "$key" "$value"
 }
 
 gset() {   # gsettings with the previous value recorded once
@@ -161,7 +165,9 @@ if (( UNINSTALL )); then
   ok "files restored ($(wc -l < "$MANIFEST") paths)"
   while IFS=$'\t' read -r kind f g k old; do
     case "$kind" in
-      kconfig) if [[ "$old" == __absent__ ]]; then run kwriteconfig6 --file "$f" --group "$g" --key "$k" --delete; else run kwriteconfig6 --file "$f" --group "$g" --key "$k" "$old"; fi ;;
+      kconfig)
+        mapfile -t G < <(gargs "$g")
+        if [[ "$old" == __absent__ ]]; then run kwriteconfig6 --file "$f" "${G[@]}" --key "$k" --delete; else run kwriteconfig6 --file "$f" "${G[@]}" --key "$k" "$old"; fi ;;
       gsettings) [[ "$old" == __absent__ ]] || run gsettings set "$f" "$k" "$old" ;;
       colorscheme) [[ "$old" == __absent__ ]] || { run plasma-apply-colorscheme "$old" >/dev/null 2>&1 || warn "colours: pick $old in System Settings → Colours"; } ;;
       wallpaper)
@@ -338,6 +344,15 @@ Context=%s
   kset kdeglobals Icons Theme "Orrery-${PALETTE^^}"
   changeicons "Orrery-${PALETTE^^}"
   ok "icons: Orrery ${PALETTE^^} for places and devices (the rest from $base)"
+fi
+
+# lock screen: the orrery with today's planet positions (as the Windows lock screen), in the palette
+lockimg="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png"
+if [[ -f "$lockimg" ]]; then
+  put_raw "$lockimg" "$HOME/.local/share/orrery/lockscreen-$PALETTE.png"
+  kset kscreenlockerrc Greeter WallpaperPlugin org.kde.image
+  kset kscreenlockerrc Greeter/Wallpaper/org.kde.image/General Image "file://$HOME/.local/share/orrery/lockscreen-$PALETTE.png"
+  ok "lock screen: the orrery, palette $PALETTE"
 fi
 
 hdr "WALLPAPER"
