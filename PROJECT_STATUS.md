@@ -54,13 +54,20 @@ All decisions: `docs/architecture/decisions.md`.
 - **Phase 5 Engine (2026-12-15):** Blender headless + Line Art → SVG in 4 presets × 3 palettes + draw-on. Scenes
   orrery, mark, probe, earth, sol. Illustrations, icons (iOS home-screen icon of the web pages), 3D wallpapers,
   Plymouth boot splash (to test on the laptop), EngineDraw on Control's login and loading screens.
+- **Phase 6 Linux (2026-12-15):** guided setup / uninstall tested on 0xL13 (palette A daily, B and C tested), frames,
+  dock auto-hide, Orrery icons, SDDM, Plymouth, splash after login. Windows got the same 1 px frames (`frames.ps1`).
+- **Wallpapers on every desktop (2026-12-15):** flat · orrery (2D) · engine (3D orrery) · mark (3D ARM logo, new) on
+  Windows (one image per screen) and Linux; a moving orrery on both: Rainmeter Backdrop on Windows, a Plasma
+  wallpaper plugin on Linux (`--wallpaper moving`). With a moving wallpaper the ORBIT panel is left out
+  (`-KeepOrbit` / `--keep-orbit` keeps it). Windows per-screen setting tested on 0xD01; **Linux plugin not yet
+  tested on 0xL13** (laptop offline).
 
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).
 2. Owner tries the homepage as new tab (load `web/apps/homepage/dist` unpacked) and/or as a SOL stack.
 3. Orrery Control: owner adds an AdGuard login and an Uptime Kuma API key to the stack, then Pull and redeploy.
 4. Next version: fix Earth's Wake-on-LAN (see Known issues).
-5. Later (Linux phase): moving orrery, new grounds and accent markers on the laptop; R1–R10.
+5. Test the moving wallpaper plugin on 0xL13 (`setup.sh --wallpaper moving`), then Phase 7 Apple.
 
 ## Inputs needed from owner
 - Still missing from the rice: fastfetch config, Plank launchers, dock icon theme name, SDDM theme.

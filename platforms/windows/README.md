@@ -9,8 +9,8 @@ fully reversible.
 | Terminal | Windows Terminal fragment: profile **Orrery** + schemes **Orrery A/B/C** | generated: `dist/terminal/orrery.json` |
 | Prompt | Starship, same config as Linux (only loaded inside the Orrery profile) | `../shared/src/starship.toml` |
 | System info | fastfetch, same config as Linux | `../shared/src/fastfetch/config.jsonc` |
-| Wallpaper | flat palette ground | written by `install.ps1` |
-| Moving orrery (optional) | Rainmeter skin: Sun, Mercury–Jupiter on real period ratios (Earth = 240 s), Moon, Earth in the accent colour; sized to 92% of the main screen's height | `src/rainmeter/Orrery/Backdrop/` |
+| Wallpaper | flat palette ground, or an Orrery image per screen (2D orrery, 3D orrery, 3D ARM logo; portrait screens get the portrait version) | `install.ps1`, images from `assets/wallpapers` |
+| Moving orrery (optional) | Rainmeter skin: Sun, Mercury–Jupiter on real period ratios (Earth = 240 s), Moon, Earth in the accent colour; sized to 92% of the main screen's height. It shows what ORBIT shows, so ORBIT is left out with it (`-KeepOrbit` keeps it) | `src/rainmeter/Orrery/Backdrop/` |
 
 ## Install
 **Double-click `Install Orrery.cmd`.** The guided setup:
@@ -20,7 +20,8 @@ fully reversible.
 2. asks the host code (suggested: `0xD01` for a desktop, `0xL…` for a laptop; remembered afterwards),
 3. shows the three palettes as colour swatches and asks A, B or C (Enter = A),
 4. asks MAIN or SIDES (only when more than one screen is connected),
-5. asks the wallpaper: FLAT (the palette's ground: A black `#0A0A0A`, B dark blue `#0A121B`, C charcoal `#121518`)
+5. asks the wallpaper: FLAT (the palette's ground: A black `#0A0A0A`, B dark blue `#0A121B`, C charcoal `#121518`),
+   ORRERY (2D), ENGINE (3D orrery), MARK (3D ARM logo) or KEEP
    or KEEP, whether to add the **moving orrery** behind the panels, whether to use the **Orrery lock screen**, and
    whether to use the **Orrery icons** and the **Windows colours**, and whether to include the **administrator parts**
    (Windows asks with its own prompt),
@@ -48,8 +49,9 @@ powershell -ExecutionPolicy Bypass -File platforms\windows\uninstall.ps1
 | `-Palette` | `a` strict mono · `b` blue · `c` mono + signal | `a` |
 | `-Layout` | `main`: four corners of the primary screen · `sides`: PROCS/CHRONO on the leftmost screen, SYS/ORBIT on the rightmost | `main` |
 | `-HostCode` | e.g. `0xD01` | remembered |
-| `-Wallpaper` | `flat` (palette ground) · `keep` | `flat` |
-| `-Backdrop` | moving orrery centred on the main screen, behind the panels | off |
+| `-Wallpaper` | `flat` (palette ground) · `orrery` (2D) · `engine` (3D orrery) · `mark` (3D ARM logo) · `keep` | `flat` |
+| `-Backdrop` | moving orrery centred on the main screen, behind the panels; leaves the ORBIT panel out | off |
+| `-KeepOrbit` | with `-Backdrop`, keep the ORBIT panel too | off |
 | `-LockScreen` | lock screen (and the blurred sign-in background) shows the orrery still for the palette | off |
 | `-Colors` | dark mode + Windows accent from the palette (A: its key grey, B/C: blue); no accent fill on taskbar or title bars | off |
 | `-Admin` | also run `admin.ps1` elevated (UAC prompt): Orrery drive icons, sign-in screen without blur | off |
