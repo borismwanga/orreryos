@@ -1,29 +1,16 @@
 [General]
-count=2
-rules=orrery-borderless,kitty-centered
+count=1
+rules=kitty-centered
 
-[orrery-borderless]
-Description=Orrery — borderless all
-noborder=true
-noborderrule=2
-wmclass=.*
-wmclassmatch=3
-wmclasscomplete=false
-types=1
-
+# kitty opens centred at ~62 % x 65 % of the screen (setup.sh fills in __KITTY_SIZE__); "apply initially" (3):
+# after that it moves, resizes and maximises like any window. Borders come from the Orrery decoration (Aurorae).
 [kitty-centered]
-Description=Kitty — centered 1200x700
+Description=Kitty — centred on open
 wmclass=kitty
 wmclassmatch=1
 wmclasscomplete=true
 types=1
-size=1200,700
-sizerule=2
-position=360,190
-positionrule=2
+size=__KITTY_SIZE__
+sizerule=3
 placement=Centered
-placementrule=2
-maximizehoriz=false
-maximizehorizrule=2
-maximizevert=false
-maximizevertrule=2
+placementrule=3

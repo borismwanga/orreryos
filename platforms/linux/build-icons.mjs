@@ -24,7 +24,9 @@ const MAP = {
   },
   devices: { 'drive-harddisk': 'drive', 'drive-harddisk-solidstate': 'drive', 'computer': 'computer', 'computer-laptop': 'computer' },
   apps: { 'utilities-terminal': 'terminal', 'internet-web-browser': 'browser', 'preferences-system': 'settings',
-    'systemsettings': 'settings', 'system-search': 'search', 'system-lock-screen': 'lock' },
+    'systemsettings': 'settings', 'system-search': 'search', 'system-lock-screen': 'lock',
+    // the dock's apps: terminal, browser, files (and settings above)
+    kitty: 'terminal', 'brave-browser': 'browser', 'org.kde.dolphin': 'folder', 'system-file-manager': 'folder' },
 };
 
 function svg(name, line, accent) {

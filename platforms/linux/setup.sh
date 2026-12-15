@@ -6,6 +6,7 @@
 #   bash platforms/linux/setup.sh --palette b --host 0xL13 --wallpaper orrery --yes      unattended
 #   bash platforms/linux/setup.sh --uninstall                       put everything back as it was
 #   add --dry-run to print what would change · --no-colors / --no-icons leave Plasma's colours / icons alone
+#   --hyprland also installs the Hyprland + Waybar configs (not part of V1)
 #
 # Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · keep.
 # State and backups: ~/.config/orrery/ (manifest of every file written, previous settings, backups).
@@ -19,7 +20,7 @@ MANIFEST="$STATE/files.tsv"       # path <TAB> 1 if it existed before (backed up
 SETTINGS="$STATE/settings.tsv"    # kind <TAB> file/schema <TAB> group <TAB> key <TAB> previous value (__absent__)
 CHOICES="$STATE/choices"
 
-PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1
+PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1 HYPR=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --palette) PALETTE="$2"; shift 2 ;;
@@ -30,6 +31,7 @@ while [[ $# -gt 0 ]]; do
     --uninstall) UNINSTALL=1; shift ;;
     --no-colors) COLORS=0; shift ;;
     --no-icons) ICONS=0; shift ;;
+    --hyprland) HYPR=1; shift ;;
     -h|--help) sed -n 2,12p "$0"; exit 0 ;;
     *) echo "unknown option $1 (see --help)" >&2; exit 2 ;;
   esac
@@ -78,7 +80,7 @@ put() {
   record_file "$dest"
   run mkdir -p "$(dirname "$dest")"
   if (( DRY )); then echo "  DRY  write $dest"; return; fi
-  sed -e "s|__HOST__|$HOST|g" -e "s|wlp0s20f3|$NET_IF|g" -e "s|BAT0|$BAT|g" -e "s|/home/boris|$HOME|g" "$src" > "$dest"
+  sed -e "s|__HOST__|$HOST|g" -e "s|__KITTY_SIZE__|$KITTY_SIZE|g" -e "s|wlp0s20f3|$NET_IF|g" -e "s|BAT0|$BAT|g" -e "s|/home/boris|$HOME|g" "$src" > "$dest"
   chmod "$mode" "$dest"
 }
 
@@ -235,6 +237,9 @@ RICE="$HERE/dist/palette-$PALETTE/rice"
 # machine
 NET_IF=$(ip -o link show | awk -F': ' '{print $2}' | grep -E '^w' | head -1); NET_IF="${NET_IF:-wlp0s20f3}"
 BAT=""; for b in /sys/class/power_supply/BAT{0,1,2}; do [[ -e "$b" ]] && { BAT=$(basename "$b"); break; }; done; BAT="${BAT:-BAT0}"
+# kitty opens at ~62 % x 65 % of the (first) screen
+SCREEN=$(xrandr --current 2>/dev/null | awk '/\*/ {print $1; exit}' || true); SCREEN="${SCREEN:-1920x1080}"
+KITTY_SIZE="$(( ${SCREEN%x*} * 62 / 100 )),$(( ${SCREEN#*x} * 65 / 100 ))"
 info "palette $PALETTE · host $HOST · wallpaper $WALL · net $NET_IF · battery $BAT"
 if (( ! YES )) && [[ -t 0 ]]; then read -r -p "  Apply? [Y/n] " go || true; [[ "${go:-y}" =~ ^[Yy] ]] || exit 0; fi
 
@@ -243,9 +248,11 @@ for c in orrery.conf procs.conf clock.conf orbital.conf orbital.lua; do put "$RI
 put "$RICE/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
 put "$RICE/starship.toml" "$HOME/.config/starship.toml"
 put "$RICE/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
-put "$RICE/waybar/config" "$HOME/.config/waybar/config"
-put "$RICE/waybar/style.css" "$HOME/.config/waybar/style.css"
-put "$RICE/hypr/hyprland.conf" "$HOME/.config/hypr/hyprland.conf"
+if (( HYPR )); then   # not part of V1 (Plasma); kept for a later Wayland session
+  put "$RICE/waybar/config" "$HOME/.config/waybar/config"
+  put "$RICE/waybar/style.css" "$HOME/.config/waybar/style.css"
+  put "$RICE/hypr/hyprland.conf" "$HOME/.config/hypr/hyprland.conf"
+fi
 put "$RICE/plank/dock.theme" "$HOME/.local/share/plank/themes/Orrery/dock.theme"
 for s in conky-launch plank-launch rice-status orrery-weather; do put "$RICE/bin/$s" "$HOME/.local/bin/$s" 755; done
 for d in Plank.desktop Kitty.desktop Conky.desktop Conky-Orbital.desktop Conky-Procs.desktop Conky-Clock.desktop; do
@@ -254,10 +261,23 @@ done
 put "$RICE/kde/kwinrulesrc" "$HOME/.config/kwinrulesrc"
 # R1: the KWin scripts folder may not exist yet
 [[ -d "$RICE/polonium" ]] && put_dir "$RICE/polonium" "$HOME/.local/share/kwin/scripts/polonium"
-ok "configs for conky, kitty, starship, fastfetch, waybar, hyprland, plank, autostart, KWin rules, Polonium"
+ok "configs for conky, kitty, starship, fastfetch, plank, autostart, KWin rules, Polonium$( (( HYPR )) && echo ', Hyprland, Waybar')"
 
 hdr "SETTINGS"
-kset kwinrc org.kde.kdecoration2 BorderSize None
+# windows: the Orrery decoration (no title bar, 1 px frame, accent on the focused window)
+put_dir "$HERE/dist/palette-$PALETTE/aurorae/Orrery" "$HOME/.local/share/aurorae/themes/Orrery"
+kset kwinrc org.kde.kdecoration2 library org.kde.kwin.aurorae
+kset kwinrc org.kde.kdecoration2 theme __aurorae__svg__Orrery
+kset kwinrc org.kde.kdecoration2 BorderSize Normal
+kset kwinrc org.kde.kdecoration2 BorderSizeAuto false
+kset kwinrc org.kde.kdecoration2 ButtonsOnLeft ""
+kset kwinrc org.kde.kdecoration2 ButtonsOnRight ""
+# new windows open centred; without title bars, Meta + drag moves (left) and resizes (right); Alt+F4 closes
+kset kwinrc Windows Placement Centered
+kset kwinrc MouseBindings CommandAllKey Meta
+kset kwinrc MouseBindings CommandAll1 Move
+kset kwinrc MouseBindings CommandAll3 Resize
+ok "windows: 1 px frame (accent when focused), open centred, Meta+drag moves / Meta+right-drag resizes"
 kset kwinrc ModifierOnlyShortcuts Meta "org.kde.krunner,/App,,toggleDisplay"
 kset kwinrc Plugins poloniumEnabled true
 kset kdeglobals General TerminalApplication kitty
@@ -267,8 +287,8 @@ ok "KWin and terminal defaults"
 PL=net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/
 if gsettings list-keys "${PL%%:*}" >/dev/null 2>&1; then
   gset "$PL" theme "'Orrery'"
-  gset "$PL" hide-mode "'dodge-maximized'"
-  ok "Plank theme Orrery, hides when a window is maximized"
+  gset "$PL" hide-mode "'auto'"
+  ok "Plank theme Orrery, hides until the pointer reaches the bottom edge"
   # R10: launchers only when the dock has none (yours stay)
   L="$HOME/.config/plank/dock1/launchers"
   if [[ -z "$(ls -A "$L" 2>/dev/null)" ]]; then

@@ -95,10 +95,10 @@ hide=$(gsettings get net.launchpad.plank.dock.settings:/net/launchpad/plank/dock
 theme_file="$HOME/.local/share/plank/themes/Orrery/dock.theme"
 fill_alpha=$(grep '^FillStartColor=' "$theme_file" 2>/dev/null | sed 's/.*;;//')
 bot_pad=$(grep '^BottomPadding=' "$theme_file" 2>/dev/null | cut -d= -f2)
-if [ "$hide" = "dodge-maximized" ] && [ "$fill_alpha" = "0" ]; then
-    check "STAGE.11 FLOAT" "$OK" "dock transparent, lift=${bot_pad}, hides-on-maximize"
-elif [ "$hide" != "dodge-maximized" ]; then
-    check "STAGE.11 FLOAT" "$FAIL" "hide-mode=$hide (want dodge-maximized)"
+if [ "$hide" = "auto" ] && [ "$fill_alpha" = "0" ]; then
+    check "STAGE.11 FLOAT" "$OK" "dock transparent, lift=${bot_pad}, auto-hides"
+elif [ "$hide" != "auto" ]; then
+    check "STAGE.11 FLOAT" "$FAIL" "hide-mode=$hide (want auto)"
 else
     check "STAGE.11 FLOAT" "$FAIL" "bg alpha=$fill_alpha (want 0)"
 fi
@@ -156,12 +156,12 @@ else
     check "STAGE.15 PROCS" "$FAIL" "not running"
 fi
 
-# --- Stage 16: Borderless apps (KWin) ---
-if grep -q '^BorderSize=None' "$HOME/.config/kwinrc" 2>/dev/null && \
-   grep -q '^noborder=true' "$HOME/.config/kwinrulesrc" 2>/dev/null; then
-    check "STAGE.16 BORDERLESS" "$OK" "kwin border=None + global noborder rule"
+# --- Stage 16: window frame (Orrery decoration: no title bar, 1 px frame, accent when focused) ---
+if grep -q '^theme=__aurorae__svg__Orrery' "$HOME/.config/kwinrc" 2>/dev/null && \
+   [ -f "$HOME/.local/share/aurorae/themes/Orrery/decoration.svg" ]; then
+    check "STAGE.16 FRAME" "$OK" "Orrery decoration: 1 px frame, accent when focused"
 else
-    check "STAGE.16 BORDERLESS" "$FAIL" "kwinrc or kwinrulesrc missing borderless setup"
+    check "STAGE.16 FRAME" "$FAIL" "KWin isn't using the Orrery decoration"
 fi
 
 # --- Stage 17: Clock + weather widget ---
