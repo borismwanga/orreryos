@@ -103,3 +103,24 @@ All backups and state live in `%USERPROFILE%\.config\orrery\`.
 Windows 11 Pro 26H2, Rainmeter 4.5.28, Starship (winget), fastfetch 2.71, Windows Terminal 1.25; main screen
 2560×1440 + two portrait 1080×1920. Palette A, layout `main`: every panel shows live values; Terminal accepted
 the Orrery profile as default. Palettes B/C and the `sides` layout are generated but not yet viewed on screen.
+
+## Window frames (like the Linux desktop)
+
+`install.ps1 -Frames` (or answer Y in `Install Orrery.cmd`), or on its own:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File platforms\windows\frames.ps1            # palette from the last install
+powershell -ExecutionPolicy Bypass -File platforms\windows\frames.ps1 -Uninstall
+```
+
+- **Frames:** every window gets a 1 px frame in the palette, the accent on the focused one and the line colour on
+  the others; standard title bars take the palette ground. A small helper (`frames\orrery-frames.ps1`) starts at
+  sign-in from `Startup\Orrery Frames.vbs`; it uses Windows' own window API (DWM border, caption and text colours)
+  and event hooks, so it idles between focus changes. Apps that draw their own title bar (Brave, VS Code, Terminal)
+  keep it but get the frame. Fullscreen windows (games) are left alone. Windows can't remove title bars.
+- **Windows Terminal** opens centred at about 62 % x 65 % of the main screen (like kitty on Linux).
+- **Win + drag** moves and **Win + right-drag** resizes, through AltSnap if it is installed
+  (`winget install AltSnap.AltSnap`, then run `frames.ps1` again). The script configures it, never installs it.
+
+Tested on Earth (0xD01), 2026-12-15: a new unfocused window measured `#2C3237` (line), the focused window `#7DABCA`
+(accent), palette C; the helper uses ~0.4 s CPU in total.

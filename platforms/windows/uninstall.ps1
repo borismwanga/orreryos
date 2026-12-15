@@ -123,6 +123,11 @@ if ($rec -and $rec.colors) {
   Ok "windows colours restored (sign out and in if the taskbar keeps the old accent)"
 }
 
+# window frames, Terminal placement, AltSnap (frames.ps1 keeps its own record)
+if (Test-Path (Join-Path $State 'frames.json')) {
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'frames.ps1') -Uninstall
+}
+
 # administrator parts: restore through an elevated helper (UAC prompt)
 if (Test-Path (Join-Path $State 'admin.json')) {
   try {

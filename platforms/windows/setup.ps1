@@ -18,6 +18,7 @@ param(
   [ValidateSet('yes', 'no')] [string] $LockScreen,
   [ValidateSet('yes', 'no')] [string] $Icons,
   [ValidateSet('yes', 'no')] [string] $Colors,
+  [ValidateSet('yes', 'no')] [string] $Frames,
   [ValidateSet('yes', 'no')] [string] $Admin,
   [ValidateSet('all', 'orrery')] [string] $Terminal,
   [ValidateSet('yes', 'no')] [string] $Fastfetch,
@@ -153,6 +154,13 @@ if (-not $Colors) {
   $Colors = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
 }
 Line ' OK ' 'COLOURS' $Colors.ToUpper()
+if (-not $Frames) {
+  Write-Host "  Like the Linux desktop: a 1 px frame on every window (the accent on the focused one), standard title" -ForegroundColor DarkGray
+  Write-Host "  bars in the palette, Windows Terminal opening centred, and Win + drag through AltSnap if installed." -ForegroundColor DarkGray
+  do { $c = (Ask 'Use the Orrery window frames? Y or N' 'Y').ToUpper() } until ($c -in 'Y', 'N')
+  $Frames = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
+}
+Line ' OK ' 'FRAMES' $Frames.ToUpper()
 
 # ── administrator parts ──────────────────────────────────────────────────────
 Head 'ADMINISTRATOR'
@@ -188,6 +196,7 @@ if ($Backdrop -eq 'yes') { $runArgs += '-Backdrop' }
 if ($LockScreen -eq 'yes') { $runArgs += '-LockScreen' }
 if ($Icons -eq 'yes') { $runArgs += '-Icons' }
 if ($Colors -eq 'yes') { $runArgs += '-Colors' }
+if ($Frames -eq 'yes') { $runArgs += '-Frames' }
 if ($Admin -eq 'yes') { $runArgs += '-Admin' }
 if ($DryRun) { Write-Host "`n  DRY RUN: powershell $($runArgs -join ' ')`n" -ForegroundColor Gray; exit 0 }
 & powershell.exe @runArgs

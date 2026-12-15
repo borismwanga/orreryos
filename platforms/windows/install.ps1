@@ -30,6 +30,8 @@ param(
   [switch] $Icons,
   # dark mode + Windows accent colour from the palette (no accent fill on taskbar or title bars)
   [switch] $Colors,
+  # 1 px window frames in the palette (accent on the focused window), Terminal centred, AltSnap Win+drag (frames.ps1)
+  [switch] $Frames,
   # also run the parts that need administrator rights (drive icons, sharp sign-in screen); asks via UAC
   [switch] $Admin,
   # all: Orrery colours and font on every Terminal profile (cmd, PowerShell, WSL) · orrery: only the Orrery profile
@@ -482,6 +484,11 @@ if ($Admin) {
     $proc = Start-Process powershell.exe -Verb RunAs -ArgumentList $adminArgs -Wait -PassThru
     if ($proc.ExitCode -eq 0) { Ok "administrator parts done" } else { Say "administrator parts failed (exit $($proc.ExitCode))" }
   } catch { Say "administrator rights declined: drive icons and sign-in screen left unchanged" }
+}
+
+# ── window frames, Terminal placement, AltSnap (frames.ps1, its own record and uninstall) ─────────────
+if ($Frames) {
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Here 'frames.ps1') -Palette $Palette
 }
 
 # ── browser homepage: tell it this machine's palette and host (web/apps/homepage/dist/system.js) ───────
