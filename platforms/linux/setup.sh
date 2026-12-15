@@ -112,6 +112,12 @@ gset() {   # gsettings with the previous value recorded once
   run gsettings set "$schema" "$key" "$value"
 }
 
+# palette ground as "r,g,b", read from the generated kitty theme (background #rrggbb)
+ground_rgb() {
+  local h; h=$(grep -m1 -E '^background[[:space:]]+#' "$HERE/dist/palette-$1/rice/kitty/kitty.conf" | grep -oE '#[0-9A-Fa-f]{6}')
+  printf '%d,%d,%d' "0x${h:1:2}" "0x${h:3:2}" "0x${h:5:2}"
+}
+
 restart_desktop() {
   [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || { warn "no graphical session found: log out and in to see the changes"; return; }
   run pkill -u "$UID" -x conky || true
@@ -142,7 +148,11 @@ if (( UNINSTALL )); then
     case "$kind" in
       kconfig) if [[ "$old" == __absent__ ]]; then run kwriteconfig6 --file "$f" --group "$g" --key "$k" --delete; else run kwriteconfig6 --file "$f" --group "$g" --key "$k" "$old"; fi ;;
       gsettings) [[ "$old" == __absent__ ]] || run gsettings set "$f" "$k" "$old" ;;
-      wallpaper) [[ "$old" == __absent__ ]] || { command -v plasma-apply-wallpaperimage >/dev/null && run plasma-apply-wallpaperimage "$old" >/dev/null 2>&1 || true; } ;;
+      wallpaper)
+        [[ "$old" == __absent__ ]] && continue
+        if [[ "$f" == org.kde.color ]]; then key=Color; else key=Image; f=org.kde.image; fi
+        js="desktops().forEach(function(d){d.wallpaperPlugin='$f';d.currentConfigGroup=['Wallpaper','$f','General'];d.writeConfig('$key','$old')})"
+        run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null 2>&1 || warn "wallpaper: restore it in System Settings ($f $old)" ;;
     esac
   done < "$SETTINGS"
   ok "settings restored"
@@ -262,28 +272,38 @@ if [[ -f "$HOME/.zshrc" ]] || command -v zsh >/dev/null; then
 fi
 
 hdr "WALLPAPER"
-# R5: Plasma takes wallpapers from images (gsettings / dconf have no effect on it)
-if [[ "$WALL" != keep ]]; then
-  case "$WALL" in
-    flat) img="$REPO/assets/wallpapers/flat/ground-$PALETTE.png" ;;
-    orrery) img="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png" ;;
-    engine) img="$REPO/assets/wallpapers/engine/orrery3d-$PALETTE-3840x2160.png" ;;
-  esac
-  [[ -f "$img" ]] || die "missing $img"
-  dest="$HOME/.local/share/orrery/wallpaper-$WALL-$PALETTE.png"
-  put_raw "$img" "$dest"
-  if command -v plasma-apply-wallpaperimage >/dev/null && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
-    if ! grep -q '^wallpaper' "$SETTINGS"; then
-      old=$(grep -m1 '^Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2- | sed 's|^file://||' || true)
-      (( DRY )) || printf 'wallpaper\t-\t-\t-\t%s\n' "${old:-__absent__}" >> "$SETTINGS"
-    fi
-    if (( DRY )); then echo "  DRY  plasma-apply-wallpaperimage $dest"
-    else plasma-apply-wallpaperimage "$dest" >/dev/null && ok "wallpaper: $WALL ($(basename "$img"))"; fi
-  else
-    warn "Plasma not reachable: set $dest in System Settings → Wallpaper"
-  fi
-else
+# R5: Plasma's wallpaper is set through Plasma itself (gsettings / dconf have no effect on it)
+plasma_js() { run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null; }
+if [[ "$WALL" == keep ]]; then
   ok "wallpaper kept"
+elif ! command -v qdbus6 >/dev/null || [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+  warn "Plasma not reachable: set the wallpaper in System Settings → Wallpaper"
+else
+  if ! grep -q '^wallpaper' "$SETTINGS"; then
+    # previous wallpaper: its plugin (image, plain colour, …) and its image or colour
+    A="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    plug=$(grep -m1 '^wallpaperplugin=' "$A" 2>/dev/null | cut -d= -f2- || true)
+    val=$(grep -m1 '^Image=' "$A" 2>/dev/null | cut -d= -f2- || true)
+    [[ "$plug" == org.kde.color ]] && val=$(grep -m1 '^Color=' "$A" 2>/dev/null | cut -d= -f2- || true)
+    (( DRY )) || printf 'wallpaper	%s	-	-	%s
+' "${plug:-org.kde.image}" "${val:-__absent__}" >> "$SETTINGS"
+  fi
+  if [[ "$WALL" == flat ]]; then
+    # the palette ground as Plasma's plain-colour wallpaper
+    rgb=$(ground_rgb "$PALETTE")
+    plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.kde.color';d.currentConfigGroup=['Wallpaper','org.kde.color','General'];d.writeConfig('Color','$rgb')})"
+    ok "wallpaper: flat, palette $PALETTE ground ($rgb)"
+  else
+    case "$WALL" in
+      orrery) img="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png" ;;
+      engine) img="$REPO/assets/wallpapers/engine/orrery3d-$PALETTE-3840x2160.png" ;;
+    esac
+    [[ -f "$img" ]] || die "missing $img"
+    dest="$HOME/.local/share/orrery/wallpaper-$WALL-$PALETTE.png"
+    put_raw "$img" "$dest"
+    plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.kde.image';d.currentConfigGroup=['Wallpaper','org.kde.image','General'];d.writeConfig('Image','file://$dest')})"
+    ok "wallpaper: $WALL ($(basename "$img"))"
+  fi
 fi
 
 (( DRY )) || printf 'prev_palette=%s\nprev_host=%s\nprev_wall=%s\n' "$PALETTE" "$HOST" "$WALL" > "$CHOICES"
