@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Any answer can be given as a parameter to skip its question:
-    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper flat -Backdrop yes -LockScreen yes -Icons yes -Colors yes -Admin no -Terminal all -Fastfetch yes
+    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper engine -Moving yes -LockScreen yes -Icons yes -Colors yes -Admin no -Terminal all -Fastfetch yes
   -DryRun prints the install command instead of running it.
 #>
 [CmdletBinding()]
@@ -14,7 +14,7 @@ param(
   [ValidateSet('a', 'b', 'c')] [string] $Palette,
   [ValidateSet('main', 'sides')] [string] $Layout,
   [ValidateSet('flat', 'orrery', 'engine', 'mark', 'keep')] [string] $Wallpaper,
-  [ValidateSet('yes', 'no')] [string] $Backdrop,
+  [ValidateSet('yes', 'no')] [string] $Moving,
   [ValidateSet('yes', 'no')] [string] $LockScreen,
   [ValidateSet('yes', 'no')] [string] $Icons,
   [ValidateSet('yes', 'no')] [string] $Colors,
@@ -133,13 +133,15 @@ if (-not $Wallpaper) {
   $Wallpaper = @{ '1' = 'flat'; '2' = 'orrery'; '3' = 'engine'; '4' = 'mark'; '5' = 'keep' }[$c]
 }
 Line ' OK ' 'WALLPAPER' $Wallpaper.ToUpper()
-if (-not $Backdrop) {
-  Write-Host "  A moving orrery (sun, five planets, the Moon) can turn slowly behind the panels on the main screen." -ForegroundColor DarkGray
-  Write-Host "  It shows what the ORBIT panel shows, so with it the ORBIT panel is left out." -ForegroundColor DarkGray
-  do { $c = (Ask 'Add the moving orrery? Y or N' 'N').ToUpper() } until ($c -in 'Y', 'N')
-  $Backdrop = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
+if ($Wallpaper -notin 'flat', 'orrery', 'engine') { $Moving = 'no' }
+if (-not $Moving) {
+  $what = @{ engine = 'the planets travel along the 3D orbits'; orrery = 'the 2D orrery turns'; flat = 'a 2D orrery turns on the ground colour' }[$Wallpaper]
+  Write-Host "  The wallpaper can move on the main screen: $what (time-lapse, 1 year = 4 min)." -ForegroundColor DarkGray
+  Write-Host "  The other screens then show the ground colour, and the ORBIT panel is left out (it shows the same thing)." -ForegroundColor DarkGray
+  do { $c = (Ask 'Make it move? Y or N' 'N').ToUpper() } until ($c -in 'Y', 'N')
+  $Moving = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
 }
-Line ' OK ' 'MOVING ORRERY' $Backdrop.ToUpper()
+Line ' OK ' 'MOVING' $Moving.ToUpper()
 if (-not $LockScreen) {
   Write-Host "  The lock screen (and the sign-in screen behind it) can show the orrery on the palette ground." -ForegroundColor DarkGray
   do { $c = (Ask 'Use the Orrery lock screen? Y or N' 'Y').ToUpper() } until ($c -in 'Y', 'N')
@@ -196,7 +198,7 @@ $runArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $He
           '-HostCode', $HostCode, '-Palette', $Palette, '-Layout', $Layout, '-Wallpaper', $Wallpaper)
 if ($Terminal) { $runArgs += '-Terminal', $Terminal }
 if ($Fastfetch -eq 'no') { $runArgs += '-NoFastfetch' }
-if ($Backdrop -eq 'yes') { $runArgs += '-Backdrop' }
+if ($Moving -eq 'yes') { $runArgs += '-Moving' }
 if ($LockScreen -eq 'yes') { $runArgs += '-LockScreen' }
 if ($Icons -eq 'yes') { $runArgs += '-Icons' }
 if ($Colors -eq 'yes') { $runArgs += '-Colors' }

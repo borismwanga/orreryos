@@ -58,9 +58,12 @@ All decisions: `docs/architecture/decisions.md`.
   dock auto-hide, Orrery icons, SDDM, Plymouth, splash after login. Windows got the same 1 px frames (`frames.ps1`).
 - **Wallpapers on every desktop (2026-12-15):** flat · orrery (2D) · engine (3D orrery) · mark (3D ARM logo, new) on
   Windows (one image per screen) and Linux; a moving orrery on both: Rainmeter Backdrop on Windows, a Plasma
-  wallpaper plugin on Linux (`--wallpaper moving`). With a moving wallpaper the ORBIT panel is left out
-  (`-KeepOrbit` / `--keep-orbit` keeps it). Windows per-screen setting tested on 0xD01; **Linux plugin not yet
-  tested on 0xL13** (laptop offline).
+  wallpaper plugin on Linux. `-Moving` / `--moving` makes the chosen wallpaper itself move: engine → the 3D orrery
+  with the planets drawn live through the engine camera's projection (`engine/wallpapers.mjs --moving`; Rainmeter
+  skin `Moving3D` + Lua, Plasma plugin engine mode); orrery/flat → the 2D orrery. With it the ORBIT panel is left
+  out (`-KeepOrbit` / `--keep-orbit` keeps it). Installed and running on 0xD01 (no script errors, ~7 % of one core);
+  the Plasma paint code checked in a browser harness; **Linux plugin not yet tested on 0xL13** (laptop offline).
+  Still to do: the mark (3D logo) turning, from the boot splash's turntable frames.
 
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).

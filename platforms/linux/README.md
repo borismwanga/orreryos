@@ -30,9 +30,11 @@ sudo apt install conky-all plank kitty curl fonts-jetbrains-mono starship fastfe
 
 Unattended: `bash platforms/linux/setup.sh --palette a --host 0xL13 --wallpaper engine --yes`.
 Wallpapers: `flat` (the palette's ground) · `orrery` (2D, today's planet positions) · `engine` (3D orrery) ·
-`mark` (3D ARM logo) · `moving` (the orrery in motion) · `keep`.
-`moving` is a Plasma wallpaper plugin, so it is also listed in System Settings → Wallpaper as "Orrery A (moving)".
-It shows what the ORBIT panel shows, so ORBIT is left out with it; `--keep-orbit` keeps it.
+`mark` (3D ARM logo) · `keep`. Add `--moving` to make it move (the guided setup asks): with `engine` the planets, the
+Moon and Saturn's ring travel along the 3D orbits (drawn live through the engine camera's projection); with `orrery` or
+`flat` the 2D orrery turns. Both start from today's real positions, 1 year = 4 min, with the simulated date in the
+caption. It is a Plasma wallpaper plugin, also listed in System Settings → Wallpaper as "Orrery A (moving)". The ORBIT
+panel is left out with it (it shows the same thing); `--keep-orbit` keeps it.
 `--dry-run` prints what would change; `--no-colors` / `--no-icons` leave Plasma's colours / icons alone.
 Re-running keeps your first backups and reuses your last choices.
 

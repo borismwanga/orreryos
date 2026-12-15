@@ -24,9 +24,12 @@ param(
   # engine: the 3D orrery · mark: the 3D ARM logo · keep: don't touch. Images are set per screen (portrait screens
   # get the portrait version).
   [ValidateSet('flat', 'orrery', 'engine', 'mark', 'keep')] [string] $Wallpaper = 'flat',
-  # a moving orrery behind the panels, centred on the main screen (Rainmeter skin Orrery\Backdrop)
-  [switch] $Backdrop,
-  # with -Backdrop the ORBIT panel is left out (the moving orrery already shows it); -KeepOrbit keeps it
+  # the wallpaper itself moves, on the main screen (the other screens get the palette ground):
+  #   engine → the 3D orrery, its planets drawn live on the engine's orbits (Rainmeter skin Orrery\Moving3D)
+  #   orrery or flat → the 2D orrery (Orrery\Backdrop). The ORBIT panel is left out (it shows the same thing).
+  [switch] $Moving,
+  [switch] $Backdrop,    # older name for -Moving
+  # with -Moving, keep the ORBIT panel too
   [switch] $KeepOrbit,
   # lock screen (and so the sign-in screen) shows the orrery on the palette ground (assets/wallpapers)
   [switch] $LockScreen,
@@ -45,6 +48,10 @@ param(
   [switch] $NoWallpaper   # same as -Wallpaper keep (kept for older commands)
 )
 if ($NoWallpaper) { $Wallpaper = 'keep' }
+if ($Backdrop) { $Moving = $true }
+if ($Moving -and $Wallpaper -in 'mark', 'keep') { Write-Host "  ──  -Moving works with engine, orrery or flat: $Wallpaper stays still" -ForegroundColor Gray; $Moving = $false }
+# which skin moves: the 3D live layer for engine, the 2D Backdrop otherwise
+$MovingSkin = if (-not $Moving) { $null } elseif ($Wallpaper -eq 'engine') { 'Orrery\Moving3D' } else { 'Orrery\Backdrop' }
 $ErrorActionPreference = 'Stop'
 
 # ── output in the Orrery grammar ─────────────────────────────────────────────
@@ -234,10 +241,33 @@ $pos = [ordered]@{
   'Orrery\Chrono' = @{ X = $left.Left + 30;     Y = $left.Bottom - 40;   AX = '0%';   AY = '100%' }
   'Orrery\Orbit'  = @{ X = $right.Right - 20;   Y = $right.Bottom - 20;  AX = '100%'; AY = '100%' }
 }
-if ($Backdrop -and -not $KeepOrbit) { $pos.Remove('Orrery\Orbit') }   # the moving orrery shows the same thing
-if ($Backdrop) {
+if ($Moving -and -not $KeepOrbit) { $pos.Remove('Orrery\Orbit') }   # the moving wallpaper shows the same thing
+$b = $primary.Bounds
+if ($MovingSkin -eq 'Orrery\Moving3D') {
+  # the engine data closest to the main screen (exact size if there is one); the image fills the screen like Windows'
+  # "fill" style, so the live layer scales and centres the same way: K = max(screen / image), centred
+  $sizes = '3840x2160', '2560x1440', '1920x1080', '1080x1920'
+  $want = "$($b.Width)x$($b.Height)"
+  $MovingSize = if ($sizes -contains $want) { $want } elseif ($b.Height -gt $b.Width) { '1080x1920' } else { '3840x2160' }
+  $jsonFile = Join-Path $Repo "assets\wallpapers\engine\orrery3d-moving-$MovingSize.json"
+  if (-not (Test-Path $jsonFile)) { Fail "missing $jsonFile (node engine/wallpapers.mjs --moving)" }
+  $json = Get-Content $jsonFile -Raw
+  $live = $json | ConvertFrom-Json
+  $k = [Math]::Max($b.Width / $live.W, $b.Height / $live.H)
+  $inv = [Globalization.CultureInfo]::InvariantCulture
+  $n = { param($v) ([double]$v).ToString('0.###', $inv) }
+  $u = [Math]::Min($live.W, $live.H) / 1440 * $k
+  [IO.File]::WriteAllText((Join-Path $skins '@Resources\Moving3D.inc'), (@('[Variables]',
+    "SW=$($b.Width)", "SH=$($b.Height)", "K=$(& $n $k)",
+    "OffX=$(& $n (($b.Width - $live.W * $k) / 2))", "OffY=$(& $n (($b.Height - $live.H * $k) / 2))",
+    "LabelSize=$(& $n ($live.label * $k * 0.75))", "CaptionSize=$(& $n (12 * $u * 0.75))") -join "`r`n"), [Text.Encoding]::Unicode)
+  # the same data as a Lua table (JSON arrays and keys → Lua), read by @Resources\Scripts\moving3d.lua
+  $lua = 'return ' + ($json -replace '\[', '{' -replace '\]', '}' -replace '"(\w+)":', '$1=')
+  [IO.File]::WriteAllText((Join-Path $skins '@Resources\Moving3D-data.lua'), $lua, (New-Object Text.UTF8Encoding($false)))
+  $pos['Orrery\Moving3D'] = @{ X = $b.Left; Y = $b.Top; AX = '0%'; AY = '0%'; Order = -10 }
+}
+if ($MovingSkin -eq 'Orrery\Backdrop') {
   # centred on the main screen, 92% of its height, drawn behind the panels (lowest LoadOrder)
-  $b = $primary.Bounds
   $pos['Orrery\Backdrop'] = @{ X = $b.Left + [int]($b.Width / 2); Y = $b.Top + [int]($b.Height / 2); AX = '50%'; AY = '50%'; Order = -10 }
   [IO.File]::WriteAllText((Join-Path $skins '@Resources\Screen.inc'), "[Variables]`r`nSize=$([int]($b.Height * 0.92))`r`n", [Text.Encoding]::Unicode)
 }
@@ -271,7 +301,7 @@ $layoutDir = Join-Path $rmData 'Layouts\Orrery'
 New-Item -ItemType Directory -Force $layoutDir | Out-Null
 [IO.File]::WriteAllText((Join-Path $layoutDir 'Rainmeter.ini'), ($ini -join "`r`n"), [Text.Encoding]::Unicode)
 Start-Process $Rainmeter -ArgumentList '!LoadLayout', 'Orrery'
-Ok "rainmeter layout '$Layout' loaded$(if ($Backdrop) { ' + moving orrery' })$(if ($Backdrop -and -not $KeepOrbit) { ' (ORBIT panel left out)' })"
+Ok "rainmeter layout '$Layout' loaded$(if ($MovingSkin) { " + $MovingSkin" })$(if ($Moving -and -not $KeepOrbit) { ' (ORBIT panel left out)' })"
 
 # ── wallpaper: the palette's ground, or an Orrery image per screen ──────────
 if ($Wallpaper -ne 'keep') {
@@ -292,11 +322,12 @@ if ($Wallpaper -ne 'keep') {
   Set-ItemProperty $desk -Name TileWallpaper -Value '0'
   Add-Type -Namespace Orrery -Name Wall -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d);'
   [void][Orrery.Wall]::SystemParametersInfo(0x14, 0, $wall, 3)
-  if ($Wallpaper -eq 'flat') { Ok "wallpaper $($pal.bg)" }
+  if ($Wallpaper -eq 'flat' -and -not $Moving) { Ok "wallpaper $($pal.bg)" }
   else {
-    # an image per screen through Windows' IDesktopWallpaper: landscape screens get the 4K image, portrait the 1080x1920
+    # an image per screen through Windows' IDesktopWallpaper: landscape screens get the 4K image, portrait the 1080x1920.
+    # Moving: the main screen gets the moving wallpaper's still layer (engine) or the ground; the others the ground.
     $src = @{ orrery = 'assets\wallpapers\png\orrery-{0}-{1}.png'; engine = 'assets\wallpapers\engine\orrery3d-{0}-{1}.png'
-              mark = 'assets\wallpapers\engine\mark3d-{0}-{1}.png' }[$Wallpaper]
+              mark = 'assets\wallpapers\engine\mark3d-{0}-{1}.png'; flat = '' }[$Wallpaper]
     Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
 [StructLayout(LayoutKind.Sequential)] public struct OrreryRect { public int Left, Top, Right, Bottom; }
@@ -314,9 +345,9 @@ interface IOrreryDesktopWallpaper {
 // PowerShell can't call this COM interface itself: plain functions around it
 public static class OrreryWallpaper {
   static IOrreryDesktopWallpaper Get() { return (IOrreryDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD"))); }
-  public static string[] Screens() {   // id|width|height per screen
+  public static string[] Screens() {   // id|width|height|left|top per screen
     var w = Get(); uint n = w.GetMonitorDevicePathCount(); var o = new string[n];
-    for (uint i = 0; i < n; i++) { string id = w.GetMonitorDevicePathAt(i); var r = w.GetMonitorRECT(id); o[i] = id + "|" + (r.Right - r.Left) + "|" + (r.Bottom - r.Top); }
+    for (uint i = 0; i < n; i++) { string id = w.GetMonitorDevicePathAt(i); var r = w.GetMonitorRECT(id); o[i] = id + "|" + (r.Right - r.Left) + "|" + (r.Bottom - r.Top) + "|" + r.Left + "|" + r.Top; }
     return o;
   }
   public static void Set(string id, string path) { var w = Get(); w.SetPosition(4); w.SetWallpaper(id, path); }   // 4 = fill
@@ -324,16 +355,20 @@ public static class OrreryWallpaper {
 '@ -ErrorAction SilentlyContinue
     $set = @()
     foreach ($scr in [OrreryWallpaper]::Screens()) {
-      $id, $w, $h = $scr.Split('|')
-      $size = if ([int]$h -gt [int]$w) { '1080x1920' } else { '3840x2160' }
-      $file = Join-Path $Repo ($src -f $Palette, $size)
+      $id, $w, $h, $x, $y = $scr.Split('|')
+      $isMain = [int]$x -eq $primary.Bounds.Left -and [int]$y -eq $primary.Bounds.Top
+      if ($Moving -and -not ($isMain -and $MovingSkin -eq 'Orrery\Moving3D')) {
+        [OrreryWallpaper]::Set($id, $wall); $set += 'ground'; continue
+      }
+      $size = if ($Moving) { $MovingSize } elseif ([int]$h -gt [int]$w) { '1080x1920' } else { '3840x2160' }
+      $file = Join-Path $Repo $(if ($Moving) { "assets\wallpapers\engine\orrery3d-moving-{0}-{1}.png" -f $Palette, $size } else { $src -f $Palette, $size })
       if (-not (Test-Path $file)) { Fail "missing $file" }
-      $dest = Join-Path $State "wallpaper-$Wallpaper-$Palette-$size.png"
+      $dest = Join-Path $State "wallpaper-$Wallpaper$(if ($Moving) { '-moving' })-$Palette-$size.png"
       Copy-Item $file $dest -Force
       [OrreryWallpaper]::Set($id, $dest)
       $set += $size
     }
-    Ok "wallpaper $Wallpaper, palette $Palette, per screen ($($set -join ', '))"
+    Ok "wallpaper $Wallpaper$(if ($Moving) { ' (moving on the main screen)' }), palette $Palette, per screen ($($set -join ', '))"
   }
 }
 

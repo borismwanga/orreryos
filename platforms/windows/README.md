@@ -10,7 +10,7 @@ fully reversible.
 | Prompt | Starship, same config as Linux (only loaded inside the Orrery profile) | `../shared/src/starship.toml` |
 | System info | fastfetch, same config as Linux | `../shared/src/fastfetch/config.jsonc` |
 | Wallpaper | flat palette ground, or an Orrery image per screen (2D orrery, 3D orrery, 3D ARM logo; portrait screens get the portrait version) | `install.ps1`, images from `assets/wallpapers` |
-| Moving orrery (optional) | Rainmeter skin: Sun, Mercury–Jupiter on real period ratios (Earth = 240 s), Moon, Earth in the accent colour; sized to 92% of the main screen's height. It shows what ORBIT shows, so ORBIT is left out with it (`-KeepOrbit` keeps it) | `src/rainmeter/Orrery/Backdrop/` |
+| Moving wallpaper (optional, `-Moving`) | The chosen wallpaper moves on the main screen; the other screens show the ground. **engine**: the engine's still layer (orbits and the Sun) with the planets, the Moon and Saturn's ring drawn live through the engine camera's projection, from today's real positions, 1 year = 4 min (skin `Moving3D`, ~7 % of one core). **orrery / flat**: the 2D orrery (skin `Backdrop`). ORBIT is left out (`-KeepOrbit` keeps it) | `src/rainmeter/Orrery/Moving3D/`, `Backdrop/` |
 
 ## Install
 **Double-click `Install Orrery.cmd`.** The guided setup:
@@ -50,8 +50,8 @@ powershell -ExecutionPolicy Bypass -File platforms\windows\uninstall.ps1
 | `-Layout` | `main`: four corners of the primary screen · `sides`: PROCS/CHRONO on the leftmost screen, SYS/ORBIT on the rightmost | `main` |
 | `-HostCode` | e.g. `0xD01` | remembered |
 | `-Wallpaper` | `flat` (palette ground) · `orrery` (2D) · `engine` (3D orrery) · `mark` (3D ARM logo) · `keep` | `flat` |
-| `-Backdrop` | moving orrery centred on the main screen, behind the panels; leaves the ORBIT panel out | off |
-| `-KeepOrbit` | with `-Backdrop`, keep the ORBIT panel too | off |
+| `-Moving` | the wallpaper moves (engine: 3D planets on the orbits; orrery/flat: the 2D orrery); leaves the ORBIT panel out. `-Backdrop` is the older name | off |
+| `-KeepOrbit` | with `-Moving`, keep the ORBIT panel too | off |
 | `-LockScreen` | lock screen (and the blurred sign-in background) shows the orrery still for the palette | off |
 | `-Colors` | dark mode + Windows accent from the palette (A: its key grey, B/C: blue); no accent fill on taskbar or title bars | off |
 | `-Admin` | also run `admin.ps1` elevated (UAC prompt): Orrery drive icons, sign-in screen without blur | off |

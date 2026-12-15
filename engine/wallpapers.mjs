@@ -2,6 +2,10 @@
 // Engine wallpapers: a 3D scene (hidden-line) on each palette's ground, for desktops and phones.
 //   node engine/wallpapers.mjs [--scene orrery|mark] [--date YYYY-MM-DD]
 //     → assets/wallpapers/engine/<scene>3d-<palette>-<W>x<H>.png   (orrery: real positions for the date; mark: the ARM logo)
+//   node engine/wallpapers.mjs --moving
+//     → orrery3d-moving-<palette>-<W>x<H>.png  the moving wallpaper's still layer: orbits and the Sun, no caption
+//       orrery3d-moving-<W>x<H>.json          what the live layer needs: the camera projection already placed in
+//       wallpaper pixels, the planets' elements, the Moon, Saturn's ring (drawn by the Plasma plugin and Rainmeter)
 // Blender renders the scene at each exact size (so lines and labels are sharp), then the drawing is placed in the
 // lower part of the frame: the top stays free for the clock (lock screens, iOS), like assets/wallpapers.
 
@@ -16,7 +20,9 @@ const ROOT = path.resolve(HERE, '..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
 const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64');
 const dateArg = process.argv.includes('--date') ? ['--date', process.argv[process.argv.indexOf('--date') + 1]] : [];
+const MOVING = process.argv.includes('--moving');
 const SCENE = process.argv.includes('--scene') ? process.argv[process.argv.indexOf('--scene') + 1] : 'orrery';
+if (MOVING && SCENE !== 'orrery') throw new Error('--moving is for the orrery');
 if (!['orrery', 'mark'].includes(SCENE)) throw new Error(`unknown scene ${SCENE} (orrery or mark)`);
 const CAPTION = { orrery: date => `HELIOCENTRIC · ${date} · SUN → SATURN · NOT TO SCALE`, mark: () => 'ARM MARK · 3D · HIDDEN-LINE' }[SCENE];
 const OUT = path.join(ROOT, 'assets/wallpapers/engine');
@@ -32,14 +38,18 @@ const SIZES = [
 
 fs.mkdirSync(OUT, { recursive: true });
 let date = '';
-for (const { W, H, s, cy, footer } of SIZES) {
-  const name = `${SCENE}-wall-${W}x${H}`;
+for (const { W, H, s, cy, footer: withFooter } of SIZES) {
+  if (MOVING && W === 1290) continue;     // phones have no live wallpaper
+  const footer = withFooter && !MOVING;   // the moving wallpaper draws its caption live (simulated date)
+  const name = `${SCENE}-wall-${MOVING ? 'moving-' : ''}${W}x${H}`;
+  const file = `${SCENE}3d${MOVING ? '-moving' : ''}`;
   // landscape renders use a wide frame; portrait ones a frame as wide as the screen with the scene fitted to it
   // render frame: the orrery spans the width; the mark is an emblem, a square of ~55 % of the short side
   const side = Math.round(Math.min(W, H) * 0.55);
   const [rw, rhgt] = SCENE === 'mark' ? [side, side] : [W, Math.round(H > W ? W * 0.62 : H)];
   const sc = SCENE === 'mark' ? 1 : s, cyy = SCENE === 'mark' ? (H > W ? 0.6 : 0.56) : cy;
-  execFileSync(process.execPath, [path.join(HERE, 'build.mjs'), SCENE, '--size', `${rw}x${rhgt}`, '--name', name, ...dateArg], { stdio: 'ignore' });
+  execFileSync(process.execPath, [path.join(HERE, 'build.mjs'), SCENE, '--size', `${rw}x${rhgt}`, '--name', name, ...dateArg,
+    ...(MOVING ? ['--bodies', 'none'] : [])], { stdio: 'ignore' });
   const meta = JSON.parse(fs.readFileSync(path.join(HERE, 'out', name, 'lines.json'), 'utf8'));
   date = meta.meta?.date ?? date;
   const rh = meta.height;
@@ -56,9 +66,17 @@ for (const { W, H, s, cy, footer } of SIZES) {
 ${footer ? `<text x="${m}" y="${H - m - 18 * u}" font-size="${12 * u}" fill="${t.header}">// ORRERY OS ${tokens.version} — ENGINE</text>
 <text x="${m}" y="${H - m}" font-size="${12 * u}" fill="${t.muted}">${CAPTION(date)}</text>` : ''}
 </svg>`;
-    rasterise(svg, W, H, path.join(OUT, `${SCENE}3d-${pal}-${W}x${H}.png`));
+    rasterise(svg, W, H, path.join(OUT, `${file}-${pal}-${W}x${H}.png`));
   }
-  console.log(`wrote  wallpapers/engine/${SCENE}3d-{a,b,c}-${W}x${H}.png`);
+  if (MOVING) {
+    // render pixel (px, py) lands on wallpaper pixel (tx + sc·px, ty + sc·py); line weights as style.mjs (hidden-line)
+    const tx = (W - rw * sc) / 2, ty = H * cyy - (rh * sc) / 2, k = Math.min(rw, rh) / 1000 * sc;
+    const live = { W, H, renderW: rw, renderH: rh, tx: +tx.toFixed(2), ty: +ty.toFixed(2), scale: sc,
+      line: +(1.3 * k).toFixed(3), lineSignal: +(1.6 * k).toFixed(3), label: +(12 * k).toFixed(2), ...meta.meta.live };
+    delete live.check_px;
+    fs.writeFileSync(path.join(OUT, `${file}-${W}x${H}.json`), JSON.stringify(live));
+  }
+  console.log(`wrote  wallpapers/engine/${file}-{a,b,c}-${W}x${H}.png${MOVING ? ` + ${file}-${W}x${H}.json` : ''}`);
 }
-if (SCENE === 'orrery') fs.writeFileSync(path.join(OUT, 'DATE'), `${date}\n`);
+if (SCENE === 'orrery' && !MOVING) fs.writeFileSync(path.join(OUT, 'DATE'), `${date}\n`);
 cleanup();

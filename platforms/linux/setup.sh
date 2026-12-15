@@ -8,9 +8,10 @@
 #   add --dry-run to print what would change · --no-colors / --no-icons leave Plasma's colours / icons alone
 #   --hyprland also installs the Hyprland + Waybar configs (not part of V1)
 #
-# Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · mark (3D ARM logo) ·
-# moving (the orrery in motion, a Plasma wallpaper plugin) · keep. With moving, the ORBIT panel is left out (the
-# wallpaper shows the same thing); --keep-orbit keeps it.
+# Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · mark (3D ARM logo) · keep.
+# --moving makes it move (a Plasma wallpaper plugin): engine → the planets travel along the 3D orbits; orrery or
+# flat → the 2D orrery turns. The ORBIT panel is then left out (it shows the same thing); --keep-orbit keeps it.
+# (--wallpaper moving is short for --wallpaper flat --moving.)
 # State and backups: ~/.config/orrery/ (manifest of every file written, previous settings, backups).
 set -euo pipefail
 
@@ -22,7 +23,7 @@ MANIFEST="$STATE/files.tsv"       # path <TAB> 1 if it existed before (backed up
 SETTINGS="$STATE/settings.tsv"    # kind <TAB> file/schema <TAB> group <TAB> key <TAB> previous value (__absent__)
 CHOICES="$STATE/choices"
 
-PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1 HYPR=0 KEEP_ORBIT=0
+PALETTE="" HOST="" WALL="" MOVING="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1 HYPR=0 KEEP_ORBIT=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --palette) PALETTE="$2"; shift 2 ;;
@@ -34,8 +35,10 @@ while [[ $# -gt 0 ]]; do
     --no-colors) COLORS=0; shift ;;
     --no-icons) ICONS=0; shift ;;
     --hyprland) HYPR=1; shift ;;
+    --moving) MOVING=1; shift ;;
+    --still) MOVING=0; shift ;;
     --keep-orbit) KEEP_ORBIT=1; shift ;;
-    -h|--help) sed -n 2,14p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,15p "$0"; exit 0 ;;
     *) echo "unknown option $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -214,6 +217,8 @@ fi
 PALETTE="${PALETTE:-${prev_palette:-a}}"
 HOST="${HOST:-${prev_host:-0xL13}}"
 WALL="${WALL:-${prev_wall:-flat}}"
+[[ "$WALL" == moving ]] && { WALL=flat; MOVING=1; }
+MOVING="${MOVING:-${prev_moving:-0}}"
 
 ask() {   # ask <var> <question> <allowed regex>
   local var="$1" q="$2" re="$3" ans
@@ -230,13 +235,19 @@ if (( ! YES )) && [[ -t 0 ]]; then
   echo "  Host code: shown in every panel header (screen size for one built-in screen, e.g. 0xL13 = 13\" laptop)"
   ask HOST "Host code?" "0x[A-Z][0-9A-Z]{1,5}"
   echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
-  echo "             mark (3D ARM logo) · moving (the orrery in motion; replaces the ORBIT panel) · keep"
-  ask WALL "Wallpaper?" "flat|orrery|engine|mark|moving|keep"
+  echo "             mark (3D ARM logo) · keep"
+  ask WALL "Wallpaper?" "flat|orrery|engine|mark|keep"
+  if [[ "$WALL" =~ ^(flat|orrery|engine)$ ]]; then
+    echo "  It can move: $( [[ "$WALL" == engine ]] && echo 'the planets travel along the 3D orbits' || echo 'the 2D orrery turns') (time-lapse, 1 year = 4 min)."
+    echo "  The ORBIT panel is then left out (it shows the same thing)."
+    MV=$( (( MOVING )) && echo y || echo n ); ask MV "Make it move? (y/n)" "y|n"; [[ "$MV" == y ]] && MOVING=1 || MOVING=0
+  fi
 fi
 [[ "$PALETTE" =~ ^(a|b|c)$ ]] || die "palette must be a, b or c"
-[[ "$WALL" =~ ^(flat|orrery|engine|mark|moving|keep)$ ]] || die "wallpaper must be flat, orrery, engine, mark, moving or keep"
+[[ "$WALL" =~ ^(flat|orrery|engine|mark|keep)$ ]] || die "wallpaper must be flat, orrery, engine, mark or keep"
+if (( MOVING )) && [[ ! "$WALL" =~ ^(flat|orrery|engine)$ ]]; then info "--moving works with flat, orrery or engine: $WALL stays still"; MOVING=0; fi
 # the moving wallpaper already shows the ORBIT panel's orrery
-ORBIT=1; [[ "$WALL" == moving ]] && (( ! KEEP_ORBIT )) && ORBIT=0
+ORBIT=1; if (( MOVING && ! KEEP_ORBIT )); then ORBIT=0; fi
 RICE="$HERE/dist/palette-$PALETTE/rice"
 [[ -d "$RICE" ]] || die "missing $RICE (run: node design-system/build/build.mjs)"
 
@@ -246,7 +257,7 @@ BAT=""; for b in /sys/class/power_supply/BAT{0,1,2}; do [[ -e "$b" ]] && { BAT=$
 # kitty opens at ~62 % x 65 % of the (first) screen
 SCREEN=$(xrandr --current 2>/dev/null | awk '/\*/ {print $1; exit}' || true); SCREEN="${SCREEN:-1920x1080}"
 KITTY_SIZE="$(( ${SCREEN%x*} * 62 / 100 )),$(( ${SCREEN#*x} * 65 / 100 ))"
-info "palette $PALETTE · host $HOST · wallpaper $WALL$( (( ORBIT )) || echo ' (no ORBIT panel)') · net $NET_IF · battery $BAT"
+info "palette $PALETTE · host $HOST · wallpaper $WALL$( (( MOVING )) && echo ', moving')$( (( ORBIT )) || echo ' (no ORBIT panel)') · net $NET_IF · battery $BAT"
 if (( ! YES )) && [[ -t 0 ]]; then read -r -p "  Apply? [Y/n] " go || true; [[ "${go:-y}" =~ ^[Yy] ]] || exit 0; fi
 
 hdr "FILES"
@@ -417,16 +428,31 @@ else
     (( DRY )) || printf 'wallpaper	%s	-	-	%s
 ' "${plug:-org.kde.image}" "${val:-__absent__}" >> "$SETTINGS"
   fi
-  if [[ "$WALL" == flat ]]; then
+  if (( MOVING )); then
+    # a Plasma wallpaper plugin (QML): also listed in System Settings → Wallpaper as "Orrery X (moving)"
+    W="$HOME/.local/share/plasma/wallpapers/org.orreryos.orrery"
+    put_dir "$HERE/dist/palette-$PALETTE/plasma-wallpaper" "$W"
+    mode=$( [[ "$WALL" == engine ]] && echo engine || echo orrery )
+    run sed -i "s/__MODE__/$mode/" "$W/contents/ui/main.qml"
+    if [[ "$mode" == engine ]]; then
+      # the still layer (orbits and the Sun) and the projection data, for landscape and portrait screens
+      E="$REPO/assets/wallpapers/engine"
+      for f in "$E/orrery3d-moving-3840x2160.json" "$E/orrery3d-moving-1080x1920.json"; do [[ -f "$f" ]] || die "missing $f (node engine/wallpapers.mjs --moving)"; done
+      run mkdir -p "$W/contents/images"
+      run cp "$E/orrery3d-moving-$PALETTE-3840x2160.png" "$W/contents/images/still-landscape.png"
+      run cp "$E/orrery3d-moving-$PALETTE-1080x1920.png" "$W/contents/images/still-portrait.png"
+      (( DRY )) || printf '// GENERATED by setup.sh from assets/wallpapers/engine/orrery3d-moving-*.json\n.pragma library\nvar landscape = %s\nvar portrait = %s\n' \
+        "$(cat "$E/orrery3d-moving-3840x2160.json")" "$(cat "$E/orrery3d-moving-1080x1920.json")" > "$W/contents/ui/engine.js"
+    fi
+    # switch away and back, so Plasma reloads the plugin when it was already the wallpaper
+    plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.kde.color'})"
+    plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.orreryos.orrery'})"
+    ok "wallpaper: $WALL, moving ($mode), palette $PALETTE$( (( ORBIT )) && echo ' (ORBIT panel kept)' || echo ' (ORBIT panel left out)')"
+  elif [[ "$WALL" == flat ]]; then
     # the palette ground as Plasma's plain-colour wallpaper
     rgb=$(ground_rgb "$PALETTE")
     plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.kde.color';d.currentConfigGroup=['Wallpaper','org.kde.color','General'];d.writeConfig('Color','$rgb')})"
     ok "wallpaper: flat, palette $PALETTE ground ($rgb)"
-  elif [[ "$WALL" == moving ]]; then
-    # a Plasma wallpaper plugin (QML): also listed in System Settings → Wallpaper as "Orrery X (moving)"
-    put_dir "$HERE/dist/palette-$PALETTE/plasma-wallpaper" "$HOME/.local/share/plasma/wallpapers/org.orreryos.orrery"
-    plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.orreryos.orrery'})"
-    ok "wallpaper: moving orrery, palette $PALETTE$( (( ORBIT )) && echo ' (ORBIT panel kept)' || echo ' (ORBIT panel left out)')"
   else
     case "$WALL" in
       orrery) img="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png" ;;
@@ -441,7 +467,7 @@ else
   fi
 fi
 
-(( DRY )) || printf 'prev_palette=%s\nprev_host=%s\nprev_wall=%s\n' "$PALETTE" "$HOST" "$WALL" > "$CHOICES"
+(( DRY )) || printf 'prev_palette=%s\nprev_host=%s\nprev_wall=%s\nprev_moving=%s\n' "$PALETTE" "$HOST" "$WALL" "$MOVING" > "$CHOICES"
 hdr "RELOAD"
 restart_desktop
 
