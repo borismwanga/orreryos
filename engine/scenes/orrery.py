@@ -90,4 +90,5 @@ def META(o):
     for name, (pos, r) in _state['bodies'].items():
         v, e = world_to_camera_view(sc, cam, pos), world_to_camera_view(sc, cam, pos + right * r)
         lab[name] = [round(v.x * o['w'], 1), round((1 - v.y) * o['h'], 1), round(abs(e.x - v.x) * o['w'], 1)]
-    return {'date': _state['date'], 'labels': lab, 'signal': ['EARTH']}
+    return {'date': _state['date'], 'labels': lab, 'signal': ['EARTH'],
+            'caption': f"HELIOCENTRIC · {_state['date']} · NOT TO SCALE"}

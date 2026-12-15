@@ -73,7 +73,7 @@ function svg(preset, pal, { draw = false, font = '' } = {}) {
       `<g font-size="${f(11 * u)}"><rect x="${f(bx)}" y="${f(by)}" width="${f(bw)}" height="${f(bh)}" fill="${t.bg}" stroke="${t.line}" stroke-width="${f(u)}"/>
 <line x1="${f(bx)}" y1="${f(by + bh / 2)}" x2="${f(bx + bw)}" y2="${f(by + bh / 2)}" stroke="${t.line}" stroke-width="${f(u)}"/>
 <text x="${f(bx + 14 * u)}" y="${f(by + 30 * u)}" fill="${t.header}">// ORRERY ENGINE · ${scene.toUpperCase()}</text>
-<text x="${f(bx + 14 * u)}" y="${f(by + 78 * u)}" fill="${t.muted}">HELIOCENTRIC · ${data.meta?.date ?? ''} · NOT TO SCALE</text></g>`;
+<text x="${f(bx + 14 * u)}" y="${f(by + 78 * u)}" fill="${t.muted}">${data.meta?.caption ?? 'ORRERY ENGINE'}</text></g>`;
   }
   const css = draw ? `<style>.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s cubic-bezier(.2,.6,.2,1) forwards}
 .fade{opacity:0;animation:fade 1.2s ease 1.6s forwards}text{opacity:0;animation:fade .8s ease 2.4s forwards}

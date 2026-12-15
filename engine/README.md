@@ -36,6 +36,13 @@ The accent marks the scene's signal object only (D13): an object with `obj["orre
 | Scene | |
 |---|---|
 | `orrery` | Sun, Mercury → Saturn at their real mean longitudes for the date, Saturn's ring, the Moon. Earth is the signal. Not to scale. |
+| `mark` | The ARM brand mark in 3D: the 240° arc as a tube, the arm, the sun; the planet is the signal. |
+| `probe` | A deep-space probe (illustration, no specific craft): decagonal bus, ribbed dish with its feed (signal), booms, power units, science platform. |
+| `earth` | Earth (0xD01) on its desk: tower and three screens, landscape between two portrait. Illustrative models; the main screen is the signal. |
+| `sol` | sol (0xS01) as a small server with four bays. Illustrative chassis; the status light is the signal. |
+
+Scenes share `scenes/_util.py` (primitives, and `frame()`, which aims the camera and then fits the projected scene
+to the frame with lens shift).
 
 A scene is a Python file with `build(opts) -> camera` that creates meshes (and optionally `META(opts)` for label
 anchors and `CREASE` for the crease angle). See `scenes/orrery.py`.

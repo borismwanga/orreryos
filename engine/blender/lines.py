@@ -29,6 +29,8 @@ def args():
 
 
 def load_scene(name):
+    if os.path.join(ENGINE, 'scenes') not in sys.path:
+        sys.path.insert(0, os.path.join(ENGINE, 'scenes'))   # so scenes can `import _util`
     path = os.path.join(ENGINE, 'scenes', f'{name}.py')
     spec = importlib.util.spec_from_file_location(f'scene_{name}', path)
     mod = importlib.util.module_from_spec(spec)
