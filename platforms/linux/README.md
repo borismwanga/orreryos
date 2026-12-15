@@ -160,3 +160,24 @@ Switching: log out → choose session at SDDM.
 | `Super+L` | Hyprlock |
 | `Print` | Screenshot selection (clipboard) |
 | `Shift+Print` | Screenshot full (clipboard) |
+
+## Setup (Phase 6)
+
+```bash
+bash platforms/linux/setup.sh                 # guided: palette, host code, wallpaper (flat · orrery · engine · keep)
+sudo bash platforms/linux/setup-system.sh     # login screen (SDDM) + boot splash (Plymouth); reuses the palette
+bash platforms/linux/setup.sh --uninstall     # everything back as it was (and setup-system.sh --uninstall)
+```
+
+`setup.sh` (no root) installs the rice and, on Plasma: the **colour scheme** Orrery A/B/C (switches Kvantum to
+Breeze, which follows colour schemes), the **icon theme** Orrery A/B/C (places, devices, a few system apps; the rest
+from your own theme), the **lock screen** (the orrery, real planet positions) and the **wallpaper**. It records every
+file and setting first (`~/.config/orrery/`), works over SSH (borrows the running Plasma session) and reloads the
+panels, dock, KWin and kitty. `--no-colors` / `--no-icons` skip those parts; `--dry-run` shows what would change.
+
+`setup-system.sh` (sudo) installs the **Orrery login theme** (mono clock, one panel, the orrery behind; test with
+`sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/orrery`) and the **boot splash** (`plymouth/`), adds
+`splash` to the kernel command line if missing, and records the previous state in `/var/lib/orrery`.
+
+Tested on 0xL13 (Debian 13, Plasma X11), 2026-12-15: install, re-install, uninstall; palettes A, B, C; panels,
+colours, icons, lock screen, login theme in test mode. The boot splash is tested by a reboot.

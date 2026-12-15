@@ -3,8 +3,9 @@
 _Last updated: 2026-12-15_
 
 ## Current phase
-**Phase 5 — Orrery Engine: done** (`engine/`). Next in the build order: Phase 6, Debian. Phases 1–4 done
-(Earth's Wake-on-LAN deferred); Apple design pass approved.
+**Phase 6 — Debian: in progress, tested on the laptop (0xL13) over SSH.** Guided `setup.sh` (backup/uninstall),
+R1–R8 and R10 fixed, ORBIT panel with real positions, Plasma colours, icons, lock screen per palette; SDDM login
+theme and Plymouth splash in `setup-system.sh` (sudo, awaiting first run + reboot). Phases 1–5 done.
 
 ## Rules (owner-confirmed)
 - **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
