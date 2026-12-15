@@ -25,8 +25,8 @@ WallpaperItem {
     readonly property color labelB: "#d9d9d9"
 
     // 2D: the system fills 92 % of the screen's short side (as the Windows Backdrop); rings are shares of R
-    readonly property real R: Math.min(width, height) * 0.46
-    readonly property real u: Math.max(1, R / 500)          // 1 at 1080p
+    readonly property real orbitR: Math.min(width, height) * 0.46
+    readonly property real u: Math.max(1, orbitR / 500)          // 1 at 1080p
     readonly property real cx: width / 2
     readonly property real cy: height / 2
 
@@ -46,7 +46,7 @@ WallpaperItem {
     function norm(d) { return (d % 360 + 360) % 360 }
     function at(p) {          // 2D position of planet p on screen
         const L = norm(p[1] + 360 / p[2] * days) * Math.PI / 180
-        return Qt.point(cx + Math.cos(L) * R * p[3], cy - Math.sin(L) * R * p[3])
+        return Qt.point(cx + Math.cos(L) * orbitR * p[3], cy - Math.sin(L) * orbitR * p[3])
     }
 
     Rectangle { anchors.fill: parent; color: root.ground }
@@ -68,7 +68,7 @@ WallpaperItem {
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             onPaint: {
-                const c = getContext("2d"), R = root.R, u = root.u, x = root.cx, y = root.cy
+                const c = getContext("2d"), R = root.orbitR, u = root.u, x = root.cx, y = root.cy
                 c.reset()
                 function ring(r, w, col) { c.beginPath(); c.lineWidth = w; c.strokeStyle = col; c.arc(x, y, r, 0, 2 * Math.PI); c.stroke() }
                 const outer = R * 1.12
