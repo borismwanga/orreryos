@@ -274,10 +274,11 @@ if [[ "$WALL" != keep ]]; then
   put_raw "$img" "$dest"
   if command -v plasma-apply-wallpaperimage >/dev/null && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
     if ! grep -q '^wallpaper' "$SETTINGS"; then
-      old=$(grep -m1 '^Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2- | sed 's|^file://||')
+      old=$(grep -m1 '^Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | cut -d= -f2- | sed 's|^file://||' || true)
       (( DRY )) || printf 'wallpaper\t-\t-\t-\t%s\n' "${old:-__absent__}" >> "$SETTINGS"
     fi
-    run plasma-apply-wallpaperimage "$dest" >/dev/null && ok "wallpaper: $WALL ($(basename "$img"))"
+    if (( DRY )); then echo "  DRY  plasma-apply-wallpaperimage $dest"
+    else plasma-apply-wallpaperimage "$dest" >/dev/null && ok "wallpaper: $WALL ($(basename "$img"))"; fi
   else
     warn "Plasma not reachable: set $dest in System Settings → Wallpaper"
   fi
