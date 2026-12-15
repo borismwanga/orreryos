@@ -129,6 +129,8 @@ if pgrep -f 'conky.*orbital.conf' >/dev/null 2>&1; then
     else
         check "STAGE.13 ORBIT" "$FAIL" "drift (type=$wtype, align=$align, want normal+below+mars)"
     fi
+elif [ ! -f "$HOME/.config/conky/orbital.conf" ] &&      grep -q '^wallpaperplugin=org.orreryos.orrery' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null; then
+    check "STAGE.13 ORBIT" "$OK" "shown by the moving wallpaper"
 else
     check "STAGE.13 ORBIT" "$FAIL" "not running"
 fi

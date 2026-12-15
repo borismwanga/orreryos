@@ -20,10 +20,14 @@ param(
   [ValidateSet('main', 'sides')] [string] $Layout = 'main',
   # Host code for panel headers, e.g. 0xD01. Remembered after the first install.
   [ValidatePattern('^0x[0-9A-Z]{2,5}$')] [string] $HostCode,
-  # flat: the palette's ground colour (A black, B dark blue, C charcoal) · keep: don't touch
-  [ValidateSet('flat', 'keep')] [string] $Wallpaper = 'flat',
+  # flat: the palette's ground colour (A black, B dark blue, C charcoal) · orrery: 2D, today's planet positions ·
+  # engine: the 3D orrery · mark: the 3D ARM logo · keep: don't touch. Images are set per screen (portrait screens
+  # get the portrait version).
+  [ValidateSet('flat', 'orrery', 'engine', 'mark', 'keep')] [string] $Wallpaper = 'flat',
   # a moving orrery behind the panels, centred on the main screen (Rainmeter skin Orrery\Backdrop)
   [switch] $Backdrop,
+  # with -Backdrop the ORBIT panel is left out (the moving orrery already shows it); -KeepOrbit keeps it
+  [switch] $KeepOrbit,
   # lock screen (and so the sign-in screen) shows the orrery on the palette ground (assets/wallpapers)
   [switch] $LockScreen,
   # Orrery icons for your folders, the desktop icons and pinned taskbar shortcuts (assets/icons)
@@ -230,6 +234,7 @@ $pos = [ordered]@{
   'Orrery\Chrono' = @{ X = $left.Left + 30;     Y = $left.Bottom - 40;   AX = '0%';   AY = '100%' }
   'Orrery\Orbit'  = @{ X = $right.Right - 20;   Y = $right.Bottom - 20;  AX = '100%'; AY = '100%' }
 }
+if ($Backdrop -and -not $KeepOrbit) { $pos.Remove('Orrery\Orbit') }   # the moving orrery shows the same thing
 if ($Backdrop) {
   # centred on the main screen, 92% of its height, drawn behind the panels (lowest LoadOrder)
   $b = $primary.Bounds
@@ -266,9 +271,9 @@ $layoutDir = Join-Path $rmData 'Layouts\Orrery'
 New-Item -ItemType Directory -Force $layoutDir | Out-Null
 [IO.File]::WriteAllText((Join-Path $layoutDir 'Rainmeter.ini'), ($ini -join "`r`n"), [Text.Encoding]::Unicode)
 Start-Process $Rainmeter -ArgumentList '!LoadLayout', 'Orrery'
-Ok "rainmeter layout '$Layout' loaded$(if ($Backdrop) { ' + moving orrery' })"
+Ok "rainmeter layout '$Layout' loaded$(if ($Backdrop) { ' + moving orrery' })$(if ($Backdrop -and -not $KeepOrbit) { ' (ORBIT panel left out)' })"
 
-# ── wallpaper: the palette's ground colour ───────────────────────────────────
+# ── wallpaper: the palette's ground, or an Orrery image per screen ──────────
 if ($Wallpaper -ne 'keep') {
   $desk = 'HKCU:\Control Panel\Desktop'
   if (-not $rec.ContainsKey('wallpaper')) {
@@ -287,7 +292,49 @@ if ($Wallpaper -ne 'keep') {
   Set-ItemProperty $desk -Name TileWallpaper -Value '0'
   Add-Type -Namespace Orrery -Name Wall -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d);'
   [void][Orrery.Wall]::SystemParametersInfo(0x14, 0, $wall, 3)
-  Ok "wallpaper $($pal.bg)"
+  if ($Wallpaper -eq 'flat') { Ok "wallpaper $($pal.bg)" }
+  else {
+    # an image per screen through Windows' IDesktopWallpaper: landscape screens get the 4K image, portrait the 1080x1920
+    $src = @{ orrery = 'assets\wallpapers\png\orrery-{0}-{1}.png'; engine = 'assets\wallpapers\engine\orrery3d-{0}-{1}.png'
+              mark = 'assets\wallpapers\engine\mark3d-{0}-{1}.png' }[$Wallpaper]
+    Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+[StructLayout(LayoutKind.Sequential)] public struct OrreryRect { public int Left, Top, Right, Bottom; }
+[ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IOrreryDesktopWallpaper {
+  void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID, [MarshalAs(UnmanagedType.LPWStr)] string wallpaper);
+  [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID);
+  [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint index);
+  uint GetMonitorDevicePathCount();
+  OrreryRect GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string monitorID);
+  void SetBackgroundColor(uint color);
+  uint GetBackgroundColor();
+  void SetPosition(int position);
+}
+// PowerShell can't call this COM interface itself: plain functions around it
+public static class OrreryWallpaper {
+  static IOrreryDesktopWallpaper Get() { return (IOrreryDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD"))); }
+  public static string[] Screens() {   // id|width|height per screen
+    var w = Get(); uint n = w.GetMonitorDevicePathCount(); var o = new string[n];
+    for (uint i = 0; i < n; i++) { string id = w.GetMonitorDevicePathAt(i); var r = w.GetMonitorRECT(id); o[i] = id + "|" + (r.Right - r.Left) + "|" + (r.Bottom - r.Top); }
+    return o;
+  }
+  public static void Set(string id, string path) { var w = Get(); w.SetPosition(4); w.SetWallpaper(id, path); }   // 4 = fill
+}
+'@ -ErrorAction SilentlyContinue
+    $set = @()
+    foreach ($scr in [OrreryWallpaper]::Screens()) {
+      $id, $w, $h = $scr.Split('|')
+      $size = if ([int]$h -gt [int]$w) { '1080x1920' } else { '3840x2160' }
+      $file = Join-Path $Repo ($src -f $Palette, $size)
+      if (-not (Test-Path $file)) { Fail "missing $file" }
+      $dest = Join-Path $State "wallpaper-$Wallpaper-$Palette-$size.png"
+      Copy-Item $file $dest -Force
+      [OrreryWallpaper]::Set($id, $dest)
+      $set += $size
+    }
+    Ok "wallpaper $Wallpaper, palette $Palette, per screen ($($set -join ', '))"
+  }
 }
 
 # ── lock screen ──────────────────────────────────────────────────────────────

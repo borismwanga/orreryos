@@ -8,7 +8,9 @@
 #   add --dry-run to print what would change · --no-colors / --no-icons leave Plasma's colours / icons alone
 #   --hyprland also installs the Hyprland + Waybar configs (not part of V1)
 #
-# Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · keep.
+# Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · mark (3D ARM logo) ·
+# moving (the orrery in motion, a Plasma wallpaper plugin) · keep. With moving, the ORBIT panel is left out (the
+# wallpaper shows the same thing); --keep-orbit keeps it.
 # State and backups: ~/.config/orrery/ (manifest of every file written, previous settings, backups).
 set -euo pipefail
 
@@ -20,7 +22,7 @@ MANIFEST="$STATE/files.tsv"       # path <TAB> 1 if it existed before (backed up
 SETTINGS="$STATE/settings.tsv"    # kind <TAB> file/schema <TAB> group <TAB> key <TAB> previous value (__absent__)
 CHOICES="$STATE/choices"
 
-PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1 HYPR=0
+PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1 HYPR=0 KEEP_ORBIT=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --palette) PALETTE="$2"; shift 2 ;;
@@ -32,7 +34,8 @@ while [[ $# -gt 0 ]]; do
     --no-colors) COLORS=0; shift ;;
     --no-icons) ICONS=0; shift ;;
     --hyprland) HYPR=1; shift ;;
-    -h|--help) sed -n 2,12p "$0"; exit 0 ;;
+    --keep-orbit) KEEP_ORBIT=1; shift ;;
+    -h|--help) sed -n 2,14p "$0"; exit 0 ;;
     *) echo "unknown option $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -226,11 +229,14 @@ if (( ! YES )) && [[ -t 0 ]]; then
   ask PALETTE "Palette?" "a|b|c"
   echo "  Host code: shown in every panel header (screen size for one built-in screen, e.g. 0xL13 = 13\" laptop)"
   ask HOST "Host code?" "0x[A-Z][0-9A-Z]{1,5}"
-  echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) · keep"
-  ask WALL "Wallpaper?" "flat|orrery|engine|keep"
+  echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
+  echo "             mark (3D ARM logo) · moving (the orrery in motion; replaces the ORBIT panel) · keep"
+  ask WALL "Wallpaper?" "flat|orrery|engine|mark|moving|keep"
 fi
 [[ "$PALETTE" =~ ^(a|b|c)$ ]] || die "palette must be a, b or c"
-[[ "$WALL" =~ ^(flat|orrery|engine|keep)$ ]] || die "wallpaper must be flat, orrery, engine or keep"
+[[ "$WALL" =~ ^(flat|orrery|engine|mark|moving|keep)$ ]] || die "wallpaper must be flat, orrery, engine, mark, moving or keep"
+# the moving wallpaper already shows the ORBIT panel's orrery
+ORBIT=1; [[ "$WALL" == moving ]] && (( ! KEEP_ORBIT )) && ORBIT=0
 RICE="$HERE/dist/palette-$PALETTE/rice"
 [[ -d "$RICE" ]] || die "missing $RICE (run: node design-system/build/build.mjs)"
 
@@ -240,11 +246,18 @@ BAT=""; for b in /sys/class/power_supply/BAT{0,1,2}; do [[ -e "$b" ]] && { BAT=$
 # kitty opens at ~62 % x 65 % of the (first) screen
 SCREEN=$(xrandr --current 2>/dev/null | awk '/\*/ {print $1; exit}' || true); SCREEN="${SCREEN:-1920x1080}"
 KITTY_SIZE="$(( ${SCREEN%x*} * 62 / 100 )),$(( ${SCREEN#*x} * 65 / 100 ))"
-info "palette $PALETTE · host $HOST · wallpaper $WALL · net $NET_IF · battery $BAT"
+info "palette $PALETTE · host $HOST · wallpaper $WALL$( (( ORBIT )) || echo ' (no ORBIT panel)') · net $NET_IF · battery $BAT"
 if (( ! YES )) && [[ -t 0 ]]; then read -r -p "  Apply? [Y/n] " go || true; [[ "${go:-y}" =~ ^[Yy] ]] || exit 0; fi
 
 hdr "FILES"
-for c in orrery.conf procs.conf clock.conf orbital.conf orbital.lua; do put "$RICE/conky/$c" "$HOME/.config/conky/$c"; done
+for c in orrery.conf procs.conf clock.conf; do put "$RICE/conky/$c" "$HOME/.config/conky/$c"; done
+if (( ORBIT )); then
+  for c in orbital.conf orbital.lua; do put "$RICE/conky/$c" "$HOME/.config/conky/$c"; done
+else   # left out with the moving wallpaper (also when an earlier run installed it)
+  for f in "$HOME/.config/conky/orbital.conf" "$HOME/.config/autostart/Conky-Orbital.desktop"; do
+    [[ -e "$f" ]] && { record_file "$f"; run rm -f "$f"; }
+  done
+fi
 put "$RICE/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
 put "$RICE/starship.toml" "$HOME/.config/starship.toml"
 put "$RICE/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
@@ -255,9 +268,10 @@ if (( HYPR )); then   # not part of V1 (Plasma); kept for a later Wayland sessio
 fi
 put "$RICE/plank/dock.theme" "$HOME/.local/share/plank/themes/Orrery/dock.theme"
 for s in conky-launch plank-launch rice-status orrery-weather; do put "$RICE/bin/$s" "$HOME/.local/bin/$s" 755; done
-for d in Plank.desktop Kitty.desktop Conky.desktop Conky-Orbital.desktop Conky-Procs.desktop Conky-Clock.desktop; do
+for d in Plank.desktop Kitty.desktop Conky.desktop Conky-Procs.desktop Conky-Clock.desktop; do
   put "$RICE/autostart/$d" "$HOME/.config/autostart/$d"
 done
+(( ORBIT )) && put "$RICE/autostart/Conky-Orbital.desktop" "$HOME/.config/autostart/Conky-Orbital.desktop"
 put "$RICE/kde/kwinrulesrc" "$HOME/.config/kwinrulesrc"
 # R1: the KWin scripts folder may not exist yet
 [[ -d "$RICE/polonium" ]] && put_dir "$RICE/polonium" "$HOME/.local/share/kwin/scripts/polonium"
@@ -408,10 +422,16 @@ else
     rgb=$(ground_rgb "$PALETTE")
     plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.kde.color';d.currentConfigGroup=['Wallpaper','org.kde.color','General'];d.writeConfig('Color','$rgb')})"
     ok "wallpaper: flat, palette $PALETTE ground ($rgb)"
+  elif [[ "$WALL" == moving ]]; then
+    # a Plasma wallpaper plugin (QML): also listed in System Settings → Wallpaper as "Orrery X (moving)"
+    put_dir "$HERE/dist/palette-$PALETTE/plasma-wallpaper" "$HOME/.local/share/plasma/wallpapers/org.orreryos.orrery"
+    plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.orreryos.orrery'})"
+    ok "wallpaper: moving orrery, palette $PALETTE$( (( ORBIT )) && echo ' (ORBIT panel kept)' || echo ' (ORBIT panel left out)')"
   else
     case "$WALL" in
       orrery) img="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png" ;;
       engine) img="$REPO/assets/wallpapers/engine/orrery3d-$PALETTE-3840x2160.png" ;;
+      mark)   img="$REPO/assets/wallpapers/engine/mark3d-$PALETTE-3840x2160.png" ;;
     esac
     [[ -f "$img" ]] || die "missing $img"
     dest="$HOME/.local/share/orrery/wallpaper-$WALL-$PALETTE.png"

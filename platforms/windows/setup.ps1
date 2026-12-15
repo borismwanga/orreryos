@@ -13,7 +13,7 @@ param(
   [string] $HostCode,
   [ValidateSet('a', 'b', 'c')] [string] $Palette,
   [ValidateSet('main', 'sides')] [string] $Layout,
-  [ValidateSet('flat', 'keep')] [string] $Wallpaper,
+  [ValidateSet('flat', 'orrery', 'engine', 'mark', 'keep')] [string] $Wallpaper,
   [ValidateSet('yes', 'no')] [string] $Backdrop,
   [ValidateSet('yes', 'no')] [string] $LockScreen,
   [ValidateSet('yes', 'no')] [string] $Icons,
@@ -124,14 +124,18 @@ Line ' OK ' 'LAYOUT' $Layout.ToUpper()
 # ── 05 wallpaper + moving orrery ─────────────────────────────────────────────
 Head 'WALLPAPER'
 if (-not $Wallpaper) {
-  Write-Host "  1  FLAT  the palette's ground colour: A black, B dark blue, C charcoal"
-  Write-Host "  2  KEEP  leave your current wallpaper"
-  do { $c = Ask 'Wallpaper 1 or 2' '1' } until ($c -in '1', '2')
-  $Wallpaper = @{ '1' = 'flat'; '2' = 'keep' }[$c]
+  Write-Host "  1  FLAT    the palette's ground colour: A black, B dark blue, C charcoal"
+  Write-Host "  2  ORRERY  2D orrery, today's planet positions"
+  Write-Host "  3  ENGINE  3D orrery (line drawing)"
+  Write-Host "  4  MARK    the 3D ARM logo"
+  Write-Host "  5  KEEP    leave your current wallpaper"
+  do { $c = Ask 'Wallpaper 1 to 5' '1' } until ($c -in '1', '2', '3', '4', '5')
+  $Wallpaper = @{ '1' = 'flat'; '2' = 'orrery'; '3' = 'engine'; '4' = 'mark'; '5' = 'keep' }[$c]
 }
 Line ' OK ' 'WALLPAPER' $Wallpaper.ToUpper()
 if (-not $Backdrop) {
   Write-Host "  A moving orrery (sun, five planets, the Moon) can turn slowly behind the panels on the main screen." -ForegroundColor DarkGray
+  Write-Host "  It shows what the ORBIT panel shows, so with it the ORBIT panel is left out." -ForegroundColor DarkGray
   do { $c = (Ask 'Add the moving orrery? Y or N' 'N').ToUpper() } until ($c -in 'Y', 'N')
   $Backdrop = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
 }
