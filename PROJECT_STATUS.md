@@ -63,6 +63,8 @@ All decisions: `docs/architecture/decisions.md`.
   skin `Moving3D` + Lua, Plasma plugin engine mode); orrery/flat → the 2D orrery. With it the ORBIT panel is left
   out (`-KeepOrbit` / `--keep-orbit` keeps it). Installed and running on 0xD01 (no script errors, ~7 % of one core);
   the Plasma paint code checked in a browser harness; **Linux plugin not yet tested on 0xL13** (laptop offline).
+  Linux: tested on 0xL13 — moves at 10 fps on AC (~1 % of a core in plasmashell, ~1–3 % in KWin), stands still on
+  battery (0 %). (Earlier figures of 70–180 % in commit messages were a measuring error, ticks × 10 instead of ÷ 10.)
   Still to do: the mark (3D logo) turning, from the boot splash's turntable frames.
 
 ## In progress / next

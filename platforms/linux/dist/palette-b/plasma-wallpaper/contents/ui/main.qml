@@ -6,8 +6,8 @@
 //           like the Windows skin Orrery\Moving3D
 // Both start from today's real positions (mean longitudes) and run as a time-lapse, 1 year = 4 min; the caption
 // shows the simulated date, so it never passes for live data. Earth carries the accent (D13: "you are here").
-// On battery it stands still (the planets stay where they are, nothing is redrawn): every frame of a full-screen
-// wallpaper makes Plasma and KWin redraw the whole screen, about a core at 5 fps on 0xL13. Moves again on AC.
+// On battery it stands still (the planets stay where they are, nothing is redrawn) and moves again on AC. Moving, it
+// costs about 1 % of a core in plasmashell plus a little in KWin on 0xL13 (i7-1165G7, 1080p, 10 fps).
 import QtQuick
 import org.kde.plasma.plasma5support as P5Support
 import QtQuick.Shapes
@@ -64,9 +64,9 @@ WallpaperItem {
     readonly property bool onAC: !power.data["AC Adapter"] || power.data["AC Adapter"]["Plugged in"] !== false
     property real pausedFor: 0               // simulated days skipped while on battery, so it resumes where it stopped
 
-    // 5 fps: smooth enough at these speeds, and each frame redraws the whole screen; still on battery or when hidden
+    // 10 fps is smooth at these speeds (Mercury moves ~1 px per frame on a 1080p screen); still on battery or hidden
     Timer {
-        interval: 200; repeat: true; running: root.visible && root.onAC
+        interval: 100; repeat: true; running: root.visible && root.onAC
         property real last: Date.now()
         onRunningChanged: if (running) root.pausedFor += (Date.now() - last) / 1000 * root.daysPerSecond; else last = Date.now()
         onTriggered: root.days = (root.t0 - root.j2000) / 86400000 + (Date.now() - root.t0) / 1000 * root.daysPerSecond - root.pausedFor
