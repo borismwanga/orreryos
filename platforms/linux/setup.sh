@@ -5,7 +5,7 @@
 #   bash platforms/linux/setup.sh                                   guided (asks palette, host code, wallpaper)
 #   bash platforms/linux/setup.sh --palette b --host 0xL13 --wallpaper orrery --yes      unattended
 #   bash platforms/linux/setup.sh --uninstall                       put everything back as it was
-#   add --dry-run to print what would change · --no-colors leaves Plasma's colour scheme alone
+#   add --dry-run to print what would change · --no-colors / --no-icons leave Plasma's colours / icons alone
 #
 # Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · keep.
 # State and backups: ~/.config/orrery/ (manifest of every file written, previous settings, backups).
@@ -19,7 +19,7 @@ MANIFEST="$STATE/files.tsv"       # path <TAB> 1 if it existed before (backed up
 SETTINGS="$STATE/settings.tsv"    # kind <TAB> file/schema <TAB> group <TAB> key <TAB> previous value (__absent__)
 CHOICES="$STATE/choices"
 
-PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 COLORS=1
+PALETTE="" HOST="" WALL="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --palette) PALETTE="$2"; shift 2 ;;
@@ -29,6 +29,7 @@ while [[ $# -gt 0 ]]; do
     --dry-run) DRY=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
     --no-colors) COLORS=0; shift ;;
+    --no-icons) ICONS=0; shift ;;
     -h|--help) sed -n 2,12p "$0"; exit 0 ;;
     *) echo "unknown option $1 (see --help)" >&2; exit 2 ;;
   esac
@@ -119,6 +120,12 @@ ground_rgb() {
   printf '%d,%d,%d' "0x${h:1:2}" "0x${h:3:2}" "0x${h:5:2}"
 }
 
+changeicons() {   # apply an icon theme and tell running apps (Plasma's own helper), else just write the setting
+  local h; h=$(ls /usr/lib/*/libexec/plasma-changeicons /usr/libexec/plasma-changeicons 2>/dev/null | head -1 || true)
+  if [[ -n "$h" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then run "$h" "$1" >/dev/null 2>&1 || true
+  else run kwriteconfig6 --file kdeglobals --group Icons --key Theme "$1"; fi
+}
+
 restart_desktop() {
   [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || { warn "no graphical session found: log out and in to see the changes"; return; }
   run pkill -u "$UID" -x conky || true
@@ -133,6 +140,7 @@ restart_desktop() {
   if [[ -x "$HOME/.local/bin/plank-launch" ]]; then run setsid -f "$HOME/.local/bin/plank-launch" >/dev/null 2>&1 || true
   elif command -v plank >/dev/null; then run setsid -f plank >/dev/null 2>&1 || true; fi
   command -v qdbus6 >/dev/null && { run qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true; }
+  run pkill -USR1 -u "$UID" -x kitty || true      # open kitty windows reload their config (colours)
   ok "panels, dock and window rules reloaded"
 }
 
@@ -163,6 +171,7 @@ if (( UNINSTALL )); then
         run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null 2>&1 || warn "wallpaper: restore it in System Settings ($f $old)" ;;
     esac
   done < "$SETTINGS"
+  t=$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null || true); [[ -n "$t" ]] && changeicons "$t"
   ok "settings restored"
   [[ -f "$HOME/.zshrc" ]] && run sed -i '/# orrery$/d' "$HOME/.zshrc" && ok "Orrery lines removed from ~/.zshrc"
   restart_desktop
@@ -298,6 +307,37 @@ if (( COLORS )) && command -v plasma-apply-colorscheme >/dev/null; then
   else
     warn "colours installed: pick Orrery ${PALETTE^^} in System Settings → Colours"
   fi
+fi
+
+# icons: places, devices and a few system apps drawn from the Orrery glyphs; everything else from your own theme
+if (( ICONS )) && [[ -d "$HERE/icons/Orrery-${PALETTE^^}" ]]; then
+  # the theme you had before Orrery (recorded the first time), so ours can fall back to it
+  base=$(awk -F'	' '$1=="kconfig" && $2=="kdeglobals" && $3=="Icons" && $4=="Theme" {print $5}' "$SETTINGS")
+  [[ -z "$base" ]] && base=$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null || true)
+  [[ -z "$base" || "$base" == __absent__ || "$base" == Orrery-* ]] && base=breeze-dark
+  dest="$HOME/.local/share/icons/Orrery-${PALETTE^^}"
+  put_dir "$HERE/icons/Orrery-${PALETTE^^}" "$dest"
+  if (( ! DRY )); then
+    dirs=$(cd "$dest" && find scalable -mindepth 1 -maxdepth 1 -type d | sort | paste -sd, -)
+    { printf '[Icon Theme]
+Name=Orrery %s
+Comment=Orrery OS places and devices; the rest from %s
+Inherits=%s,breeze-dark,hicolor
+Directories=%s
+'         "${PALETTE^^}" "$base" "$base" "$dirs"
+      for d in ${dirs//,/ }; do printf '
+[%s]
+Size=24
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=%s
+' "$d" "${d#scalable/}"; done
+    } > "$dest/index.theme"
+  fi
+  kset kdeglobals Icons Theme "Orrery-${PALETTE^^}"
+  changeicons "Orrery-${PALETTE^^}"
+  ok "icons: Orrery ${PALETTE^^} for places and devices (the rest from $base)"
 fi
 
 hdr "WALLPAPER"
