@@ -46,7 +46,7 @@ if [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
   pid=$(pgrep -u "$UID" -x plasmashell | head -1 || true)
   if [[ -n "$pid" ]]; then
     while IFS= read -r -d '' kv; do
-      case "$kv" in DISPLAY=*|WAYLAND_DISPLAY=*|XAUTHORITY=*|DBUS_SESSION_BUS_ADDRESS=*|XDG_RUNTIME_DIR=*) export "${kv?}" ;; esac
+      case "$kv" in DISPLAY=*|WAYLAND_DISPLAY=*|XAUTHORITY=*|DBUS_SESSION_BUS_ADDRESS=*|XDG_RUNTIME_DIR=*|XDG_SESSION_TYPE=*|XDG_CURRENT_DESKTOP=*|XDG_SESSION_DESKTOP=*|DESKTOP_SESSION=*) export "${kv?}" ;; esac
     done < "/proc/$pid/environ"
     info "using the running Plasma session (${DISPLAY:-$WAYLAND_DISPLAY})"
   fi
@@ -128,7 +128,9 @@ restart_desktop() {
       [[ -f "$HOME/.config/conky/$c" ]] && { run setsid -f "$HOME/.local/bin/conky-launch" "$c" >/dev/null 2>&1 || true; }
     done
   fi
-  command -v plank >/dev/null && { run setsid -f plank >/dev/null 2>&1 || true; }
+  # through plank-launch: Plank only starts in an X11 session (it forces XWayland on Wayland)
+  if [[ -x "$HOME/.local/bin/plank-launch" ]]; then run setsid -f "$HOME/.local/bin/plank-launch" >/dev/null 2>&1 || true
+  elif command -v plank >/dev/null; then run setsid -f plank >/dev/null 2>&1 || true; fi
   command -v qdbus6 >/dev/null && { run qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true; }
   ok "panels, dock and window rules reloaded"
 }
