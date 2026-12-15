@@ -6,7 +6,10 @@
 //           like the Windows skin Orrery\Moving3D
 // Both start from today's real positions (mean longitudes) and run as a time-lapse, 1 year = 4 min; the caption
 // shows the simulated date, so it never passes for live data. Earth carries the accent (D13: "you are here").
+// On battery it stands still (the planets stay where they are, nothing is redrawn): every frame of a full-screen
+// wallpaper makes Plasma and KWin redraw the whole screen, about a core at 5 fps on 0xL13. Moves again on AC.
 import QtQuick
+import org.kde.plasma.plasma5support as P5Support
 import QtQuick.Shapes
 import org.kde.plasma.plasmoid
 import "engine.js" as Engine
@@ -52,10 +55,21 @@ WallpaperItem {
 
     Rectangle { anchors.fill: parent; color: root.ground }
 
-    // 10 fps is smooth at these speeds (Mercury moves ~1 px per frame on a 1080p screen); paused when hidden
+    // mains power, from Plasma's power data (the battery widget's source); no data (a desktop PC) counts as plugged in
+    P5Support.DataSource {
+        id: power
+        engine: "powermanagement"
+        connectedSources: ["AC Adapter"]
+    }
+    readonly property bool onAC: !power.data["AC Adapter"] || power.data["AC Adapter"]["Plugged in"] !== false
+    property real pausedFor: 0               // simulated days skipped while on battery, so it resumes where it stopped
+
+    // 5 fps: smooth enough at these speeds, and each frame redraws the whole screen; still on battery or when hidden
     Timer {
-        interval: 100; repeat: true; running: root.visible
-        onTriggered: root.days = (root.t0 - root.j2000) / 86400000 + (Date.now() - root.t0) / 1000 * root.daysPerSecond
+        interval: 200; repeat: true; running: root.visible && root.onAC
+        property real last: Date.now()
+        onRunningChanged: if (running) root.pausedFor += (Date.now() - last) / 1000 * root.daysPerSecond; else last = Date.now()
+        onTriggered: root.days = (root.t0 - root.j2000) / 86400000 + (Date.now() - root.t0) / 1000 * root.daysPerSecond - root.pausedFor
     }
 
     // ── 2D ──────────────────────────────────────────────────────────────────
@@ -297,7 +311,8 @@ WallpaperItem {
             font.family: "JetBrains Mono"; font.pixelSize: Math.round(12 * root.u)
         }
         Text {
-            text: new Date(root.j2000 + root.days * 86400000).toISOString().slice(0, 10) + " · TIME-LAPSE · 1 YEAR = 4 MIN"
+            text: new Date(root.j2000 + root.days * 86400000).toISOString().slice(0, 10)
+                  + (root.onAC ? " · TIME-LAPSE · 1 YEAR = 4 MIN" : " · TIME-LAPSE PAUSED ON BATTERY")
             color: "#56636f"
             font.family: "JetBrains Mono"; font.pixelSize: Math.round(12 * root.u)
         }
