@@ -69,8 +69,11 @@ All decisions: `docs/architecture/decisions.md`.
 
 - **Phase 7 Apple, started (2026-12-15):** iPhone / iPad widgets in Scriptable (`platforms/apple/scriptable`):
   home small/medium/large and lock-screen circular/rectangular/inline; SOL from Orrery Home's public snapshot
-  (NO SIGNAL away from home); previewed on the PC with live SOL data. Not yet on a phone. Mac: owner enables
-  Remote Login, then macOS over SSH.
+  (NO SIGNAL away from home); previewed on the PC with live SOL data. Not yet on a phone.
+- **macOS (2026-12-15):** `platforms/macos/setup.sh` (guided, uninstall) installed on 0xM13 (MacBook M1, macOS 27):
+  kitty, Starship, fastfetch, Übersicht PROCS/SYS/CHRONO/ORBIT, Dock auto-hide, highlight, engine wallpaper. Panels
+  not yet seen by the owner. The Intel Mac was dropped (Homebrew builds from source there).
+  To do on macOS: folder icons, moving wallpaper (Übersicht), kitty centring.
 
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).
