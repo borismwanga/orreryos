@@ -51,9 +51,11 @@ silhouette, wireframe, blueprint × palettes A/B/C, draw-on SVG. Scenes: orrery 
 3D), probe, earth, sol. Exports: illustrations, icons (3D mark = iOS home-screen icon of the web pages), 3D wallpapers
 (desktop, portrait, iPhone), Debian Plymouth boot splash (untested on a real boot), `<EngineDraw/>` on the web.
 
-## Phase 6 — Debian (`platforms/linux/`)
-Fix R1–R10 (can be pulled forward anytime: small text fixes, tested on 0xL13). Host code at deploy time.
-KDE colour scheme, SDDM, Plymouth (engine frames), icon set, real-ephemeris orbit, Quickshell panels for Wayland.
+## Phase 6 — Debian (`platforms/linux/`) ✅ 2026-12-15
+Tested on 0xL13 over SSH. Guided `setup.sh` with backup and uninstall (R1–R10 fixed), host code at install, cached
+weather, ORBIT panel with real positions, Plasma colours + icons + 1 px window frame per palette, auto-hiding dock,
+lock screen, splash after login; `setup-system.sh` (sudo): SDDM login theme and Plymouth boot splash.
+Hyprland/Waybar kept out of V1 (`--hyprland`).
 
 ## Phase 7 — Apple designs, then builds
 macOS (terminal, Starship, Übersicht widgets, wallpapers, icons) · iOS / iPadOS (widgets, wallpapers, tinted icons,

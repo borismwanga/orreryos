@@ -16,6 +16,8 @@ Works on the author's machine (REF-001 proves it). Problems on a **fresh** insta
 
 | # | Problem | Effect |
 |---|---|---|
+> **All fixed in Phase 6 (2026-12-15)** by `platforms/linux/setup.sh`, the templates and `orrery-weather`; tested on 0xL13.
+
 | R1 | Deploy copies `polonium/` into `~/.local/share/kwin/scripts/` without creating that folder. | `cp` fails and `set -e` aborts the deploy at the last step. |
 | R2 | Deploy never sets the Plank gsettings `theme=Orrery` / `hide-mode=dodge-maximized`, nor any dock launchers. | `rice-status` stages 06 and 11 report FAIL. |
 | R3 | fastfetch config isn't in the bundle, but `rice-status` checks it. | Stage 10 always FAILs. |

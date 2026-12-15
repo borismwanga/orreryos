@@ -1,185 +1,109 @@
-# OrreryOS Rice
+# Orrery OS — Linux (Debian 13 · KDE Plasma 6)
 
-Monochrome FUI desktop rice for Debian 13 + KDE Plasma 6.
-Named after a mechanical model of the solar system — the central orbital widget.
+The V1 desktop on the laptop (0xL13): four corner panels, a dock, the Orrery colours, icons, window frame, lock and
+login screens, and a boot sequence that continues from the splash to the desktop. Every palette (A, B, C) works.
+
+![The Linux desktop on 0xL13, palette A, with the 3D engine wallpaper](../../docs/images/linux-0xL13.png)
 
 ```
 // ORRERY.0xL13
 ────────────────────────────────────────
-  PROCS top-left      CHRONO bottom-left
-  SYS   top-right     ORBIT  bottom-right
+  PROCS  top left       SYS    top right
+  CHRONO bottom left    ORBIT  bottom right
+              dock (auto-hides)
 ────────────────────────────────────────
 ```
-
----
-
-## What's included
-
-| Stage | Component | Config path |
-|-------|-----------|-------------|
-| 06 | Plank dock (transparent, dodge-maximized) | `src/rice/plank/dock.theme` |
-| 07–15 | Conky (4 widgets) | `src/rice/conky/` |
-| 08 | Wallpaper (solid `#0a0a0a`) | applied via deploy script |
-| 09 | Kitty terminal | `src/rice/kitty/kitty.conf` |
-| 11 | Starship prompt | `src/rice/starship.toml` |
-| 13 | Orbital widget (Cairo/Lua) | `src/rice/conky/orbital.{conf,lua}` |
-| 16 | Borderless windows (KWin) | `src/rice/kde/kwinrulesrc` |
-| 17 | Clock + weather (wttr.in) | `src/rice/conky/clock.conf` |
-| 20 | Polonium BSP tiler | `src/rice/polonium/` |
-| — | Waybar (Hyprland) | `src/rice/waybar/` |
-| — | Hyprland WM | `src/rice/hypr/hyprland.conf` |
-| — | Launcher wrappers + rice-status | `src/rice/bin/` |
-
----
-
-## Palettes and generated configs
-
-`src/rice/` holds the configs as templates: every colour is a token such as `{{muted}}` or `{{bg|plank}}`.
-`dist/palette-a|b|c/` holds the rendered configs. Don't edit them; edit `src/` or
-`design-system/tokens/orrery.tokens.json`, then run from the repo root:
-
-```bash
-node design-system/build/build.mjs          # regenerate
-node design-system/build/build.mjs --check  # verify nothing is stale
-```
-
-| Palette | Look | Install |
-|---|---|---|
-| **a** (default) | strict mono, V1 desktop | `bash setup.sh --palette a` |
-| b | blue-tinted greys, blue accent | `bash setup.sh --palette b` |
-| c | mono, blue only for focus/caret/selection | `bash setup.sh --palette c` |
-
----
-
-## Dependencies
-
-Install these before running `setup.sh` (it checks them and says what is missing):
-
-```bash
-# Debian/Ubuntu
-sudo apt install conky-all plank kitty curl fonts-jetbrains-mono
-
-# Starship (via brew or official installer)
-brew install starship
-# or: curl -sS https://starship.rs/install.sh | sh
-
-# Polonium tiler (KWin script, Plasma 6 only)
-# Download v1.0rc from: https://github.com/zeroxoneafour/polonium
-# Then: kpackagetool6 -t KWin/Script -i <path-to-extracted-pkg-dir>
-```
-
-For the **Hyprland** session (optional, separate from Plasma):
-
-```bash
-sudo apt install waybar hyprland hyprlock hypridle swaybg \
-    dunst fuzzel wl-clipboard cliphist nm-applet pamixer brightnessctl playerctl
-```
-
----
 
 ## Install
 
 ```bash
-tar -xzvf orrery-rice-YYYYMMDD.tar.gz
-cd orrery-rice-YYYYMMDD/
-bash setup.sh            # guided: palette, host code, wallpaper · --uninstall puts everything back
+git clone https://github.com/borismwanga/orreryos.git && cd orreryos
+bash platforms/linux/setup.sh                 # guided: palette, host code, wallpaper
+sudo bash platforms/linux/setup-system.sh     # login screen + boot splash (needs root)
 ```
 
-The script auto-detects your network interface and battery name and rewrites them into the configs. After it finishes, log out and back in.
-
-### Verify
+`setup.sh` checks what it needs and tells you how to install what's missing (it never installs packages itself):
 
 ```bash
-~/.local/bin/rice-status
+sudo apt install conky-all plank kitty curl fonts-jetbrains-mono starship fastfetch
 ```
 
-All stages should show `OK`. If any show `FAIL`, the script prints a one-line reason.
+Unattended: `bash platforms/linux/setup.sh --palette a --host 0xL13 --wallpaper engine --yes`.
+Wallpapers: `flat` (the palette's ground) · `orrery` (2D, today's planet positions) · `engine` (3D orrery) · `keep`.
+`--dry-run` prints what would change; `--no-colors` / `--no-icons` leave Plasma's colours / icons alone.
+Re-running keeps your first backups and reuses your last choices.
 
----
-
-## Machine-specific values
-
-These are auto-detected by `setup.sh` but can be set manually if detection fails:
-
-| Value | Default | Where used |
-|-------|---------|------------|
-| Network interface | `wlp0s20f3` | `src/rice/conky/orrery.conf`, `rice/waybar/config` |
-| Battery name | `BAT0` | `src/rice/conky/orrery.conf`, `rice/waybar/config` |
-| Keyboard layout | `be` (Belgian) | `src/rice/hypr/hyprland.conf` — edit `kb_layout` |
-
----
-
-## Layout
-
-```
-┌─────────────────────────────────────┐
-│ PROCS (CPU/MEM ranked)  SYS telemetry│
-│                                      │
-│          [ Kitty / apps ]            │
-│                                      │
-│ CHRONO (clock/weather)  ORBIT        │
-└──────────────── Plank dock ──────────┘
-```
-
-Conky widgets sit below all windows (`own_window_hints='below'`). They're visible on the empty desktop and hidden behind open apps.
-
-Weather is pulled from `wttr.in` auto-detected by IP. No API key needed. Updates every 30 minutes.
-
----
-
-## Plasma vs Hyprland
-
-The rice runs on **both** sessions:
-
-- **Plasma 6 + X11**: Plank, Conky (4 widgets), Polonium tiler, KWin borderless rules
-- **Hyprland (Wayland)**: Waybar replaces Plank; Conky doesn't work natively on Wayland (use it only if running XWayland Plasma)
-
-Switching: log out → choose session at SDDM.
-
----
-
-## Keybindings (Plasma)
-
-| Key | Action |
-|-----|--------|
-| `Meta` | KRunner (app launcher) |
-| `Meta+H/J/K/L` | Polonium focus |
-| `Meta+Shift+H/J/K/L` | Polonium insert |
-| `Meta+Ctrl+H/J/K/L` | Polonium resize |
-| `Meta+\|` | Cycle tiling engine |
-| `Meta+Shift+L` | Lock session |
-
-## Keybindings (Hyprland)
-
-| Key | Action |
-|-----|--------|
-| `Super+Return` | Kitty |
-| `Super+D` | Fuzzel launcher |
-| `Super+Q` | Close window |
-| `Super+F` | Fullscreen |
-| `Super+L` | Hyprlock |
-| `Print` | Screenshot selection (clipboard) |
-| `Shift+Print` | Screenshot full (clipboard) |
-
-## Setup (Phase 6)
+### Undo
 
 ```bash
-bash platforms/linux/setup.sh                 # guided: palette, host code, wallpaper (flat · orrery · engine · keep)
-sudo bash platforms/linux/setup-system.sh     # login screen (SDDM) + boot splash (Plymouth); reuses the palette
-bash platforms/linux/setup.sh --uninstall     # everything back as it was (and setup-system.sh --uninstall)
+bash platforms/linux/setup.sh --uninstall
+sudo bash platforms/linux/setup-system.sh --uninstall
 ```
 
-`setup.sh` (no root) installs the rice and, on Plasma: the **colour scheme** Orrery A/B/C (switches Kvantum to
-Breeze, which follows colour schemes), the **icon theme** Orrery A/B/C (places, devices, a few system apps; the rest
-from your own theme), the **lock screen** (the orrery, real planet positions), the **splash after login**
-(`org.orreryos.splash`: the boot splash's frames, a session line and Plasma's startup stages; test with
-`ksplashqml --test org.orreryos.splash`) and the **wallpaper**. It records every
-file and setting first (`~/.config/orrery/`), works over SSH (borrows the running Plasma session) and reloads the
-panels, dock, KWin and kitty. `--no-colors` / `--no-icons` skip those parts; `--dry-run` shows what would change.
+Everything goes back as it was: every file written is listed in `~/.config/orrery/files.tsv` (originals in
+`~/.config/orrery/backup/`), every setting changed in `~/.config/orrery/settings.tsv` with its previous value; the
+system part records its own in `/var/lib/orrery`.
 
-`setup-system.sh` (sudo) installs the **Orrery login theme** (mono clock, one panel, the orrery behind; test with
-`sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/orrery`) and the **boot splash** (`plymouth/`), adds
-`splash` to the kernel command line if missing, and records the previous state in `/var/lib/orrery`.
+### Check
 
-Tested on 0xL13 (Debian 13, Plasma X11), 2026-12-15: install, re-install, uninstall; palettes A, B, C; panels,
-colours, icons, lock screen, login theme in test mode. The boot splash is tested by a reboot.
+```bash
+~/.local/bin/rice-status        # every stage should say OK; a FAIL says why in one line
+```
+
+## What it sets up
+
+| Part | Details |
+|---|---|
+| Panels (conky) | PROCS (busiest processes), SYS (load, memory, network, battery, uptime), CHRONO (clock, date, weather), ORBIT (Mercury → Jupiter at their real positions, the Moon, a time-lapse of 1 year = 4 min with the simulated date). Normal windows kept below the others. |
+| Weather | `orrery-weather`: one request to wttr.in every 30 min for all fields, cached; offline shows `--`, old readings `STALE`. |
+| Dock (Plank) | Orrery theme, auto-hides (comes up at the bottom edge). Terminal, files, browser and settings use Orrery icons. Your launchers are kept; on an empty dock it adds those four. |
+| Windows (KWin) | The Orrery decoration: no title bar, a 1 px frame, the accent on the focused window. New windows open centred. kitty opens centred at ~62 % × 65 % of the screen, then moves and resizes freely. Polonium tiling (bundled). |
+| Colours | Plasma colour scheme Orrery A/B/C (windows, menus, dialogs). Kvantum is switched to Breeze, which follows colour schemes; uninstall restores it. |
+| Icons | Icon theme Orrery A/B/C: places, folders, drives, terminal, browser, files, settings drawn from the Orrery glyphs; everything else from the theme you had. |
+| Terminal | kitty in the palette (open windows reload), Starship prompt, fastfetch at launch. |
+| Wallpaper · lock screen | Through Plasma itself (flat = plain colour). Lock screen: the orrery with today's planet positions. |
+| After login | `org.orreryos.splash`: the boot splash's frames (the mark drawing on, then turning), `// SESSION.<host>`, and a rule that fills with Plasma's startup stages. |
+| Login screen (sudo) | SDDM theme `orrery`: mono clock, one `// LOGIN.<host>` panel, the orrery behind, suspend · reboot · shut down. No on-screen keyboard. |
+| Boot (sudo) | Plymouth `orrery-<palette>`: the mark draws itself on, then turns (from `engine/plymouth.mjs`); adds `splash` to the kernel command line if missing. |
+
+## Windows without title bars
+
+| Do | How |
+|---|---|
+| Move | **Meta + drag** (left button) |
+| Resize | **Meta + right-drag** |
+| Close | **Alt + F4** |
+| Launcher | **Meta** (KRunner) |
+| Tiling (Polonium) | Meta+H/J/K/L focus · Meta+Shift+H/J/K/L insert · Meta+Ctrl+H/J/K/L resize · Meta+\| cycle engine |
+| Lock | Meta+Shift+L |
+
+## Palettes and generated files
+
+`src/` holds every config as a template (colours are tokens such as `{{muted}}`); `dist/palette-a|b|c/` holds the
+rendered files. Edit `src/` or `design-system/tokens/orrery.tokens.json`, then from the repo root:
+
+```bash
+node design-system/build/build.mjs          # regenerate dist/
+node design-system/build/build.mjs --check  # fail if anything is stale
+node platforms/linux/build-icons.mjs        # icon themes → platforms/linux/icons/
+node engine/plymouth.mjs                    # boot splash frames → platforms/linux/plymouth/
+```
+
+| Palette | Look |
+|---|---|
+| **a** (default) | strict mono: black ground, white accent |
+| b | blue: dark-blue ground, blue accent |
+| c | mono + signal: charcoal ground, blue only where something is live |
+
+The host code (`0xL13`), network interface and battery are filled in at install.
+
+## Not in V1
+
+Hyprland + Waybar configs are kept in `src/rice/hypr` and `src/rice/waybar` for a later Wayland session; install
+them with `--hyprland`.
+
+## Tested
+
+On 0xL13 (HP EliteBook 830 G8, Debian 13, Plasma 6 on X11), 2026-12-15, over SSH from Earth: install, re-install,
+uninstall; palettes A, B, C; panels, weather, ORBIT motion, colours, icons, window frame, dock, lock screen, splash
+after login (test mode), login theme (test mode), then a real reboot through boot splash, login and session.

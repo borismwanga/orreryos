@@ -6,7 +6,7 @@ One identity across every screen: desktops, the browser, the home server and App
 spacecraft computers, engineering workstations and astronomical instruments. **Precision · clarity · consistency ·
 functionality.** Nothing on a panel is invented: live data, or a clear OFF / STALE / NO.SIGNAL.
 
-**Status:** Phase 4 done (Home + Control on the server). Next: the Orrery Engine. See
+**Status:** Phases 1–6 done (identity, Windows, web, Home + Control, Engine, Debian). Next: Apple builds. See
 [`PROJECT_STATUS.md`](PROJECT_STATUS.md) and the [roadmap](docs/roadmap/roadmap.md).
 
 ## Three palettes, everywhere
@@ -47,11 +47,12 @@ layout; `uninstall.ps1` restores everything.
 _A desktop screenshot of Earth will be added here._
 
 ### Linux — `platforms/linux/` (Debian laptop, `0xL13`)
-The original V1 desktop: Conky panels, kitty, Plank, Starship, KWin rules, Polonium, Hyprland/Waybar. Templates
-render per palette; a guided installer asks palette, host code and wallpaper, backs everything up and can undo it
-(`bash platforms/linux/setup.sh`, `--uninstall`).
+Four corner panels (processes, system, clock and weather, the orbit with real planet positions), an auto-hiding dock,
+Orrery colours, icons and a 1 px window frame, the lock and login screens, and a boot sequence from the splash to
+the desktop. A guided installer (`bash platforms/linux/setup.sh`, `sudo … setup-system.sh`) backs everything up
+and `--uninstall` puts it all back. Tested on the laptop itself.
 
-![Linux desktop, 0xL13](references/desktop/REF-001-linux-desktop-0xL13.png)
+![Linux desktop, 0xL13, palette A](docs/images/linux-0xL13.png)
 
 ### Browser homepage — `web/apps/homepage`
 New-tab page (browser extension) or a static site: clock and weather (Open-Meteo), command bar, shortcuts and your

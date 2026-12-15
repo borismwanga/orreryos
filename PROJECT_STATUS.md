@@ -3,9 +3,7 @@
 _Last updated: 2026-12-15_
 
 ## Current phase
-**Phase 6 — Debian: in progress, tested on the laptop (0xL13) over SSH.** Guided `setup.sh` (backup/uninstall),
-R1–R8 and R10 fixed, ORBIT panel with real positions, Plasma colours, icons, lock screen per palette; SDDM login
-theme and Plymouth splash in `setup-system.sh` (sudo, awaiting first run + reboot). Phases 1–5 done.
+**Phase 6 — Debian: done** (tested on 0xL13). Next in the build order: Phase 7, Apple builds. Phases 1–5 done.
 
 ## Rules (owner-confirmed)
 - **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
@@ -80,7 +78,7 @@ All decisions: `docs/architecture/decisions.md`.
     whether Earth's port lights stay on while asleep; whether the router keeps a 10 Mbps link.
 - Earth's sleep needed a fix on Earth's side: sshd ends every process of the session when it closes, so
   `power.ps1` now starts the scheduled task `\Orrery\Orrery sleep` (sol repo, `nodes/earth`).
-- orrery-rice fails on a fresh install (R1 aborts the deploy; R2/R3 fail rice-status). See inventory §1.1.
-- Host code `0xL13` is still hard-coded in the Linux templates (R7); becomes a deploy-time value in Phase 4a.
-- Conky and Plank only run through X11/XWayland; the Hyprland session has no corner panels yet.
+- ~~orrery-rice fails on a fresh install~~ fixed in Phase 6 (setup.sh; R1–R10 all closed).
+- ~~Host code hard-coded in the Linux templates (R7)~~: set at install since Phase 6.
+- Conky and Plank run on X11 (Plasma); Hyprland is not part of V1.
 - Repo is **public**: never commit server credentials (`.env` is git-ignored). The REF-001 screenshot shows your Wi-Fi SSID and city.

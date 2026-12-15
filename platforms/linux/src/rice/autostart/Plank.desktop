@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Plank
-Comment=Stupidly simple dock (forced under XWayland on Plasma 6)
+Comment=Orrery dock (Plank; auto-hides)
 Exec=sh -c "sleep 8 && exec /home/boris/.local/bin/plank-launch"
 Icon=plank
 Terminal=false
