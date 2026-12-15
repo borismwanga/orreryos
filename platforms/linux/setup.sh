@@ -287,6 +287,12 @@ if (( COLORS )) && command -v plasma-apply-colorscheme >/dev/null; then
     (( DRY )) || printf 'colorscheme	-	-	-	%s
 ' "${old:-BreezeDark}" >> "$SETTINGS"
   fi
+  # Kvantum (and other styles with their own theme) ignore Plasma's colour scheme; Breeze follows it
+  style=$(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle 2>/dev/null || true)
+  if [[ -n "$style" && "${style,,}" != breeze ]]; then
+    kset kdeglobals KDE widgetStyle Breeze
+    ok "widget style: Breeze (was $style, which ignores colour schemes; uninstall restores it)"
+  fi
   if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
     run plasma-apply-colorscheme "Orrery${PALETTE^^}" >/dev/null 2>&1 && ok "Plasma colours: Orrery ${PALETTE^^}" || warn "colours: pick Orrery ${PALETTE^^} in System Settings → Colours"
   else
