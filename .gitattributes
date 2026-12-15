@@ -17,3 +17,6 @@ web/** text eol=lf
 *.ico binary
 *.ttf binary
 *.jpg binary
+engine/** text eol=lf
+engine/**/*.png binary
+assets/illustrations/** text eol=lf

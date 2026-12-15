@@ -71,13 +71,9 @@ def build(o):
             ring.location = pos
             ring.rotation_euler = (math.radians(26.7), 0, math.radians(40))
 
-    # camera: 28° above the ecliptic, looking at the Sun, framing Saturn's orbit
-    cam = bpy.data.objects.new('CAMERA', bpy.data.cameras.new('CAMERA'))
-    bpy.context.scene.collection.objects.link(cam)
-    el, az, dist = math.radians(28), math.radians(-90), 22
-    cam.location = (dist * math.cos(el) * math.cos(az), dist * math.cos(el) * math.sin(az), dist * math.sin(el))
-    cam.rotation_euler = (Vector((0, 0, 0)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    cam.data.lens = 40
+    # camera: 28° above the ecliptic, looking from the -y side; fitted to the frame (any size or aspect)
+    from _util import frame
+    cam = frame(o, el=28, az=-90, lens=40, margin=1.06)
     _state['cam'], _state['bodies'] = cam, bodies
     return cam
 

@@ -94,28 +94,38 @@ def frame(o, el=24, az=-60, lens=50, margin=1.12, ortho=False):
     return cam
 
 
-def fit(cam, fill=0.82, rounds=4):
-    """Centre the projected scene with lens shift and move the camera until it fills `fill` of the frame."""
+def fit(cam, fill=0.82, rounds=5):
+    """Aim the camera at the middle of the projected scene and move it until the scene fills `fill` of the frame.
+    It turns the camera rather than shifting the lens: off-axis spheres would stretch into ovals in perspective."""
     from bpy_extras.object_utils import world_to_camera_view
     sc = bpy.context.scene
     sc.camera = cam
     pts = [ob.matrix_world @ Vector(c) for ob in sc.objects if ob.type == 'MESH' for c in ob.bound_box]
+    centre = sum(pts, Vector()) / len(pts)
+    target = centre.copy()
     W, H = sc.render.resolution_x, sc.render.resolution_y
-    big = max(W, H)
     for _ in range(rounds):
         bpy.context.view_layer.update()
         v = [world_to_camera_view(sc, cam, p) for p in pts]
         xs, ys = [q.x for q in v], [q.y for q in v]
         cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-        cam.data.shift_x += (cx - 0.5) * W / big                  # shift is in units of the larger side
-        cam.data.shift_y += (cy - 0.5) * H / big
+        dist = (cam.location - target).length
+        if cam.data.type == 'ORTHO':
+            vw = cam.data.ortho_scale
+        else:
+            vw = 2 * dist * math.tan(cam.data.angle / 2)       # view width at the target (larger side fits the sensor)
+        wx, wy = (vw, vw * H / W) if W >= H else (vw * W / H, vw)
+        m = cam.matrix_world.to_3x3()
+        right, up = m @ Vector((1, 0, 0)), m @ Vector((0, 1, 0))
+        shift = right * (cx - 0.5) * wx + up * (cy - 0.5) * wy
+        target += shift
+        cam.location += shift                                   # move parallel, then re-aim at the new target
+        cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
         k = max(max(xs) - min(xs), max(ys) - min(ys)) / fill
         if cam.data.type == 'ORTHO':
             cam.data.ortho_scale *= k
         else:
-            centre = sum(pts, Vector()) / len(pts)
-            d = cam.location - centre
-            cam.location = centre + d * k
+            cam.location = target + (cam.location - target) * k
 
 
 def signal(ob):

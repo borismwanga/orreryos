@@ -6,6 +6,7 @@
 node engine/build.mjs orrery            # Blender (headless) + styling → engine/out/orrery/
 node engine/build.mjs orrery --date 2027-01-01 --size 2560x1440
 node engine/style.mjs orrery            # restyle only (no Blender), after changing presets or tokens
+node engine/wallpapers.mjs              # 3D orrery wallpapers, desktop and phone (~30 s)
 ```
 
 ![The orrery scene in four presets and three palettes](out/orrery/sheet.png)
@@ -36,6 +37,7 @@ The accent marks the scene's signal object only (D13): an object with `obj["orre
 | Output | From | Used by |
 |---|---|---|
 | `assets/illustrations/<scene>-<palette>.svg` | every scene at its default size: hidden-line, transparent ground | any Orrery page or document |
+| `assets/wallpapers/engine/orrery3d-<palette>-<W>x<H>.png` | `node engine/wallpapers.mjs [--date …]`: the orrery rendered at each exact size, placed low so the clock area stays free | desktops (4K, 1440p, 1080p, portrait side screens) and iPhone |
 | `assets/engine-icons/<scene>-<palette>-{1024,180}.png` | the square build (`--size 1024x1024 --name <scene>-square`): hidden-line with heavier lines on the palette ground, centred on the drawn lines | `mark` 180 px is the iOS home-screen icon (`apple-touch-icon`) of the homepage, Home and Control |
 
 ## Scenes
@@ -56,4 +58,4 @@ anchors and `CREASE` for the crease angle). See `scenes/orrery.py`.
 
 ## Next
 
-Wallpapers from the engine, Debian boot frames (Plymouth), and the draw-on SVG on the web pages.
+Debian boot frames (Plymouth) and the draw-on SVG on the web pages.
