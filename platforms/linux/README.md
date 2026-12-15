@@ -45,15 +45,15 @@ node design-system/build/build.mjs --check  # verify nothing is stale
 
 | Palette | Look | Install |
 |---|---|---|
-| **a** (default) | strict mono, V1 desktop | `bash orrery-deploy.sh` |
-| b | blue-tinted greys, blue accent | `ORRERY_PALETTE=b bash orrery-deploy.sh` |
-| c | mono, blue only for focus/caret/selection | `ORRERY_PALETTE=c bash orrery-deploy.sh` |
+| **a** (default) | strict mono, V1 desktop | `bash setup.sh --palette a` |
+| b | blue-tinted greys, blue accent | `bash setup.sh --palette b` |
+| c | mono, blue only for focus/caret/selection | `bash setup.sh --palette c` |
 
 ---
 
 ## Dependencies
 
-Install these before running `orrery-deploy.sh`:
+Install these before running `setup.sh` (it checks them and says what is missing):
 
 ```bash
 # Debian/Ubuntu
@@ -82,7 +82,7 @@ sudo apt install waybar hyprland hyprlock hypridle swaybg \
 ```bash
 tar -xzvf orrery-rice-YYYYMMDD.tar.gz
 cd orrery-rice-YYYYMMDD/
-bash orrery-deploy.sh
+bash setup.sh            # guided: palette, host code, wallpaper · --uninstall puts everything back
 ```
 
 The script auto-detects your network interface and battery name and rewrites them into the configs. After it finishes, log out and back in.
@@ -99,7 +99,7 @@ All stages should show `OK`. If any show `FAIL`, the script prints a one-line re
 
 ## Machine-specific values
 
-These are auto-detected by `orrery-deploy.sh` but can be set manually if detection fails:
+These are auto-detected by `setup.sh` but can be set manually if detection fails:
 
 | Value | Default | Where used |
 |-------|---------|------------|

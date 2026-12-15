@@ -48,7 +48,8 @@ _A desktop screenshot of Earth will be added here._
 
 ### Linux — `platforms/linux/` (Debian laptop, `0xL13`)
 The original V1 desktop: Conky panels, kitty, Plank, Starship, KWin rules, Polonium, Hyprland/Waybar. Templates
-render per palette (`ORRERY_PALETTE=a|b|c bash platforms/linux/orrery-deploy.sh`).
+render per palette; a guided installer asks palette, host code and wallpaper, backs everything up and can undo it
+(`bash platforms/linux/setup.sh`, `--uninstall`).
 
 ![Linux desktop, 0xL13](references/desktop/REF-001-linux-desktop-0xL13.png)
 
