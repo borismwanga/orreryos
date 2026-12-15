@@ -67,6 +67,11 @@ All decisions: `docs/architecture/decisions.md`.
   battery (0 %). (Earlier figures of 70–180 % in commit messages were a measuring error, ticks × 10 instead of ÷ 10.)
   Still to do: the mark (3D logo) turning, from the boot splash's turntable frames.
 
+- **Phase 7 Apple, started (2026-12-15):** iPhone / iPad widgets in Scriptable (`platforms/apple/scriptable`):
+  home small/medium/large and lock-screen circular/rectangular/inline; SOL from Orrery Home's public snapshot
+  (NO SIGNAL away from home); previewed on the PC with live SOL data. Not yet on a phone. Mac: owner enables
+  Remote Login, then macOS over SSH.
+
 ## In progress / next
 1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).
 2. Owner tries the homepage as new tab (load `web/apps/homepage/dist` unpacked) and/or as a SOL stack.
