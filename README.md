@@ -6,8 +6,9 @@ One identity across every screen: desktops, the browser, the home server and App
 spacecraft computers, engineering workstations and astronomical instruments. **Precision · clarity · consistency ·
 functionality.** Nothing on a panel is invented: live data, or a clear OFF / STALE / NO.SIGNAL.
 
-**Status:** Phases 1–6 done (identity, Windows, web, Home + Control, Engine, Debian). Next: Apple builds. See
-[`PROJECT_STATUS.md`](PROJECT_STATUS.md) and the [roadmap](docs/roadmap/roadmap.md).
+**Status:** Phases 1–6 done (identity, Windows, web, Home + Control, Engine, Debian). Phase 7, Apple, in progress:
+the Mac is installed, the iPhone / iPad widgets are built. See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) and the
+[roadmap](docs/roadmap/roadmap.md).
 
 ## Three palettes, everywhere
 
@@ -29,16 +30,18 @@ built-in screen, an index otherwise, the Proxmox VM id for VMs.
 | `0xV100` | **jupiter** | Debian VM, Docker: Portainer, AdGuard, NPM, Kuma, Dozzle, ntfy, Diun | Runs Orrery Home and Orrery Control |
 | `0xV101` | **mercury** | Windows 11 VM, remote desktop | A planet in Home and Control |
 | `0xU01` | NOMAD | USB stick with the NOMAD Control Center | Control Center reads the Orrery tokens |
-| `0xP61` · `0xT11` · `0xW46` | iPhone 6.1" · iPad 11" · Apple Watch 46 mm | Apple devices | Icons, wallpapers, layouts: design done, app later |
-| — | Mac | macOS | Planned (Phase 7) |
+| `0xM13` | Mac 13" | MacBook M1, macOS 27 | macOS desktop, installed |
+| `0xP61` · `0xT11` · `0xW46` | iPhone 6.1" · iPad 11" · Apple Watch 46 mm | Apple devices | Icons, wallpapers, layouts; widgets built (Scriptable) |
 
 ## Derivations
 
 ### Windows 11 — `platforms/windows/` (installed on Earth)
-Rainmeter panels (PROCS, SYS, CHRONO, ORBIT) on the main screen or the side screens, a moving orrery backdrop,
-Windows Terminal with Starship and fastfetch, a 26-glyph icon pack for Explorer, system colours and a lock screen
-with the real planet positions. A guided setup (`Install Orrery.cmd`) checks requirements and asks palette and
-layout; `uninstall.ps1` restores everything.
+Rainmeter panels (PROCS, SYS, CHRONO, ORBIT) on the main screen or the side screens, Windows Terminal with Starship
+and fastfetch, a 26-glyph icon pack for Explorer, system colours, 1 px window frames like the Linux desktop, and a
+lock screen with the real planet positions. Wallpapers: flat, the 2D orrery, the 3D orrery or the 3D mark, one image
+per screen. **Moving:** the chosen wallpaper itself moves on the main screen (the 3D planets travel along the
+engine's orbits, drawn live through its camera projection). A guided setup (`Install Orrery.cmd`) checks
+requirements and asks palette, layout and wallpaper; `uninstall.ps1` restores everything.
 
 ![Wallpaper, palette B](assets/wallpapers/png/orrery-b-1920x1080.png)
 
@@ -49,10 +52,19 @@ _A desktop screenshot of Earth will be added here._
 ### Linux — `platforms/linux/` (Debian laptop, `0xL13`)
 Four corner panels (processes, system, clock and weather, the orbit with real planet positions), an auto-hiding dock,
 Orrery colours, icons and a 1 px window frame, the lock and login screens, and a boot sequence from the splash to
-the desktop. A guided installer (`bash platforms/linux/setup.sh`, `sudo … setup-system.sh`) backs everything up
-and `--uninstall` puts it all back. Tested on the laptop itself.
+the desktop. The same wallpapers as Windows; the moving one is a Plasma wallpaper plugin (it stands still on
+battery). A guided installer (`bash platforms/linux/setup.sh`, `sudo … setup-system.sh`) backs everything up and
+`--uninstall` puts it all back. Tested on the laptop itself.
 
 ![Linux desktop, 0xL13, palette A](docs/images/linux-0xL13.png)
+
+### macOS — `platforms/macos/` (Mac, `0xM13`)
+Übersicht panels with the same rows as Linux, kitty as the default terminal (opens centred) with Starship and
+fastfetch, Orrery folder icons, the Dock hiding, the palette's highlight colour, and the same wallpapers, moving
+ones included (an Übersicht layer behind the panels). `bash platforms/macos/setup.sh` is guided and records
+everything for `--uninstall`. Tested on the Mac itself.
+
+_A desktop screenshot of the Mac will be added here._
 
 ### Browser homepage — `web/apps/homepage`
 New-tab page (browser extension) or a static site: clock and weather (Open-Meteo), command bar, shortcuts and your
@@ -76,10 +88,15 @@ shut down), each confirmed and posted to ntfy. One Go service with no third-part
 
 ![Orrery Control, palette B](docs/images/control.jpg)
 
-### iPhone, iPad, Apple Watch — design (build in Phase 7)
+### iPhone, iPad, Apple Watch — `platforms/apple/`
 Only what Apple lets us change: home-screen icons (as Shortcuts bookmarks), wallpapers, the lock-screen clock colour,
 watch faces. 35 app icons per palette, wallpapers for iPhone, iPad (any orientation) and the watch.
-[How to apply the icons](assets/icons/mobile/README.md).
+[How to apply the icons](assets/icons/mobile/README.md). **Widgets** (Scriptable, no Mac or developer account):
+home screen small / medium / large with the orrery at today's positions and the server's status from Orrery Home,
+lock-screen gauges, the next calendar event. Away from home they say NO SIGNAL.
+[Install](platforms/apple/README.md).
+
+![Widgets, palette A (preview on a PC, the server's status live)](docs/design-system/previews/mobile/widgets-a.png)
 
 ![Apple layout reference, palette A](docs/design-system/previews/mobile/overview-a.png)
 
@@ -88,11 +105,25 @@ watch faces. 35 app icons per palette, wallpapers for iPhone, iPad (any orientat
 Palettes B and C: [`overview-b.png`](docs/design-system/previews/mobile/overview-b.png) ·
 [`overview-c.png`](docs/design-system/previews/mobile/overview-c.png).
 
+## Built on Orrery OS
+
+### Ariel — [`borismwanga/ariel`](https://github.com/borismwanga/ariel)
+A personal AI companion that runs at home, on Uranus (the AI host of the Sol system). Her pages, the chat and the
+memory inspector, wear the Orrery look: the panel grammar, JetBrains Mono, and the design tokens of all three
+palettes (her `static/orrery.css` is a copy of [`design-system/dist/tokens.css`](design-system/dist/tokens.css)).
+A **PAL** button switches the palette per browser; the header shows the host she runs on.
+
+![Ariel, chat, palette A (sample conversation)](docs/images/ariel-chat.png)
+
+![Ariel, memory inspector, palette B (sample memories)](docs/images/ariel-memory.png)
+
 ## Repository
 
 ```
 design-system/   tokens (single source of truth) + zero-dependency generator → css, json, go, platform configs
-platforms/       linux (orrery-rice) · windows (Rainmeter, Terminal, icons, installers) · shared (Starship, fastfetch)
+platforms/       linux (orrery-rice, Plasma) · windows (Rainmeter, Terminal, frames, installers) · macos (Übersicht,
+                 kitty, setup) · apple (Scriptable widgets) · shared (Starship, fastfetch)
+engine/          Blender (headless) → line drawings: illustrations, icons, 3D wallpapers, boot frames
 web/             @orrery/ui · homepage (new tab / site) · control (the Home and Control page)
 server/control/  the Orrery Home / Control service (Go) and its Portainer stacks
 applications/    NOMAD Control Center (Go + Fyne)
@@ -109,6 +140,8 @@ node design-system/build/build.mjs --check    # fail if anything is stale
 node assets/icons/build.mjs                   # desktop icon pack
 node assets/icons/build-mobile.mjs            # mobile icon pack
 node assets/wallpapers/build.mjs [--mobile]   # wallpapers (real planet positions for today)
+node engine/wallpapers.mjs [--scene mark]     # 3D wallpapers (orrery or mark); --moving: the moving one's still layer + data
+node platforms/apple/scriptable/build.mjs     # the iPhone / iPad widget script
 node assets/mockups/mobile.mjs                # Apple layout references
 node assets/mockups/palettes.mjs              # the palette card above
 ```
