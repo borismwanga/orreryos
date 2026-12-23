@@ -21,7 +21,8 @@ export const command = dispatch => {
     run('pmset -g ps | head -1').then(out => dispatch({ type: 'POWER', ac: !/Battery Power/.test(out) })).catch(() => {});
   }
 };
-export const refreshFrequency = MODE === 'mark' ? 160 : 100;
+// 5 fps for the orreries (V1.1 performance pass: half the cost of 10, still smooth at 1 year = 4 min)
+export const refreshFrequency = MODE === 'mark' ? 160 : 200;
 export const className = `top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1;
   font-family: 'OpenMono Nerd', ui-monospace, monospace;`;
 

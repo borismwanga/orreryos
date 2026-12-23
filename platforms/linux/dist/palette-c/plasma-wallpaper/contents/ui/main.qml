@@ -68,9 +68,10 @@ WallpaperItem {
     readonly property bool still: Kirigami.Units.longDuration === 0
     property real pausedFor: 0               // simulated days skipped while on battery, so it resumes where it stopped
 
-    // 10 fps is smooth at these speeds (Mercury moves ~1 px per frame on a 1080p screen); still on battery or hidden
+    // 5 fps is smooth at these speeds (Mercury moves ~2 px per frame on a 1080p screen) and costs half of 10
+    // (V1.1 performance pass); still on battery, when hidden or with reduced motion
     Timer {
-        interval: 100; repeat: true; running: root.visible && root.onAC && !root.still
+        interval: 200; repeat: true; running: root.visible && root.onAC && !root.still
         property real last: Date.now()
         onRunningChanged: if (running) root.pausedFor += (Date.now() - last) / 1000 * root.daysPerSecond; else last = Date.now()
         onTriggered: root.days = (root.t0 - root.j2000) / 86400000 + (Date.now() - root.t0) / 1000 * root.daysPerSecond - root.pausedFor

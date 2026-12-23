@@ -150,7 +150,10 @@ Phase 8 — Integration & polish (V1.1):
   placeholders use muted (faint is for inactive things). Reduced motion: the web pages and Ariel (prefers-reduced-
   motion), Windows (Animation effects off → Motion.inc: the moving skins drawn once; Rainmeter 11.4 % → 4.2 % of a
   core on Earth), macOS (Reduce Motion pauses the moving wallpaper), Linux (animation speed Instant pauses it).
-- Performance pass (panels, moving wallpapers), then release V10.
+- ~~Performance pass (V1.1 step 5)~~ done 2026-12-23, measured: the moving orrery was the cost (the panels together
+  ~4 % of a core). Now 5 fps on all three desktops (smooth at 1 year = 4 min; the turning mark keeps ~6 fps), the
+  time-lapse clock follows the frame rate, the caption is set only when its date changes. Earth (2560x1440):
+  Rainmeter 16–19 % → 10–13 % of one core; 0xM13: Übersicht + WebKit 12.4 % → 9.7 %. Still or on battery: ~4 %.
 
 ## Inputs needed from owner
 - The device checks and screenshots above.

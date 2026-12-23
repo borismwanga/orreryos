@@ -245,7 +245,7 @@ $ModeScript = Join-Path $State 'orrery-mode.ps1'
 Copy-Item (Join-Path $Here 'orrery-mode.ps1') $ModeScript -Force
 [IO.File]::WriteAllText((Join-Path $res 'Mode.inc'), "[Variables]`r`nIsLight=$(if ($NowMode -eq 'light') { 1 } else { 0 })`r`nModeScript=$ModeScript`r`n", [Text.Encoding]::Unicode)
 # reduced motion: moving until orrery-mode.ps1 reads Windows' Animation effects (it runs at the end of the install)
-[IO.File]::WriteAllText((Join-Path $res 'Motion.inc'), "[Variables]`r`nStill=0`r`nRate3D=100`r`nRateTurn=160`r`nRateBackdrop=250`r`n", [Text.Encoding]::Unicode)
+[IO.File]::WriteAllText((Join-Path $res 'Motion.inc'), "[Variables]`r`nStill=0`r`nRate3D=200`r`nRateTurn=160`r`nRateBackdrop=250`r`n", [Text.Encoding]::Unicode)
 
 Add-Type -AssemblyName System.Drawing
 Ok "rainmeter skins in $skins"

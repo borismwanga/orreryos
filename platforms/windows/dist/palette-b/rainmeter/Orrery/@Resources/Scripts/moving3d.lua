@@ -7,7 +7,7 @@
 local J2000 = 946728000            -- 2000-01-01 12:00 UTC
 local DAYS_PER_SECOND = 365.256 / 240
 local SLOTS = 14                   -- Shape options in gBodies (unused ones are cleared)
-local D, P, K, OX, OY, U, days0, tick, dt, col, still, drawn
+local D, P, K, OX, OY, U, days0, tick, dt, col, still, drawn, shown
 
 function Initialize()
   D = dofile(SKIN:GetVariable('@') .. 'Moving3D-data.lua')
@@ -16,7 +16,8 @@ function Initialize()
   OX, OY = tonumber(SKIN:GetVariable('OffX')), tonumber(SKIN:GetVariable('OffY'))
   U = D.label / 12 * K                       -- one engine unit on screen (labels and gaps follow it)
   days0 = (os.time() - J2000) / 86400
-  tick, dt = 0, tonumber(SKIN:GetVariable('Tick')) / 1000
+  -- one update = Rate3D ms of real time (Motion.inc), so the time-lapse speed doesn't depend on the frame rate
+  tick, dt = 0, math.max(tonumber(SKIN:GetVariable('Rate3D')) or 200, 1) / 1000
   -- reduced motion (Motion.inc, written by orrery-mode.ps1 from Windows' Animation effects): today's positions, still
   still = SKIN:GetVariable('Still') == '1'
   col = { line = SKIN:GetVariable('Bright'), signal = SKIN:GetVariable('Accent'), ground = SKIN:GetVariable('Bg') }
@@ -134,7 +135,9 @@ function Update()
     SKIN:Bang('!SetOption', 'gBodies', i == 1 and 'Shape' or 'Shape' .. i, shapes[i] or 'Rectangle 0,0,0,0 | StrokeWidth 0')
   end
   for name, def in pairs(paths) do SKIN:Bang('!SetOption', 'gBodies', name, def) end
-  SKIN:Bang('!SetOption', 'lCaption2', 'Text', os.date('!%Y-%m-%d', math.floor(J2000 + days * 86400)) ..
-    (still and ' · TIME-LAPSE PAUSED · REDUCED MOTION' or ' · TIME-LAPSE · 1 YEAR = 4 MIN'))
+  -- the caption changes once a simulated day (about every 0.7 s): set it only then
+  local caption = os.date('!%Y-%m-%d', math.floor(J2000 + days * 86400)) ..
+    (still and ' · TIME-LAPSE PAUSED · REDUCED MOTION' or ' · TIME-LAPSE · 1 YEAR = 4 MIN')
+  if caption ~= shown then SKIN:Bang('!SetOption', 'lCaption2', 'Text', caption); shown = caption end
   return days
 end

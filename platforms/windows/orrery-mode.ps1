@@ -29,7 +29,7 @@ $motionInc = Join-Path $cfg.skins '@Resources\Motion.inc'
 $still = if ($anim) { 0 } else { 1 }
 $was = if (Test-Path $motionInc) { (Get-Content $motionInc | Select-String '^Still=(\d)').Matches.Groups[1].Value } else { '' }
 # the moving skins' update rates (ms) come with it: -1 draws them once, so a still wallpaper costs nothing
-$rates = if ($still) { '-1', '-1', '-1' } else { '100', '160', '250' }
+$rates = if ($still) { '-1', '-1', '-1' } else { '200', '160', '250' }
 if ("$was" -ne "$still") {
   [IO.File]::WriteAllText($motionInc, "[Variables]`r`nStill=$still`r`nRate3D=$($rates[0])`r`nRateTurn=$($rates[1])`r`nRateBackdrop=$($rates[2])`r`n", [Text.Encoding]::Unicode)
 }
