@@ -101,6 +101,13 @@ Phase 8 — Integration & polish (V1.1):
   the palette fallback), the phone widgets (palette) and the guided setups (default palette). Deployed on Earth
   and 0xM13; 0xL13 picks it up at its next setup run. Next: step 3 installers, step 4 accessibility, step 5
   performance, then V1.1.
+- **Typeface: OpenMono Nerd** (owner, 2026-12-23) replaces JetBrains Mono everywhere (SIL OFL 1.1, v1.002 from
+  github.com/anomalyco/openmono). The Nerd build because every symbol Orrery uses is one cell wide there (plain
+  OpenMono draws 17 of them, ▸ → — … ●, two cells wide); full fonts installed per user by every setup, a subset
+  (~70 KB woff2) for the web, the Control Center and the image builders. ♪ isn't in the font (Control Center: ∿).
+- **Light mode** (owner: "V1.1 will add a light mode"): to design and propose (previews first).
+- **NOMAD** (`0xU01`): the stick and `Documents\NOMAD-Backup` still carry the 2026-11-16 Control Center, from before
+  Orrery: build the current one (Orrery tokens, OpenMono) and put it on both.
 - **Orrery Health** (D18, proposed, documentation only): a private health dashboard in the Orrery style
   (`health.sol.lan`, behind a login): vitals, sleep, activity, the weekly workout plan and the diet routine, from
   the Fitbit Air through the Google Health API v4, plans from a local `plan.json`. Waiting for the inputs below.
