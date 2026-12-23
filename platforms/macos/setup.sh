@@ -195,11 +195,13 @@ ask() {   # ask <var> <question> <allowed regex>
     echo "    → one of: $(printf '%s' "$re" | sed 's/|/, /g')"
   done
 }
+# the guided questions, in the same order on every platform: host code, palette, wallpaper, moving, then this
+# platform's own (yes/no). Each answer is also a flag; a flag or an earlier answer is the default.
 if [ "$YES" = 0 ] && [ -t 0 ]; then
-  echo "  Palettes: a strict mono (default) · b blue · c mono + signal"
-  ask PALETTE "Palette?" "a|b|c"
   echo "  Host code: shown in every panel header (M = Mac, then the screen size, e.g. 0xM13)"
   ask HOST "Host code?" "0x[A-Z][0-9A-Z]{1,5}"
+  echo "  Palettes: a strict mono (default) · b blue · c mono + signal"
+  ask PALETTE "Palette?" "a|b|c"
   echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
   echo "             mark (3D ARM logo) · keep"
   ask WALL "Wallpaper?" "flat|orrery|engine|mark|keep"
@@ -213,6 +215,12 @@ if [ "$YES" = 0 ] && [ -t 0 ]; then
     MV=$( [ "${MOVING:-${prev_moving:-0}}" = 1 ] && echo y || echo n ); ask MV "Make it move? (y/n)" "y|n"
     [ "$MV" = y ] && MOVING=1 || MOVING=0
   fi
+  echo "  Dock: hides until the pointer reaches it; kitty is added to it"
+  YN=$( [ "$DOCK" = 1 ] && echo y || echo n ); ask YN "Set up the Dock? (y/n)" "y|n"; [ "$YN" = y ] && DOCK=1 || DOCK=0
+  echo "  Folder icons: Orrery glyphs on Desktop, Documents, Downloads, Pictures, Music, Movies"
+  YN=$( [ "$ICONS" = 1 ] && echo y || echo n ); ask YN "Use the Orrery icons? (y/n)" "y|n"; [ "$YN" = y ] && ICONS=1 || ICONS=0
+  echo "  Default terminal: shell scripts and ssh:// links open in kitty (needs duti)"
+  YN=$( [ "$TERMDEF" = 1 ] && echo y || echo n ); ask YN "Make kitty the default terminal? (y/n)" "y|n"; [ "$YN" = y ] && TERMDEF=1 || TERMDEF=0
 fi
 MOVING="${MOVING:-${prev_moving:-0}}"
 if [ "$MOVING" = 1 ] && [ "$WALL" = keep ]; then info "--moving needs an Orrery wallpaper: keep stays as it is"; MOVING=0; fi
@@ -231,7 +239,8 @@ KITTY_H="$(( ${SCREEN#*x} * 65 / 100 * 10 / 172 ))c"
 # and where its first window goes, centred (window ≈ cells + 13 pt padding each side + a 28 pt title bar)
 KW=$(( ${KITTY_W%c} * 78 / 10 + 26 )); KH=$(( ${KITTY_H%c} * 172 / 10 + 26 + 28 ))
 KITTY_POS="$(( (${SCREEN%x*} - KW) / 2 ))x$(( (${SCREEN#*x} - KH) / 2 ))"
-info "palette $PALETTE · host $HOST · wallpaper $WALL$( [ "$MOVING" = 1 ] && echo ', moving')$( [ "$ORBIT" = 1 ] || echo ' (no ORBIT panel)') · screen ${SCREEN} pt"
+yn() { [ "$1" = 1 ] && echo yes || echo no; }
+info "host $HOST · palette $PALETTE · wallpaper $WALL$( [ "$MOVING" = 1 ] && echo ', moving')$( [ "$ORBIT" = 1 ] || echo ' (no ORBIT panel)') · dock $(yn "$DOCK") · icons $(yn "$ICONS") · default terminal $(yn "$TERMDEF") · screen ${SCREEN} pt"
 if [ "$YES" = 0 ] && [ -t 0 ]; then read -r -p "  Apply? [Y/n] " go || true; case "${go:-y}" in [Yy]*) ;; *) exit 0 ;; esac; fi
 
 [ "$DRY" = 1 ] || mkdir -p "$STATE"

@@ -232,11 +232,13 @@ ask() {   # ask <var> <question> <allowed regex>
     echo "    → one of: ${re//|/, }"
   done
 }
+# the guided questions, in the same order on every platform: host code, palette, wallpaper, moving, then this
+# platform's own (yes/no). Each answer is also a flag; a flag or an earlier answer is the default.
 if (( ! YES )) && [[ -t 0 ]]; then
-  echo "  Palettes: a strict mono (default) · b blue · c mono + signal"
-  ask PALETTE "Palette?" "a|b|c"
   echo "  Host code: shown in every panel header (screen size for one built-in screen, e.g. 0xL13 = 13\" laptop)"
   ask HOST "Host code?" "0x[A-Z][0-9A-Z]{1,5}"
+  echo "  Palettes: a strict mono (default) · b blue · c mono + signal"
+  ask PALETTE "Palette?" "a|b|c"
   echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
   echo "             mark (3D ARM logo) · keep"
   ask WALL "Wallpaper?" "flat|orrery|engine|mark|keep"
@@ -248,6 +250,10 @@ if (( ! YES )) && [[ -t 0 ]]; then
     esac
     MV=$( (( MOVING )) && echo y || echo n ); ask MV "Make it move? (y/n)" "y|n"; [[ "$MV" == y ]] && MOVING=1 || MOVING=0
   fi
+  echo "  Plasma colours: the palette's colour scheme (dark, the accent where Plasma shows one)"
+  YN=$( (( COLORS )) && echo y || echo n ); ask YN "Use the Orrery colours? (y/n)" "y|n"; [[ "$YN" == y ]] && COLORS=1 || COLORS=0
+  echo "  Icons: Orrery glyphs for places and devices (Desktop, Documents, drives…); apps keep their own"
+  YN=$( (( ICONS )) && echo y || echo n ); ask YN "Use the Orrery icons? (y/n)" "y|n"; [[ "$YN" == y ]] && ICONS=1 || ICONS=0
 fi
 [[ "$PALETTE" =~ ^(a|b|c)$ ]] || die "palette must be a, b or c"
 [[ "$WALL" =~ ^(flat|orrery|engine|mark|keep)$ ]] || die "wallpaper must be flat, orrery, engine, mark or keep"
@@ -263,7 +269,7 @@ BAT=""; for b in /sys/class/power_supply/BAT{0,1,2}; do [[ -e "$b" ]] && { BAT=$
 # kitty opens at ~62 % x 65 % of the (first) screen
 SCREEN=$(xrandr --current 2>/dev/null | awk '/\*/ {print $1; exit}' || true); SCREEN="${SCREEN:-1920x1080}"
 KITTY_SIZE="$(( ${SCREEN%x*} * 62 / 100 )),$(( ${SCREEN#*x} * 65 / 100 ))"
-info "palette $PALETTE · host $HOST · wallpaper $WALL$( (( MOVING )) && echo ', moving')$( (( ORBIT )) || echo ' (no ORBIT panel)') · net $NET_IF · battery $BAT"
+info "host $HOST · palette $PALETTE · wallpaper $WALL$( (( MOVING )) && echo ', moving')$( (( ORBIT )) || echo ' (no ORBIT panel)') · colours $( (( COLORS )) && echo yes || echo no) · icons $( (( ICONS )) && echo yes || echo no) · net $NET_IF · battery $BAT"
 if (( ! YES )) && [[ -t 0 ]]; then read -r -p "  Apply? [Y/n] " go || true; [[ "${go:-y}" =~ ^[Yy] ]] || exit 0; fi
 
 hdr "FILES"
