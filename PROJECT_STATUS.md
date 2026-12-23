@@ -156,6 +156,11 @@ Phase 8 — Integration & polish (V1.1):
   time-lapse clock follows the frame rate, the caption is set only when its date changes. Earth (2560x1440):
   Rainmeter 16–19 % → 10–13 % of one core; 0xM13: Übersicht + WebKit 12.4 % → 9.7 %. Still or on battery: ~4 %.
 
+## Next: V10 (planned, not started)
+Direction agreed 2026-12-23 (D20, proposed): `docs/v10/README.md` and the mockup source in `docs/v10/mockup/`
+(live: https://claude.ai/artifact/4HyRWEQrB4VRLeQet84qRL). To choose before building: the typeface, the accent
+family, the HOME centrepiece.
+
 ## Inputs needed from owner
 - The device checks and screenshots above.
 - Kuma API key and AdGuard login for Orrery Control (Portainer stack variables, never committed).

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orrery V10 — Ariel voice call</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;600&amp;family=Geist+Mono:wght@300;400;600&amp;family=IBM+Plex+Mono:wght@300;400;600&amp;family=Martian+Mono:wght@300;400;600&amp;family=Space+Mono:wght@400;700&amp;display=swap">
+<style>
+@font-face { font-family: 'OpenMono V1'; src: url(/_blob/45ac495c6b038795c29b68042fac06ed) format('woff2'); }
+body { margin: 0; background: #000000; }
+a { color: #e8e8e8; text-decoration: none; } a:hover { color: #ffffff; }
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: {{ c.bg }}; color: {{ c.fg }}; font-family: {{ font }}; font-size: 12px; letter-spacing: 0.04em; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="height: 56px; flex: none; display: flex; align-items: center; gap: 28px; padding: 0 32px; border-bottom: 1px solid {{ c.line2 }}">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="font-weight: 600; letter-spacing: 0.14em">ARIEL</span><span style="color: {{ c.mute }}">0xM13 · URANUS</span>
+    </div>
+    <nav aria-label="Boards" style="display: flex; gap: 4px">
+      <a href="Main.dc.html" style="padding: 8px 14px; border: 1px solid {{ c.line }}; color: {{ c.key }}">01 HOME</a>
+      <a href="Ariel.dc.html" style="padding: 8px 14px; border: 1px solid {{ acc.a }}; color: {{ acc.a }}">02 ARIEL</a>
+      <a href="Health.dc.html" style="padding: 8px 14px; border: 1px solid {{ c.line }}; color: {{ c.key }}">03 HEALTH</a>
+      <a href="System.dc.html" style="padding: 8px 14px; border: 1px solid {{ c.line }}; color: {{ c.key }}">04 SYSTEM</a>
+    </nav>
+    <button type="button" onClick="{{ toggleTheme }}" aria-label="Switch dark or light" style="min-height: 36px; padding: 0 12px; background: none; border: 1px solid {{ c.line }}; color: {{ c.fg }}; font: inherit; letter-spacing: 0.08em; cursor: pointer">{{ themeLabel }}</button>
+    <div style="flex: 1"></div>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{ st.col }}"></span><span>{{ st.label }}</span></span>
+    <span style="color: {{ c.mute }}">CALL {{ call }}</span>
+  </div>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 24px; padding: 24px 32px 0; min-height: 0">
+
+    <!-- transcript -->
+    <section style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="color: {{ c.mute }}">// TRANSCRIPT — THIS CALL</div>
+      <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: {{ c.mute }}">YOU · 21:41:02</span><span style="line-height: 1.6">What changed in my afternoon?</span></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: {{ acc.a }}">ARIEL · 21:41:04</span><span style="line-height: 1.6; color: {{ c.fg2 }}">Your 14:00 review moved to 15:30. The gym slot is still free at 18:00.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: {{ c.mute }}">YOU · 21:41:19</span><span style="line-height: 1.6">Tell Sam, and keep the gym.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: {{ acc.a }}">ARIEL · 21:41:21</span><span style="line-height: 1.6; color: {{ c.fg2 }}">Drafting it now. I'll read it to you before it goes.</span></div>
+      <div style="flex: 1"></div>
+      <div style="color: {{ c.mute }}; line-height: 1.6">SAMPLE CONVERSATION · NOTHING IS SENT WITHOUT YOUR YES</div>
+    </section>
+
+    <!-- the sphere -->
+    <div style="position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center">
+      <svg viewBox="0 0 720 600" width="100%" height="600" role="img" aria-label="Ariel: a black sphere inside a ring of lines that moves with her voice">
+        <path d="{{ g.contours }}" fill="none" stroke="{{ acc.b }}" stroke-opacity="0.35" stroke-width="0.8"></path>
+        <circle cx="360" cy="300" r="292" fill="none" stroke="{{ c.line2 }}"></circle>
+        <path d="{{ g.ticks }}" stroke="{{ c.line }}" stroke-width="1"></path>
+        <text x="360" y="12" fill="{{ c.mute }}" font-size="9" text-anchor="middle" letter-spacing="2">000°</text>
+        <text x="708" y="303" fill="{{ c.mute }}" font-size="9" text-anchor="end" letter-spacing="2">090°</text>
+        <text x="360" y="597" fill="{{ c.mute }}" font-size="9" text-anchor="middle" letter-spacing="2">180°</text>
+        <text x="12" y="303" fill="{{ c.mute }}" font-size="9" letter-spacing="2">270°</text>
+        <path d="{{ g.ring }}" stroke="{{ c.fg }}" stroke-width="1"></path>
+        <path d="{{ g.peaks }}" stroke="{{ acc.a }}" stroke-width="1.3"></path>
+        <path d="{{ g.sweep }}" fill="none" stroke="{{ acc.a }}" stroke-width="2"></path>
+        <circle cx="360" cy="300" r="176" fill="#000000"></circle>
+        <path d="{{ g.sphere }}" fill="none" stroke="{{ c.line2 }}" stroke-width="0.8"></path>
+        <circle cx="360" cy="300" r="176" fill="none" stroke="{{ c.line }}"></circle>
+      </svg>
+      <!-- captions -->
+      <div style="max-width: 640px; text-align: center; font-size: 20px; line-height: 1.5; min-height: 60px">
+        <sc-for list="{{ words }}" as="w" hint-placeholder-count="10"><span style="color: {{ w.col }}">{{ w.text }} </span></sc-for>
+      </div>
+      <!-- controls -->
+      <div style="display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; justify-content: center">
+        <sc-for list="{{ modes }}" as="m" hint-placeholder-count="4">
+          <button type="button" onClick="{{ m.pick }}" style="min-height: 44px; padding: 0 16px; background: {{ m.bg }}; color: {{ m.fg }}; border: 1px solid {{ m.line }}; font: inherit; letter-spacing: 0.08em; cursor: pointer">{{ m.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <!-- call details -->
+    <section style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="color: {{ c.mute }}">// CALL</div>
+      <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+      <div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); row-gap: 10px">
+        <span style="color: {{ c.mute }}">STATE</span><span style="color: {{ st.col }}">{{ st.label }}</span>
+        <span style="color: {{ c.mute }}">DURATION</span><span>{{ call }}</span>
+        <span style="color: {{ c.mute }}">ENGINE</span><span>LOCAL · URANUS</span>
+        <span style="color: {{ c.mute }}">LATENCY</span><span>{{ latency }} MS</span>
+        <span style="color: {{ c.mute }}">VOICE</span><span>ARIEL · EN-GB</span>
+      </div>
+      <div style="color: {{ c.mute }}; margin-top: 8px">// INPUT LEVEL</div>
+      <div style="display: flex; gap: 2px; height: 28px; align-items: flex-end">
+        <sc-for list="{{ level }}" as="l" hint-placeholder-count="24"><span style="flex: 1; height: {{ l.h }}; background: {{ l.col }}"></span></sc-for>
+      </div>
+      <div style="flex: 1"></div>
+      <div style="display: flex; gap: 10px">
+        <button type="button" style="flex: 1; min-height: 44px; background: none; color: {{ c.fg }}; border: 1px solid {{ c.line }}; font: inherit; letter-spacing: 0.08em">MUTE</button>
+        <button type="button" style="flex: 1; min-height: 44px; background: {{ c.danger }}; color: {{ c.onAcc }}; border: 0; font: inherit; font-weight: 600; letter-spacing: 0.08em">END CALL</button>
+      </div>
+    </section>
+  </div>
+
+  <div style="height: 34px; flex: none; display: flex; align-items: center; gap: 22px; padding: 0 32px; border-top: 1px solid {{ c.line2 }}; color: {{ c.mute }}">
+    <span>HOLD SPACE — TALK · ESC — STOP · /type</span><span style="flex: 1"></span><span>ACCENT {{ acc.name }} · TYPE {{ fontName }}</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["signal","mesa","belter","tesseract","pulse"],"default":"mesa","section":"Look"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Look"},"font":{"editor":"enum","options":["martian","space","geist","azeret","plex","openmono"],"default":"martian","section":"Look"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.t0 = Date.now();
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const run = () => {
+      clearInterval(this.timer);
+      if (!mq.matches) this.timer = setInterval(() => this.setState({ t: (Date.now() - this.t0) / 1000 }), 42);
+      this.setState({ t: (Date.now() - this.t0) / 1000 });
+    };
+    this.mq = mq; this.onMq = run;
+    mq.addEventListener('change', run);
+    run();
+  }
+  componentWillUnmount() { clearInterval(this.timer); if (this.mq) this.mq.removeEventListener('change', this.onMq); }
+
+  renderVals() {
+    // ── theme: dark (default) or light, from the top bar's switch or Tweaks ──
+    const theme = (this.state && this.state.theme) || this.props.theme || 'dark', L = theme === 'light';
+    const C = L
+      ? { bg: '#F1F1EE', fg: '#161616', hi: '#000000', fg2: '#2A2A2A', key: '#3D3D3D', mute: '#5C5C5A', faint: '#8E8E8B', line: '#BDBDB8', line2: '#D8D8D4', panel: '#FAFAF8', onAcc: '#FFFFFF', warn: '#8A6100', danger: '#C42B2B' }
+      : { bg: '#050505', fg: '#e8e8e8', hi: '#ffffff', fg2: '#c8c8c8', key: '#a8a8a8', mute: '#8a8a8a', faint: '#555555', line: '#333333', line2: '#1e1e1e', panel: '#0b0b0b', onAcc: '#000000', warn: '#E6C97A', danger: '#FF5A4E' };
+    // the accents' light pairs: darker, every one >= 4.5:1 on the paper
+    const ACC_L = { signal: { a: '#2C6690', b: '#8A6100' }, mesa: { a: '#C42B2B', b: '#5E5546' }, belter: { a: '#9A5800', b: '#00727F' }, tesseract: { a: '#6248D0', b: '#B0246F' }, pulse: { a: '#11744D', b: '#B4461F' } };
+    const ACC = {
+      signal: { name: 'SIGNAL', a: '#7DABCA', b: '#E6C97A' },
+      mesa: { name: 'MESA', a: '#FF5A4E', b: '#EDE6D8' },
+      belter: { name: 'BELTER', a: '#FFB547', b: '#4FD1E0' },
+      tesseract: { name: 'TESSERACT', a: '#A58BFF', b: '#FF6FB5' },
+      pulse: { name: 'PULSE', a: '#4FE3A1', b: '#FF8A65' },
+    };
+    if (L) for (const k in ACC) Object.assign(ACC[k], ACC_L[k]);
+    const FONTS = {
+      martian: ["'Martian Mono', monospace", 'MARTIAN MONO'], space: ["'Space Mono', monospace", 'SPACE MONO'],
+      geist: ["'Geist Mono', monospace", 'GEIST MONO'], azeret: ["'Azeret Mono', monospace", 'AZERET MONO'],
+      plex: ["'IBM Plex Mono', monospace", 'IBM PLEX MONO'], openmono: ["'OpenMono V1', monospace", 'OPENMONO (V1)'],
+    };
+    const acc = ACC[this.props.accent ?? 'mesa'] || ACC.mesa;
+    const fnt = FONTS[this.props.font ?? 'martian'] || FONTS.martian;
+    const t = (this.state && this.state.t) || 0;
+    const mode = (this.state && this.state.mode) || 'speaking';
+    const f1 = (n) => n.toFixed(1);
+    const CX = 360, CY = 300;
+
+    // how much the ring moves in each state
+    const AMP = { idle: 0.25, listening: 0.6, thinking: 0.35, speaking: 1 };
+    const amp = AMP[mode];
+    const voice = mode === 'speaking' ? 0.55 + 0.45 * Math.abs(Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1)) : mode === 'listening' ? 0.5 + 0.5 * Math.abs(Math.sin(t * 3.1)) : 1;
+
+    // the ring: 360 radial lines (Rehoboam), length from a few travelling waves
+    let ring = '', peaks = '';
+    for (let i = 0; i < 360; i++) {
+      const a = i / 360 * 2 * Math.PI;
+      const wave = Math.sin(a * 3 + t * 0.8) * 0.5 + Math.sin(a * 7 - t * 1.3) * 0.3 + Math.sin(a * 13 + t * 2.1) * 0.2;
+      const len = 6 + Math.max(0, wave) * 46 * amp * voice + Math.abs(Math.sin(a * 29 + t)) * 4;
+      const r0 = 188, r1 = r0 + len;
+      const d = 'M' + f1(CX + Math.cos(a) * r0) + ' ' + f1(CY + Math.sin(a) * r0) + 'L' + f1(CX + Math.cos(a) * r1) + ' ' + f1(CY + Math.sin(a) * r1);
+      if (len > 34) peaks += d; else ring += d;
+    }
+    // thinking: a sweep arc going round
+    let sweep = '';
+    if (mode === 'thinking') {
+      const a0 = t * 2.4, r = 254;
+      sweep = 'M' + f1(CX + Math.cos(a0) * r) + ' ' + f1(CY + Math.sin(a0) * r) + 'A' + r + ' ' + r + ' 0 0 1 ' + f1(CX + Math.cos(a0 + 0.9) * r) + ' ' + f1(CY + Math.sin(a0 + 0.9) * r);
+    }
+    // contours: loose closed curves, slowly drifting
+    let contours = '';
+    for (let k = 0; k < 7; k++) {
+      const base = 236 + k * 8;
+      for (let i = 0; i <= 120; i++) {
+        const a = i / 120 * 2 * Math.PI;
+        const r = base + 9 * Math.sin(a * 2 + t * 0.25 + k * 0.6) + 5 * Math.sin(a * 5 - t * 0.4 + k);
+        contours += (i ? 'L' : 'M') + f1(CX + Math.cos(a) * r) + ' ' + f1(CY + Math.sin(a) * r);
+      }
+    }
+    let ticks = '';
+    for (let i = 0; i < 180; i++) { const a = i / 180 * 2 * Math.PI, l = i % 15 ? 3 : 9; ticks += 'M' + f1(CX + Math.cos(a) * 292) + ' ' + f1(CY + Math.sin(a) * 292) + 'L' + f1(CX + Math.cos(a) * (292 - l)) + ' ' + f1(CY + Math.sin(a) * (292 - l)); }
+    // the sphere's faint grid, turning
+    const rot = (p, ax, ay) => { let [x, y, z] = p, c = Math.cos(ax), s = Math.sin(ax); [y, z] = [y * c - z * s, y * s + z * c]; c = Math.cos(ay); s = Math.sin(ay); [x, z] = [x * c + z * s, -x * s + z * c]; return [x, y, z]; };
+    let sphere = '';
+    const pt = (p) => { const q = rot(p, 0.35, t * 0.12); return q[2] >= 0 ? [CX + q[0] * 172, CY - q[1] * 172] : null; };
+    for (let la = -60; la <= 60; la += 30) for (let i = 0; i < 64; i++) {
+      const L = la * Math.PI / 180, u = i / 64 * 2 * Math.PI, v = (i + 1) / 64 * 2 * Math.PI;
+      const p = pt([Math.cos(L) * Math.cos(u), Math.sin(L), Math.cos(L) * Math.sin(u)]), q = pt([Math.cos(L) * Math.cos(v), Math.sin(L), Math.cos(L) * Math.sin(v)]);
+      if (p && q) sphere += 'M' + f1(p[0]) + ' ' + f1(p[1]) + 'L' + f1(q[0]) + ' ' + f1(q[1]);
+    }
+    for (let lo = 0; lo < 12; lo++) for (let i = 0; i < 32; i++) {
+      const u = lo / 12 * Math.PI, a = (i / 32 - 0.5) * Math.PI, b = ((i + 1) / 32 - 0.5) * Math.PI;
+      const p = pt([Math.cos(a) * Math.cos(u), Math.sin(a), Math.cos(a) * Math.sin(u)]), q = pt([Math.cos(b) * Math.cos(u), Math.sin(b), Math.cos(b) * Math.sin(u)]);
+      if (p && q) sphere += 'M' + f1(p[0]) + ' ' + f1(p[1]) + 'L' + f1(q[0]) + ' ' + f1(q[1]);
+    }
+
+    // captions: the sentence she is saying, word by word
+    const LINE = { idle: 'Ready when you are.', listening: '… listening', thinking: 'Checking your calendar and Sam’s.', speaking: 'Drafting it now. I’ll read it to you before it goes.' }[mode];
+    const parts = LINE.split(' '), said = mode === 'speaking' ? Math.floor(t * 2.6) % (parts.length + 4) : parts.length;
+    const words = parts.map((text, i) => ({ text, col: i < said ? C.hi : C.faint }));
+
+    const ST = { idle: ['READY', C.mute], listening: ['LISTENING', acc.b], thinking: ['THINKING', acc.a], speaking: ['SPEAKING', acc.a] };
+    const st = { label: ST[mode][0], col: ST[mode][1] };
+    const modes = ['idle', 'listening', 'thinking', 'speaking'].map((m) => ({
+      label: m.toUpperCase(), pick: () => this.setState({ mode: m }),
+      bg: m === mode ? acc.a : 'transparent', fg: m === mode ? C.onAcc : C.fg, line: m === mode ? acc.a : C.line,
+    }));
+    const level = Array.from({ length: 24 }, (_, i) => {
+      const v = mode === 'listening' ? Math.abs(Math.sin(t * 4 + i * 0.5)) * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.7))) : 0.08 + 0.05 * Math.abs(Math.sin(t + i));
+      return { h: Math.round(4 + v * 24) + 'px', col: v > 0.7 ? acc.a : C.line };
+    });
+    const secs = 47 + Math.floor(t), p2 = (x) => String(x).padStart(2, '0');
+
+    return {
+      c: C, themeLabel: L ? 'LIGHT ◐' : 'DARK ◑', toggleTheme: () => this.setState({ theme: L ? 'dark' : 'light' }), acc, font: fnt[0], fontName: fnt[1], st, modes, words, level,
+      call: p2(Math.floor(secs / 60)) + ':' + p2(secs % 60), latency: 180 + Math.round(Math.abs(Math.sin(t * 0.7)) * 60),
+      g: { ring, peaks, sweep, contours, ticks, sphere },
+    };
+  }
+}
+</script>
+</body>
+</html>

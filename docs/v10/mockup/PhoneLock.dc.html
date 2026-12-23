@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orrery V10 — iPhone lock screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;600&amp;family=Geist+Mono:wght@300;400;600&amp;family=IBM+Plex+Mono:wght@300;400;600&amp;family=Martian+Mono:wght@300;400;600&amp;family=Space+Mono:wght@400;700&amp;display=swap">
+<style>
+@font-face { font-family: 'OpenMono V1'; src: url(/_blob/45ac495c6b038795c29b68042fac06ed) format('woff2'); }
+body { margin: 0; }
+a { text-decoration: none; }
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: {{ c.bg }}; color: {{ c.fg }}; font-family: {{ font }}; font-size: 11px; letter-spacing: 0.04em">
+  <!-- the moving orrery, lower half -->
+  <svg viewBox="0 0 390 460" width="390" height="460" role="img" aria-label="The orrery in 3D, today's positions, turning" style="position: absolute; left: 0; top: 330px">
+    <path d="{{ orb.back }}" fill="none" stroke="{{ c.line }}" stroke-dasharray="2 5"></path>
+    <path d="{{ orb.front }}" fill="none" stroke="{{ c.key }}" stroke-width="1"></path>
+    <sc-for list="{{ orb.planets }}" as="b" hint-placeholder-count="6">
+      <circle cx="{{ b.x }}" cy="{{ b.y }}" r="{{ b.r }}" fill="{{ c.bg }}" stroke="{{ b.col }}" stroke-width="1.3"></circle>
+    </sc-for>
+  </svg>
+
+  <div style="position: relative; display: flex; flex-direction: column; align-items: center; padding: 64px 24px 0; gap: 4px">
+    <button type="button" onClick="{{ toggleTheme }}" aria-label="Switch dark or light" style="position: absolute; right: 16px; top: 16px; min-width: 44px; min-height: 44px; background: none; border: 1px solid {{ c.line }}; color: {{ c.fg }}; font: inherit">{{ themeIcon }}</button>
+    <span style="color: {{ c.key }}">{{ clock.date }}</span>
+    <span style="font-size: 84px; font-weight: 300; line-height: 1; letter-spacing: -0.03em; color: {{ c.hi }}">{{ clock.hm }}</span>
+    <!-- lock-screen widgets -->
+    <div style="display: flex; gap: 12px; margin-top: 18px">
+      <div style="width: 72px; height: 72px; border-radius: 50%; background: {{ c.panel }}; border: 1px solid {{ c.line2 }}; display: flex; align-items: center; justify-content: center">
+        <svg viewBox="0 0 72 72" width="72" height="72" role="img" aria-label="SOL, 8 of 8 services up">
+          <path d="{{ gauge }}" fill="none" stroke="{{ acc.b }}" stroke-width="3"></path>
+          <text x="36" y="38" fill="{{ c.hi }}" font-size="13" text-anchor="middle">8/8</text>
+          <text x="36" y="50" fill="{{ c.mute }}" font-size="8" text-anchor="middle">SOL</text>
+        </svg>
+      </div>
+      <div style="width: 190px; height: 72px; box-sizing: border-box; padding: 10px 12px; border-radius: 16px; background: {{ c.panel }}; border: 1px solid {{ c.line2 }}; display: flex; flex-direction: column; gap: 3px">
+        <span style="color: {{ c.mute }}">// NEXT</span>
+        <span style="font-size: 14px; color: {{ c.hi }}">15:30 REVIEW</span>
+        <span style="color: {{ acc.a }}">MOVED FROM 14:00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- notification -->
+  <div style="position: absolute; left: 16px; right: 16px; top: 620px; padding: 12px 14px; border-radius: 18px; background: {{ c.panel }}; border: 1px solid {{ c.line2 }}; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center">
+    <svg viewBox="0 0 96 96" width="34" height="34" aria-hidden="true"><circle cx="48" cy="48" r="24" fill="#000000"></circle><path d="{{ mini }}" stroke="{{ acc.a }}" stroke-width="2"></path></svg>
+    <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+      <span style="color: {{ c.mute }}">ARIEL · NOW</span>
+      <span style="line-height: 1.45">Leave in 20 min for the 15:30 review. Sam knows.</span>
+    </div>
+  </div>
+
+  <!-- hold to talk -->
+  <a href="PhoneAriel.dc.html" style="position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-radius: 24px; border: 1px solid {{ acc.a }}; color: {{ acc.a }}; background: {{ c.bg }}; white-space: nowrap">
+    <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ acc.a }}"></span>HOLD TO TALK TO ARIEL
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["signal","mesa","belter","tesseract","pulse"],"default":"belter","section":"Look"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Look"},"font":{"editor":"enum","options":["martian","space","geist","azeret","plex","openmono"],"default":"martian","section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.t0 = Date.now();
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const run = () => { clearInterval(this.timer); if (!mq.matches) this.timer = setInterval(() => this.setState({ t: (Date.now() - this.t0) / 1000 }), 42); this.setState({ t: (Date.now() - this.t0) / 1000 }); };
+    this.mq = mq; this.onMq = run; mq.addEventListener('change', run); run();
+  }
+  componentWillUnmount() { clearInterval(this.timer); if (this.mq) this.mq.removeEventListener('change', this.onMq); }
+
+  renderVals() {
+    const theme = (this.state && this.state.theme) || this.props.theme || 'dark', L = theme === 'light';
+    const C = L
+      ? { bg: '#F1F1EE', fg: '#161616', hi: '#000000', key: '#3D3D3D', mute: '#5C5C5A', line: '#BDBDB8', line2: '#D8D8D4', panel: '#FAFAF8' }
+      : { bg: '#050505', fg: '#e8e8e8', hi: '#ffffff', key: '#a8a8a8', mute: '#8a8a8a', line: '#333333', line2: '#1e1e1e', panel: '#0e0e0e' };
+    const ACC = { signal: { a: '#7DABCA', b: '#E6C97A' }, mesa: { a: '#FF5A4E', b: '#EDE6D8' }, belter: { a: '#FFB547', b: '#4FD1E0' }, tesseract: { a: '#A58BFF', b: '#FF6FB5' }, pulse: { a: '#4FE3A1', b: '#FF8A65' } };
+    const ACC_L = { signal: { a: '#2C6690', b: '#8A6100' }, mesa: { a: '#C42B2B', b: '#5E5546' }, belter: { a: '#9A5800', b: '#00727F' }, tesseract: { a: '#6248D0', b: '#B0246F' }, pulse: { a: '#11744D', b: '#B4461F' } };
+    const FONTS = { martian: "'Martian Mono', monospace", space: "'Space Mono', monospace", geist: "'Geist Mono', monospace", azeret: "'Azeret Mono', monospace", plex: "'IBM Plex Mono', monospace", openmono: "'OpenMono V1', monospace" };
+    const key = this.props.accent ?? 'belter', acc = (L ? ACC_L : ACC)[key] || ACC.belter;
+    const t = (this.state && this.state.t) || 0, f1 = (n) => n.toFixed(1);
+
+    // the orrery, seen low over the ecliptic, turning
+    const rot = (p, ax, ay) => { let [x, y, z] = p, c = Math.cos(ax), s = Math.sin(ax); [y, z] = [y * c - z * s, y * s + z * c]; c = Math.cos(ay); s = Math.sin(ay); [x, z] = [x * c + z * s, -x * s + z * c]; return [x, y, z]; };
+    const pr = (p) => { const q = rot(p, 0.38, t * 0.05), k = 3.2 / (3.2 - q[2]); return [195 + q[0] * 230 * k, 230 - q[1] * 230 * k, q[2]]; };
+    const PL = [['MERCURY', 0.22, 87.97, 2.5], ['VENUS', 0.34, 224.7, 3.2], ['EARTH', 0.47, 365.26, 3.6], ['MARS', 0.6, 687, 3], ['JUPITER', 0.8, 4333, 5.5], ['SATURN', 0.97, 10759, 4.6]];
+    let front = '', back = '';
+    for (const p of PL) for (let i = 0; i < 96; i++) {
+      const a = i / 96 * 2 * Math.PI, b = (i + 1) / 96 * 2 * Math.PI, u = pr([Math.cos(a) * p[1], 0, Math.sin(a) * p[1]]), v = pr([Math.cos(b) * p[1], 0, Math.sin(b) * p[1]]);
+      const d = 'M' + f1(u[0]) + ' ' + f1(u[1]) + 'L' + f1(v[0]) + ' ' + f1(v[1]); if (u[2] + v[2] >= 0) front += d; else back += d;
+    }
+    const days = 9487 + t * 365.26 / 240;
+    const planets = PL.map(([name, r, T, size]) => { const Lg = days / T * 2 * Math.PI, q = pr([Math.cos(Lg) * r, 0, Math.sin(Lg) * r]); return { x: f1(q[0]), y: f1(q[1]), r: size, col: name === 'EARTH' ? acc.a : C.fg }; });
+    planets.push({ x: f1(pr([0, 0, 0])[0]), y: f1(pr([0, 0, 0])[1]), r: 6, col: C.hi });
+
+    let mini = '';
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 2 * Math.PI, l = 4 + 8 * Math.abs(Math.sin(a * 3 + t * 1.3) * Math.sin(a * 5 - t * 0.7)); mini += 'M' + f1(48 + Math.cos(a) * 28) + ' ' + f1(48 + Math.sin(a) * 28) + 'L' + f1(48 + Math.cos(a) * (28 + l)) + ' ' + f1(48 + Math.sin(a) * (28 + l)); }
+    const gauge = 'M36 8 A28 28 0 1 1 35.9 8';
+    const now = new Date(), p2 = (x) => String(x).padStart(2, '0');
+    const clock = { hm: p2(now.getHours()) + ':' + p2(now.getMinutes()), date: now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase() };
+
+    return { c: C, acc, font: FONTS[this.props.font ?? 'martian'] || FONTS.martian, clock, gauge, mini, orb: { front, back, planets },
+      themeIcon: L ? '◐' : '◑', toggleTheme: () => this.setState({ theme: L ? 'dark' : 'light' }) };
+  }
+}
+</script>
+</body>
+</html>

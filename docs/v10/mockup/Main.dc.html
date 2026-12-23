@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orrery V10 — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;600&amp;family=Geist+Mono:wght@300;400;600&amp;family=IBM+Plex+Mono:wght@300;400;600&amp;family=Martian+Mono:wght@300;400;600&amp;family=Space+Mono:wght@400;700&amp;display=swap">
+<style>
+@font-face { font-family: 'OpenMono V1'; src: url(/_blob/45ac495c6b038795c29b68042fac06ed) format('woff2'); }
+body { margin: 0; background: #050505; }
+a { color: #e8e8e8; text-decoration: none; } a:hover { color: #ffffff; }
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: {{ c.bg }}; color: {{ c.fg }}; font-family: {{ font }}; font-size: 12px; letter-spacing: 0.04em; display: flex; flex-direction: column; overflow: hidden">
+
+  <!-- top bar -->
+  <div style="height: 56px; flex: none; display: flex; align-items: center; gap: 28px; padding: 0 32px; border-bottom: 1px solid {{ c.line2 }}">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="{{ c.fg }}" stroke-width="1.2"></circle><circle cx="11" cy="11" r="2.4" fill="{{ c.fg }}"></circle><circle cx="18" cy="6" r="2" fill="{{ acc.a }}"></circle><line x1="11" y1="11" x2="18" y2="6" stroke="{{ c.fg }}" stroke-width="1"></line></svg>
+      <span style="font-weight: 600; letter-spacing: 0.14em">ORRERY OS</span>
+      <span style="color: {{ acc.a }}">V10</span>
+    </div>
+    <nav aria-label="Boards" style="display: flex; gap: 4px">
+      <a href="Main.dc.html" style="padding: 8px 14px; border: 1px solid {{ acc.a }}; color: {{ acc.a }}">01 HOME</a>
+      <a href="Ariel.dc.html" style="padding: 8px 14px; border: 1px solid {{ c.line }}; color: {{ c.key }}">02 ARIEL</a>
+      <a href="Health.dc.html" style="padding: 8px 14px; border: 1px solid {{ c.line }}; color: {{ c.key }}">03 HEALTH</a>
+      <a href="System.dc.html" style="padding: 8px 14px; border: 1px solid {{ c.line }}; color: {{ c.key }}">04 SYSTEM</a>
+    </nav>
+    <button type="button" onClick="{{ toggleTheme }}" aria-label="Switch dark or light" style="min-height: 36px; padding: 0 12px; background: none; border: 1px solid {{ c.line }}; color: {{ c.fg }}; font: inherit; letter-spacing: 0.08em; cursor: pointer">{{ themeLabel }}</button>
+    <div style="flex: 1"></div>
+    <span style="color: {{ c.mute }}">HOST 0xD01 · EARTH</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{ acc.b }}"></span><span style="color: {{ c.mute }}">SOL 8 / 8</span></span>
+    <span style="font-weight: 600">{{ clock.hm }}</span>
+  </div>
+
+  <!-- body -->
+  <div style="flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 28px; padding: 24px 32px 0; min-height: 0">
+
+    <!-- left column -->
+    <div style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; color: {{ c.mute }}"><span>// CHRONO.0xD01</span><span>CET</span></div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 6px">
+          <span style="font-size: 64px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; color: {{ c.hi }}">{{ clock.hm }}</span>
+          <span style="font-size: 16px; color: {{ acc.a }}; margin-bottom: 8px">{{ clock.s }}</span>
+        </div>
+        <div style="color: {{ c.fg2 }}">{{ clock.date }}</div>
+        <div style="color: {{ c.mute }}">WK.52 · DOY.357 · GHENT 10°C OVERCAST</div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <div style="color: {{ c.mute }}">// SYS.0xD01</div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <sc-for list="{{ sys }}" as="m" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 78px minmax(0, 1fr) 52px; gap: 10px; align-items: center">
+            <span style="color: {{ c.key }}">{{ m.k }}</span>
+            <span style="display: flex; gap: 2px">
+              <sc-for list="{{ m.cells }}" as="c" hint-placeholder-count="20">
+                <span style="flex: 1; height: 8px; background: {{ c.col }}"></span>
+              </sc-for>
+            </span>
+            <span style="text-align: right; color: {{ c.hi }}">{{ m.v }}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="color: {{ c.mute }}">// PROCS.0xD01 — TOP 5</div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <sc-for list="{{ procs }}" as="p" hint-placeholder-count="5">
+          <div style="display: grid; grid-template-columns: 22px minmax(0, 1fr) 48px; gap: 8px; padding: 3px 0">
+            <span style="color: {{ c.mute }}">{{ p.n }}</span><span>{{ p.name }}</span><span style="text-align: right; color: {{ p.col }}">{{ p.cpu }}</span>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+
+    <!-- centre: the orrery -->
+    <div style="position: relative; min-width: 0; display: flex; flex-direction: column">
+      <div style="display: flex; justify-content: space-between; color: {{ c.mute }}"><span>// ORBIT.0xD01 — HELIOCENTRIC · LIVE</span><span>1 YEAR = 4 MIN</span></div>
+      <div style="position: relative; flex: 1; min-height: 0">
+        <svg viewBox="0 0 700 560" width="100%" height="100%" role="img" aria-label="Three-dimensional orrery: the planets on their orbits around the Sun">
+          <g fill="none" stroke="{{ c.line }}" stroke-width="1">
+            <path d="M14 14 h26 M14 14 v26 M686 14 h-26 M686 14 v26 M14 546 h26 M14 546 v-26 M686 546 h-26 M686 546 v-26" stroke="{{ acc.a }}"></path>
+          </g>
+          <circle cx="350" cy="280" r="262" fill="none" stroke="{{ c.line2 }}" stroke-width="1"></circle>
+          <path d="{{ orb.ticks }}" stroke="{{ c.line }}" stroke-width="1"></path>
+          <path d="{{ orb.back }}" fill="none" stroke="{{ c.line }}" stroke-width="1" stroke-dasharray="2 5"></path>
+          <path d="{{ orb.sun }}" fill="none" stroke="#5a5a5a" stroke-width="0.8"></path>
+          <path d="{{ orb.front }}" fill="none" stroke="#bdbdbd" stroke-width="1.1"></path>
+          <sc-for list="{{ orb.planets }}" as="b" hint-placeholder-count="6">
+            <circle cx="{{ b.x }}" cy="{{ b.y }}" r="{{ b.r }}" fill="{{ c.bg }}" stroke="{{ b.col }}" stroke-width="1.4"></circle>
+            <text x="{{ b.lx }}" y="{{ b.ly }}" fill="{{ b.lcol }}" font-size="10" letter-spacing="1">{{ b.name }}</text>
+          </sc-for>
+          <text x="24" y="536" fill="{{ c.mute }}" font-size="10" letter-spacing="1">{{ orb.date }} · SUN → SATURN · NOT TO SCALE</text>
+        </svg>
+      </div>
+      <!-- the Ariel line: her ring; what she is doing; the prompt with Open call; her last word and the keys -->
+      <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 18px; align-items: center; padding: 14px 0 18px; border-top: 1px solid {{ c.line2 }}">
+        <svg viewBox="0 0 96 96" width="72" height="72" role="img" aria-label="Ariel's ring, thinking">
+          <circle cx="48" cy="48" r="24" fill="#000000" stroke="{{ c.line }}"></circle>
+          <path d="{{ mini.ring }}" stroke="{{ acc.a }}" stroke-width="1"></path>
+        </svg>
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <div style="display: flex; gap: 12px; white-space: pre; overflow: hidden; color: {{ c.key }}">
+            <span style="color: {{ acc.a }}; font-weight: 600">ARIEL</span><span>{{ think.spin }} thinking</span><span style="color: {{ acc.a }}">{{ think.bar }}</span><span>{{ think.pct }}</span><span style="color: {{ c.mute }}">· {{ think.step }}</span>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center">
+            <label for="cmd" style="position: absolute; left: -9999px">Ask Ariel</label>
+            <input id="cmd" placeholder="say or type — “move my 15:30 to Friday”" style="flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px solid {{ c.line }}; outline: none; padding: 6px 0; color: {{ c.hi }}; font: inherit; font-size: 16px; letter-spacing: inherit">
+            <a href="Ariel.dc.html" style="flex: none; min-height: 44px; display: flex; align-items: center; padding: 0 14px; border: 1px solid {{ acc.a }}; color: {{ acc.a }}; white-space: nowrap">OPEN CALL ▸</a>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center">
+            <span style="flex: 1; min-width: 0; color: {{ c.mute }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">LAST · “Your 14:00 moved to 15:30. Want me to tell Sam?”</span>
+            <span style="flex: none; display: flex; gap: 6px; color: {{ c.key }}">
+              <span style="padding: 3px 7px; border: 1px solid {{ c.line }}">SPACE · TALK</span><span style="padding: 3px 7px; border: 1px solid {{ c.line }}">⏎ · ASK</span><span style="padding: 3px 7px; border: 1px solid {{ c.line }}">/ · CMD</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- right column -->
+    <div style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; color: {{ c.mute }}"><span>// SOL.0xS01</span><span style="color: {{ acc.b }}">NOMINAL</span></div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <sc-for list="{{ sol }}" as="s" hint-placeholder-count="6">
+          <div style="display: grid; grid-template-columns: 10px minmax(0, 1fr) 48px; gap: 10px; align-items: center; padding: 2px 0">
+            <span style="width: 6px; height: 6px; border-radius: 50%; background: {{ s.col }}"></span><span>{{ s.name }}</span><span style="text-align: right; color: {{ c.mute }}">{{ s.ms }}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; color: {{ c.mute }}"><span>// NEXT — TODAY</span><span>SAMPLE</span></div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <div style="display: grid; grid-template-columns: 48px minmax(0, 1fr); row-gap: 6px">
+          <span style="color: {{ acc.a }}">15:30</span><span>REVIEW · MOVED FROM 14:00</span>
+          <span style="color: {{ c.mute }}">18:00</span><span>GYM · STRENGTH LOWER</span>
+          <span style="color: {{ c.mute }}">19:30</span><span style="color: {{ c.fg2 }}">DINNER · BEANS, POTATOES</span>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; color: {{ c.mute }}"><span>// HEALTH — TODAY</span><span>SAMPLE</span></div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: {{ c.mute }}">HR.REST</span><span style="font-size: 22px; color: {{ c.hi }}">58</span><span style="color: {{ c.mute }}">BPM</span></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: {{ c.mute }}">SLEEP</span><span style="font-size: 22px; color: {{ c.hi }}">6:52</span><span style="color: {{ c.mute }}">H</span></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><span style="color: {{ c.mute }}">STEPS</span><span style="font-size: 22px; color: {{ acc.b }}">8431</span><span style="color: {{ c.mute }}">/ 10K</span></div>
+        </div>
+        <svg viewBox="0 0 300 40" width="100%" height="40" role="img" aria-label="Heart-rate trace, sample"><path d="{{ ecg }}" fill="none" stroke="{{ acc.b }}" stroke-width="1.2"></path></svg>
+      </section>
+
+      <section style="display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: center">
+        <svg viewBox="0 0 110 110" width="110" height="110" role="img" aria-label="The Orrery mark in 3D, turning">
+          <path d="{{ mark.back }}" fill="none" stroke="{{ c.line }}" stroke-width="1"></path>
+          <path d="{{ mark.front }}" fill="none" stroke="{{ c.fg }}" stroke-width="1.2"></path>
+          <circle cx="{{ mark.node.x }}" cy="{{ mark.node.y }}" r="5" fill="{{ acc.a }}"></circle>
+        </svg>
+        <div style="display: flex; flex-direction: column; gap: 4px; color: {{ c.mute }}"><span>// MARK.3D</span><span style="color: {{ c.fg2 }}">the arm, the ring, the node</span><span>WIREFRAME · LIVE</span></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- status line -->
+  <div style="height: 34px; flex: none; display: flex; align-items: center; gap: 22px; padding: 0 32px; border-top: 1px solid {{ c.line2 }}; color: {{ c.mute }}">
+    <span>ORRERY OS V10 — HOME · 0xD01</span><span>ACCENT {{ acc.name }}</span><span>TYPE {{ fontName }}</span>
+    <span style="flex: 1"></span><span>MOCKUP · ALL NUMBERS ARE SAMPLES</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["signal","mesa","belter","tesseract","pulse"],"default":"belter","section":"Look"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Look"},"font":{"editor":"enum","options":["martian","space","geist","azeret","plex","openmono"],"default":"martian","section":"Look"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.t0 = Date.now();
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const run = () => {
+      clearInterval(this.timer);
+      if (!mq.matches) this.timer = setInterval(() => this.setState({ t: (Date.now() - this.t0) / 1000 }), 42);
+      this.setState({ t: (Date.now() - this.t0) / 1000 });
+    };
+    this.mq = mq; this.onMq = run;
+    mq.addEventListener('change', run);
+    run();
+  }
+  componentWillUnmount() { clearInterval(this.timer); if (this.mq) this.mq.removeEventListener('change', this.onMq); }
+
+  renderVals() {
+    // ── theme: dark (default) or light, from the top bar's switch or Tweaks ──
+    const theme = (this.state && this.state.theme) || this.props.theme || 'dark', L = theme === 'light';
+    const C = L
+      ? { bg: '#F1F1EE', fg: '#161616', hi: '#000000', fg2: '#2A2A2A', key: '#3D3D3D', mute: '#5C5C5A', faint: '#8E8E8B', line: '#BDBDB8', line2: '#D8D8D4', panel: '#FAFAF8', onAcc: '#FFFFFF', warn: '#8A6100', danger: '#C42B2B' }
+      : { bg: '#050505', fg: '#e8e8e8', hi: '#ffffff', fg2: '#c8c8c8', key: '#a8a8a8', mute: '#8a8a8a', faint: '#555555', line: '#333333', line2: '#1e1e1e', panel: '#0b0b0b', onAcc: '#000000', warn: '#E6C97A', danger: '#FF5A4E' };
+    // the accents' light pairs: darker, every one >= 4.5:1 on the paper
+    const ACC_L = { signal: { a: '#2C6690', b: '#8A6100' }, mesa: { a: '#C42B2B', b: '#5E5546' }, belter: { a: '#9A5800', b: '#00727F' }, tesseract: { a: '#6248D0', b: '#B0246F' }, pulse: { a: '#11744D', b: '#B4461F' } };
+    const ACC = {
+      signal: { name: 'SIGNAL', a: '#7DABCA', b: '#E6C97A' },
+      mesa: { name: 'MESA', a: '#FF5A4E', b: '#EDE6D8' },
+      belter: { name: 'BELTER', a: '#FFB547', b: '#4FD1E0' },
+      tesseract: { name: 'TESSERACT', a: '#A58BFF', b: '#FF6FB5' },
+      pulse: { name: 'PULSE', a: '#4FE3A1', b: '#FF8A65' },
+    };
+    if (L) for (const k in ACC) Object.assign(ACC[k], ACC_L[k]);
+    const FONTS = {
+      martian: ["'Martian Mono', monospace", 'MARTIAN MONO'], space: ["'Space Mono', monospace", 'SPACE MONO'],
+      geist: ["'Geist Mono', monospace", 'GEIST MONO'], azeret: ["'Azeret Mono', monospace", 'AZERET MONO'],
+      plex: ["'IBM Plex Mono', monospace", 'IBM PLEX MONO'], openmono: ["'OpenMono V1', monospace", 'OPENMONO (V1)'],
+    };
+    const acc = ACC[this.props.accent ?? 'belter'] || ACC.belter;
+    const fnt = FONTS[this.props.font ?? 'martian'] || FONTS.martian;
+    const t = (this.state && this.state.t) || 0;
+    const f1 = (n) => n.toFixed(1);
+
+    // ── 3D: rotate, project, split into front and back ──
+    const rot = (p, ax, ay) => {
+      let [x, y, z] = p, c = Math.cos(ax), s = Math.sin(ax);
+      [y, z] = [y * c - z * s, y * s + z * c];
+      c = Math.cos(ay); s = Math.sin(ay);
+      [x, z] = [x * c + z * s, -x * s + z * c];
+      return [x, y, z];
+    };
+    const view = (cx, cy, scale, ax, ay) => (p) => { const q = rot(p, ax, ay), k = 3.2 / (3.2 - q[2]); return [cx + q[0] * scale * k, cy - q[1] * scale * k, q[2]]; };
+    const draw = (segs, pr) => {
+      let front = '', back = '';
+      for (const [a, b] of segs) {
+        const p = pr(a), q = pr(b), d = 'M' + f1(p[0]) + ' ' + f1(p[1]) + 'L' + f1(q[0]) + ' ' + f1(q[1]);
+        if (p[2] + q[2] >= 0) front += d; else back += d;
+      }
+      return { front, back };
+    };
+    const circle = (r, n, y = 0) => { const s = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI; s.push([[Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(b) * r, y, Math.sin(b) * r]]); } return s; };
+
+    // the orrery: rings on the ecliptic, tilted towards us, turning slowly
+    const PL = [['MERCURY', 0.22, 87.97, 3], ['VENUS', 0.34, 224.7, 4], ['EARTH', 0.47, 365.26, 4.5], ['MARS', 0.6, 687, 3.5], ['JUPITER', 0.8, 4333, 7], ['SATURN', 0.97, 10759, 6]];
+    const ax = 0.42, ay = t * 0.04, pr = view(350, 270, 300, ax, ay);
+    let segs = [];
+    for (const p of PL) segs = segs.concat(circle(p[1], 96));
+    const o = draw(segs, pr);
+    const sun = draw((() => { let s = []; for (let i = -2; i <= 2; i++) s = s.concat(circle(Math.cos(i * 0.6) * 0.05, 24, Math.sin(i * 0.6) * 0.05)); for (let j = 0; j < 6; j++) { const a = j / 6 * Math.PI; for (let i = 0; i < 16; i++) { const u = i / 16 * 2 * Math.PI, v = (i + 1) / 16 * 2 * Math.PI; s.push([[Math.cos(a) * Math.sin(u) * 0.05, Math.cos(u) * 0.05, Math.sin(a) * Math.sin(u) * 0.05], [Math.cos(a) * Math.sin(v) * 0.05, Math.cos(v) * 0.05, Math.sin(a) * Math.sin(v) * 0.05]]); } } return s; })(), pr);
+    const days = 9487 + t * 365.26 / 240;
+    const planets = PL.map(([name, r, T, size]) => {
+      const L = (days / T) * 2 * Math.PI, q = pr([Math.cos(L) * r, 0, Math.sin(L) * r]), earth = name === 'EARTH';
+      return { name, x: f1(q[0]), y: f1(q[1]), r: size, col: earth ? acc.a : C.fg, lx: f1(q[0] + size + 6), ly: f1(q[1] - size - 4), lcol: earth ? acc.a : C.key };
+    });
+    let ticks = '';
+    for (let i = 0; i < 120; i++) { const a = i / 120 * 2 * Math.PI, l = i % 10 ? 4 : 10; ticks += 'M' + f1(350 + Math.cos(a) * 262) + ' ' + f1(280 + Math.sin(a) * 262) + 'L' + f1(350 + Math.cos(a) * (262 - l)) + ' ' + f1(280 + Math.sin(a) * (262 - l)); }
+    const dd = new Date(Date.UTC(2000, 0, 1, 12) + days * 86400000).toISOString().slice(0, 10);
+
+    // the mark: ring, arm, node, turning
+    const mpr = view(55, 55, 40, 0.5 + Math.sin(t * 0.3) * 0.2, t * 0.5);
+    const mk = draw(circle(1, 48).concat([[[0, 0, 0], [0.72, 0, -0.72]]]).concat(circle(0.12, 16)), mpr);
+    const node = mpr([0.72, 0, -0.72]);
+
+    // Ariel's ring (thumbnail)
+    let ring = '';
+    for (let i = 0; i < 90; i++) { const a = i / 90 * 2 * Math.PI, l = 6 + 5 * Math.sin(a * 3 + t * 1.3) * Math.sin(a * 5 - t * 0.7); ring += 'M' + f1(48 + Math.cos(a) * 28) + ' ' + f1(48 + Math.sin(a) * 28) + 'L' + f1(48 + Math.cos(a) * (28 + Math.abs(l))) + ' ' + f1(48 + Math.sin(a) * (28 + Math.abs(l))); }
+
+    // heart-rate trace (sample)
+    let ecg = 'M0 26';
+    for (let x = 0; x <= 300; x += 3) { const ph = ((x + t * 60) % 75) / 75; const y = ph > 0.42 && ph < 0.46 ? 4 : ph > 0.46 && ph < 0.5 ? 36 : ph > 0.6 && ph < 0.7 ? 22 : 26; ecg += 'L' + x + ' ' + y; }
+
+    // panels (sample values, breathing a little)
+    const bar = (v, n = 20) => Array.from({ length: n }, (_, i) => ({ col: i < Math.round(v * n) ? (v > 0.85 ? acc.b : acc.a) : C.line2 }));
+    const w = (base, amp, sp) => Math.min(0.99, Math.max(0.02, base + Math.sin(t * sp) * amp));
+    const cpu = w(0.33, 0.08, 0.9), mem = 0.31, gpu = w(0.18, 0.05, 0.5), net = w(0.12, 0.1, 1.7);
+    const sys = [
+      { k: 'CPU.LOAD', v: Math.round(cpu * 100) + '%', cells: bar(cpu) },
+      { k: 'MEM.ALLOC', v: '9.8G', cells: bar(mem) },
+      { k: 'GPU.LOAD', v: Math.round(gpu * 100) + '%', cells: bar(gpu) },
+      { k: 'NET.RX', v: (net * 40).toFixed(1) + 'M', cells: bar(net) },
+    ];
+    const procs = [['01', 'rainmeter', '4.1'], ['02', 'claude', '3.2'], ['03', 'brave', '2.7'], ['04', 'code', '1.4'], ['05', 'ollama', '0.9']]
+      .map(([n, name, c]) => ({ n, name, cpu: c + '%', col: n === '01' ? acc.a : C.fg }));
+    const sol = [['PROXMOX', 4], ['PORTAINER', 6], ['ADGUARD', 3], ['NPM', 5], ['UPTIME', 7], ['NTFY', 4]]
+      .map(([name, ms]) => ({ name, ms: ms + ' MS', col: acc.b }));
+
+    // the terminal "thinking" line
+    const SP = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+    const pct = (t * 9) % 100, n = Math.round(pct / 100 * 16);
+    const steps = ['reading calendar', 'checking SOL', 'drafting a reply', 'weighing options'];
+    const think = { spin: SP[Math.floor(t * 12) % 10], bar: '▰'.repeat(n) + '▱'.repeat(16 - n), pct: String(Math.round(pct)).padStart(2, '0') + '%', step: steps[Math.floor(t / 4) % 4] };
+
+    const now = new Date();
+    const p2 = (x) => String(x).padStart(2, '0');
+    const clock = { hm: p2(now.getHours()) + ':' + p2(now.getMinutes()), s: p2(now.getSeconds()), date: now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase() };
+
+    return {
+      c: C, themeLabel: L ? 'LIGHT ◐' : 'DARK ◑', toggleTheme: () => this.setState({ theme: L ? 'dark' : 'light' }), acc, font: fnt[0], fontName: fnt[1], clock, sys, procs, sol, think, ecg,
+      orb: { front: o.front, back: o.back, sun: sun.front + sun.back, planets, ticks, date: dd },
+      mark: { front: mk.front, back: mk.back, node: { x: f1(node[0]), y: f1(node[1]) } },
+      mini: { ring },
+    };
+  }
+}
+</script>
+</body>
+</html>

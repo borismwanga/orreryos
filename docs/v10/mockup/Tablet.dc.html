@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orrery V10 — Health on iPad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;600&amp;family=Geist+Mono:wght@300;400;600&amp;family=IBM+Plex+Mono:wght@300;400;600&amp;family=Martian+Mono:wght@300;400;600&amp;family=Space+Mono:wght@400;700&amp;display=swap">
+<style>
+@font-face { font-family: 'OpenMono V1'; src: url(/_blob/45ac495c6b038795c29b68042fac06ed) format('woff2'); }
+body { margin: 0; }
+</style>
+</helmet>
+<div style="width: 1180px; height: 820px; box-sizing: border-box; overflow: hidden; background: {{ c.bg }}; color: {{ c.fg }}; font-family: {{ font }}; font-size: 12px; letter-spacing: 0.04em; display: flex; flex-direction: column; padding: 28px 32px 20px">
+  <div style="display: flex; align-items: center; gap: 16px">
+    <span style="font-weight: 600; letter-spacing: 0.14em">HEALTH</span><span style="color: {{ c.mute }}">TODAY · SYNCED 07:42</span>
+    <span style="flex: 1"></span>
+    <sc-for list="{{ figures }}" as="fg" hint-placeholder-count="2">
+      <button type="button" onClick="{{ fg.pick }}" aria-pressed="{{ fg.on }}" style="min-height: 44px; padding: 0 16px; background: {{ fg.bg }}; color: {{ fg.fg }}; border: 1px solid {{ fg.line }}; font: inherit; letter-spacing: 0.08em">{{ fg.label }}</button>
+    </sc-for>
+    <button type="button" onClick="{{ toggleTheme }}" aria-label="Switch dark or light" style="min-width: 44px; min-height: 44px; background: none; border: 1px solid {{ c.line }}; color: {{ c.fg }}; font: inherit">{{ themeIcon }}</button>
+    <span style="padding: 6px 10px; border: 1px solid {{ acc.b }}; color: {{ acc.b }}">SAMPLE DATA</span>
+  </div>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 270px minmax(0, 1fr) 270px; gap: 28px; margin-top: 20px; min-height: 0">
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <div style="color: {{ c.mute }}">// VITALS — LAST NIGHT</div>
+      <sc-for list="{{ vitals }}" as="v" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid {{ c.line2 }}">
+          <span style="color: {{ c.key }}">{{ v.k }}</span>
+          <span><span style="font-size: 26px; font-weight: 300; color: {{ v.col }}">{{ v.v }}</span><span style="color: {{ c.mute }}"> {{ v.u }}</span></span>
+        </div>
+      </sc-for>
+      <div style="color: {{ c.mute }}">// SLEEP · 6:52 H</div>
+      <svg viewBox="0 0 270 70" width="270" height="70" role="img" aria-label="Sleep stages through the night, sample">
+        <path d="M0 8 H270 M0 26 H270 M0 44 H270 M0 62 H270" stroke="{{ c.line2 }}"></path>
+        <path d="{{ hypno }}" fill="none" stroke="{{ acc.a }}" stroke-width="1.6"></path>
+      </svg>
+    </div>
+
+    <div style="position: relative; min-width: 0">
+      <svg viewBox="0 0 560 600" width="100%" height="100%" role="img" aria-label="{{ figAria }}">
+        <path d="{{ core.trace }}" fill="none" stroke="{{ acc.b }}" stroke-width="1.4"></path>
+        <path d="{{ core.back }}" fill="none" stroke="{{ c.line }}"></path>
+        <path d="{{ core.front }}" fill="none" stroke="{{ c.fg }}" stroke-width="1.1"></path>
+        <sc-for list="{{ core.nodes }}" as="n" hint-placeholder-count="2"><circle cx="{{ n.x }}" cy="{{ n.y }}" r="{{ n.r }}" fill="{{ n.col }}"></circle></sc-for>
+        <text x="6" y="40" fill="{{ c.hi }}" font-size="40" font-weight="300">{{ bpm }}</text>
+        <text x="6" y="62" fill="{{ acc.a }}" font-size="11" letter-spacing="3">BPM · SAMPLE</text>
+      </svg>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <div style="color: {{ c.mute }}">// ACTIVITY</div>
+      <sc-for list="{{ bars }}" as="b" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between"><span style="color: {{ c.key }}">{{ b.k }}</span><span style="color: {{ c.hi }}">{{ b.v }}</span></div>
+          <div style="height: 6px; background: {{ c.line2 }}; position: relative"><span style="position: absolute; left: 0; top: 0; height: 6px; width: {{ b.w }}; background: {{ b.col }}"></span></div>
+        </div>
+      </sc-for>
+      <div style="color: {{ c.mute }}; margin-top: 10px">// THIS WEEK · GOAL 10 KM</div>
+      <sc-for list="{{ week }}" as="d" hint-placeholder-count="7">
+        <div style="display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px; gap: 8px; min-height: 22px; align-items: center">
+          <span style="color: {{ d.dcol }}">{{ d.day }}</span><span style="color: {{ d.scol }}">{{ d.session }}</span><span style="color: {{ d.mcol }}">{{ d.mark }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["signal","mesa","belter","tesseract","pulse"],"default":"pulse","section":"Look"},"theme":{"editor":"enum","options":["dark","light"],"default":"light","section":"Look"},"font":{"editor":"enum","options":["martian","space","geist","azeret","plex","openmono"],"default":"martian","section":"Look"},"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.t0 = Date.now();
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const run = () => { clearInterval(this.timer); if (!mq.matches) this.timer = setInterval(() => this.setState({ t: (Date.now() - this.t0) / 1000 }), 42); this.setState({ t: (Date.now() - this.t0) / 1000 }); };
+    this.mq = mq; this.onMq = run; mq.addEventListener('change', run); run();
+  }
+  componentWillUnmount() { clearInterval(this.timer); if (this.mq) this.mq.removeEventListener('change', this.onMq); }
+
+  renderVals() {
+    const theme = (this.state && this.state.theme) || this.props.theme || 'light', L = theme === 'light';
+    const C = L
+      ? { bg: '#F1F1EE', fg: '#161616', hi: '#000000', key: '#3D3D3D', mute: '#5C5C5A', faint: '#8E8E8B', line: '#BDBDB8', line2: '#D8D8D4', onAcc: '#FFFFFF' }
+      : { bg: '#050505', fg: '#e8e8e8', hi: '#ffffff', key: '#a8a8a8', mute: '#8a8a8a', faint: '#555555', line: '#333333', line2: '#1e1e1e', onAcc: '#000000' };
+    const ACC = { signal: { a: '#7DABCA', b: '#E6C97A' }, mesa: { a: '#FF5A4E', b: '#EDE6D8' }, belter: { a: '#FFB547', b: '#4FD1E0' }, tesseract: { a: '#A58BFF', b: '#FF6FB5' }, pulse: { a: '#4FE3A1', b: '#FF8A65' } };
+    const ACC_L = { signal: { a: '#2C6690', b: '#8A6100' }, mesa: { a: '#C42B2B', b: '#5E5546' }, belter: { a: '#9A5800', b: '#00727F' }, tesseract: { a: '#6248D0', b: '#B0246F' }, pulse: { a: '#11744D', b: '#B4461F' } };
+    const FONTS = { martian: "'Martian Mono', monospace", space: "'Space Mono', monospace", geist: "'Geist Mono', monospace", azeret: "'Azeret Mono', monospace", plex: "'IBM Plex Mono', monospace", openmono: "'OpenMono V1', monospace" };
+    const key = this.props.accent ?? 'pulse', acc = (L ? ACC_L : ACC)[key] || ACC.pulse;
+    const t = (this.state && this.state.t) || 0, fig = (this.state && this.state.fig) || 'heart', f1 = (n) => n.toFixed(1);
+    const CX = 280, CY = 310;
+
+    const beat = (ph) => (ph > 0.40 && ph < 0.44 ? -0.25 : ph > 0.44 && ph < 0.48 ? 1 : ph > 0.48 && ph < 0.52 ? -0.45 : ph > 0.62 && ph < 0.74 ? 0.18 * Math.sin((ph - 0.62) / 0.12 * Math.PI) : 0);
+    let trace = '';
+    for (let i = 0; i <= 360; i++) { const a = i / 360 * 2 * Math.PI - Math.PI / 2, ph = ((i / 60) - t) % 1, r = 232 + beat((ph + 1) % 1) * 28; trace += (i ? 'L' : 'M') + f1(CX + Math.cos(a) * r) + ' ' + f1(CY + Math.sin(a) * r); }
+
+    // the figure: the heart or the body (as on the desktop Health board)
+    const rot = (p, ax, ay) => { let [x, y, z] = p, c = Math.cos(ax), s = Math.sin(ax); [y, z] = [y * c - z * s, y * s + z * c]; c = Math.cos(ay); s = Math.sin(ay); [x, z] = [x * c + z * s, -x * s + z * c]; return [x, y, z]; };
+    const beatNow = Math.max(0, beat(((t % 1) + 1) % 1));
+    const segs = [], marks = [];
+    const line = (pts, closed) => { for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) segs.push([pts[i], pts[(i + 1) % pts.length]]); };
+    const ring = (cx, cy, cz, rx, rz, n) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI; return [cx + Math.cos(a) * rx, cy, cz + Math.sin(a) * rz]; });
+    let scale = 160, tilt = 0.18;
+    if (fig === 'heart') {
+      const H = (u) => [16 * Math.sin(u) ** 3 / 17, (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) / 17 + 0.1];
+      const N = 48, Z = [-0.9, -0.7, -0.45, -0.15, 0.15, 0.45, 0.7, 0.9], slices = Z.map((z) => { const s = Math.sqrt(1 - z * z); return Array.from({ length: N }, (_, i) => { const [x, y] = H(i / N * 2 * Math.PI); return [x * s, y * s, z * 0.42]; }); });
+      slices.forEach((sl) => line(sl, true));
+      for (let i = 0; i < N; i += 4) line(slices.map((sl) => sl[i]), false);
+      line(ring(-0.12, 0.72, 0, 0.07, 0.07, 12), true); line(ring(-0.12, 0.92, 0, 0.07, 0.07, 12), true);
+      line(ring(0.14, 0.7, 0.05, 0.06, 0.06, 12), true); line(ring(0.14, 0.86, 0.05, 0.06, 0.06, 12), true);
+      scale = 160 * (1 + 0.05 * beatNow);
+      marks.push([0, 0.05, 0.38, acc.a], [-0.3, 0.35, 0.3, acc.b]);
+    } else {
+      const part = (pts, n) => { const rings = pts.map(([x, y, z, rx, rz]) => ring(x, y, z, rx, rz, n)); rings.forEach((r) => line(r, true)); for (let i = 0; i < n; i += n / 4) line(rings.map((r) => r[i]), false); };
+      const head = []; for (let k = -3; k <= 3; k++) { const y = k / 3.4, s = Math.sqrt(1 - y * y); head.push([0, 0.82 + y * 0.13, 0, 0.11 * s, 0.12 * s]); }
+      part(head, 16);
+      part([[0, 0.62, 0, 0.05, 0.05], [0, 0.55, 0, 0.26, 0.12], [0, 0.35, 0, 0.24, 0.13], [0, 0.15, 0, 0.18, 0.11], [0, -0.02, 0, 0.21, 0.12], [0, -0.12, 0, 0.2, 0.11]], 24);
+      for (const sd of [-1, 1]) {
+        part([[sd * 0.3, 0.52, 0, 0.06, 0.06], [sd * 0.34, 0.28, 0, 0.05, 0.05], [sd * 0.37, 0.05, 0.03, 0.04, 0.04], [sd * 0.39, -0.12, 0.05, 0.035, 0.035]], 12);
+        part([[sd * 0.1, -0.16, 0, 0.09, 0.09], [sd * 0.11, -0.5, 0, 0.07, 0.07], [sd * 0.11, -0.82, 0.01, 0.05, 0.05], [sd * 0.11, -0.98, 0.06, 0.05, 0.08]], 12);
+      }
+      marks.push([0.06, 0.36, 0.1, acc.a]);
+      scale = 230; tilt = 0.08;
+    }
+    const pr = (p) => { const q = rot(p, tilt, t * 0.33); const k = 3 / (3 - q[2]); return [CX + q[0] * scale * k, CY - q[1] * scale * k, q[2]]; };
+    let front = '', back = '';
+    for (const [a, b] of segs) { const p = pr(a), q = pr(b), d = 'M' + f1(p[0]) + ' ' + f1(p[1]) + 'L' + f1(q[0]) + ' ' + f1(q[1]); if (p[2] + q[2] >= 0) front += d; else back += d; }
+    const nodes = marks.map(([x, y, z, col]) => { const p = pr([x, y, z]); return { x: f1(p[0]), y: f1(p[1]), r: p[2] > 0 ? 4 + beatNow * 3 : 2.5, col: p[2] > 0 ? col : C.line }; });
+    const FIG = { heart: ['HEART', 'A beating wireframe heart'], body: ['BODY', 'A turning wireframe body'] };
+    const figures = Object.keys(FIG).map((k) => ({ label: FIG[k][0], on: k === fig ? 'true' : 'false', pick: () => this.setState({ fig: k }), bg: k === fig ? acc.a : 'transparent', fg: k === fig ? C.onAcc : C.fg, line: k === fig ? acc.a : C.line }));
+
+    const vitals = [
+      { k: 'HR.REST', v: '58', u: 'BPM', col: C.hi }, { k: 'HRV', v: '41', u: 'MS', col: C.hi },
+      { k: 'SPO2', v: 'NO.SIGNAL', u: '', col: C.mute }, { k: 'BREATH', v: '14.2', u: '/MIN', col: C.hi },
+    ];
+    const Y = { a: 8, r: 26, l: 44, d: 62 }, S = 'lldddllrllddlllrrllldllrrrlla';
+    let hypno = '';
+    for (let i = 0; i < S.length; i++) { const x0 = i / S.length * 270, x1 = (i + 1) / S.length * 270; hypno += (i ? 'L' : 'M') + f1(x0) + ' ' + Y[S[i]] + 'L' + f1(x1) + ' ' + Y[S[i]]; }
+    const bars = [{ k: 'STEPS', v: '8431 / 10K', w: '84%', col: acc.a }, { k: 'ACTIVE MIN', v: '32 / 30', w: '100%', col: acc.b }, { k: 'KCAL', v: '2310', w: '77%', col: acc.a }];
+    const W = [['MON', 'STRENGTH · UPPER', 'done'], ['TUE', 'REST', 'rest'], ['WED', 'RUN · EASY 35', 'done'], ['THU', 'STRENGTH · LOWER', 'today'], ['FRI', 'REST', 'rest'], ['SAT', 'RUN · LONG 60', 'next'], ['SUN', 'MOBILITY 20', 'next']];
+    const week = W.map(([day, session, s]) => ({ day, session, mark: s === 'done' ? '✓' : s === 'today' ? '▸' : '·', dcol: s === 'today' ? acc.a : C.mute, scol: s === 'rest' ? C.mute : s === 'today' ? C.hi : C.fg, mcol: s === 'done' || s === 'today' ? acc.a : C.faint }));
+
+    return { c: C, acc, font: FONTS[this.props.font ?? 'martian'] || FONTS.martian, figures, figAria: FIG[fig][1] + ' inside a circular heart-rate trace, sample', bpm: 58 + Math.round(Math.sin(t * 0.4) * 2 + Math.sin(t * 1.3)),
+      core: { trace, front, back, nodes }, vitals, hypno, bars, week, themeIcon: L ? '◐' : '◑', toggleTheme: () => this.setState({ theme: L ? 'dark' : 'light' }) };
+  }
+}
+</script>
+</body>
+</html>

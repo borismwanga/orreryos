@@ -1,0 +1,124 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Ariel.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "ARIEL — voice call",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Health.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "HEALTH — vitals",
+      "w": 1440,
+      "x": 0,
+      "y": 1020
+    },
+    "Main.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "HOME — desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "PhoneAriel.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 48,
+      "title": "iPhone — Ariel call",
+      "w": 390,
+      "x": 470,
+      "y": 2900
+    },
+    "PhoneLock.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 48,
+      "title": "iPhone — lock screen",
+      "w": 390,
+      "x": 0,
+      "y": 2900
+    },
+    "System.dc.html": {
+      "h": 1480,
+      "is_interactive": true,
+      "title": "SYSTEM — palettes, type, components",
+      "w": 1440,
+      "x": 1520,
+      "y": 1020
+    },
+    "Tablet.dc.html": {
+      "h": 820,
+      "is_interactive": true,
+      "radius": 24,
+      "title": "iPad — health",
+      "w": 1180,
+      "x": 1540,
+      "y": 2900
+    },
+    "Watch.dc.html": {
+      "h": 320,
+      "is_interactive": true,
+      "title": "Apple Watch — orrery and Ariel",
+      "w": 520,
+      "x": 940,
+      "y": 2900
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-23T21:40:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "head",
+    "devices",
+    "brief"
+  ],
+  "notes": {
+    "brief": {
+      "fill": "gray",
+      "size": 24,
+      "text": "V10 direction (proposal)\n\n• Black and white stay the base; five accent families on top (Tweaks › accent on every board). All kept as options.\n• Dark and light: the DARK/LIGHT switch in each top bar (or Tweaks › theme); every accent has a light pair ≥ 4.5:1.\n• More 3D marks: wireframe orrery, sphere, torus, icosahedron, the mark; Health: a heart or a body (switch on the board); Home's centrepiece options in SYSTEM › 07.\n• Type to choose: Martian, Space, Geist, Azeret, Plex Mono, or V1's OpenMono (Tweaks › font).\n• Ariel's call: a Rehoboam-style sphere and ring that moves with her voice; on Home, an open Ariel line.\n• Health and every panel: SAMPLE data only.\n\nThe tabs in each board's top bar move between boards in Play.",
+      "w": 420,
+      "x": 3040,
+      "y": 0
+    },
+    "devices": {
+      "kind": "title1",
+      "maxW": 2720,
+      "text": "OTHER DEVICES — iPhone · Apple Watch · iPad",
+      "w": 240,
+      "x": 0,
+      "y": 2620
+    },
+    "head": {
+      "kind": "title1",
+      "maxW": 2960,
+      "text": "ORRERY OS V10 — proposal for discussion",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Ariel.dc.html",
+    "Health.dc.html",
+    "System.dc.html",
+    "PhoneLock.dc.html",
+    "PhoneAriel.dc.html",
+    "Watch.dc.html",
+    "Tablet.dc.html"
+  ],
+  "pages": [],
+  "title": "Orrery OS V10 — live mockup"
+}
