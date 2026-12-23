@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# ORRERY OS — light mode on Linux / KDE Plasma (V1.1, D19): show the panels, dock, window frames, wallpaper and
-# lock screen in dark or light. setup.sh keeps one folder per mode in ~/.config/orrery/mode/<dark|light>/ and runs
+# ORRERY OS — light mode on Linux / KDE Plasma (V1.1, D19): show the panels, dock, window frames, icons, wallpaper
+# and lock screen in dark or light. setup.sh keeps one folder per mode in ~/.config/orrery/mode/<dark|light>/ and runs
 # this once; with --mode auto it also starts it at login with --watch, which listens for the desktop portal's
 # color-scheme (what Plasma reports for the colour scheme you pick in System Settings → Colours) and switches when
 # it changes. kitty (dark-/light-theme.auto.conf) and the web pages follow the portal by themselves.
@@ -53,6 +53,12 @@ apply() {         # apply <dark|light> [check]: with check, only when it isn't t
   if [ -d "$src/aurorae" ]; then
     rm -rf "$HOME/.local/share/aurorae/themes/Orrery"; cp -R "$src/aurorae" "$HOME/.local/share/aurorae/themes/Orrery"
     qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+  fi
+  # icons: the Orrery theme of this mode (Plasma's own helper tells running apps)
+  if [ -f "$src/icontheme" ]; then
+    local h; h=$(ls /usr/lib/*/libexec/plasma-changeicons /usr/libexec/plasma-changeicons 2>/dev/null | head -1)
+    if [ -n "$h" ]; then "$h" "$(cat "$src/icontheme")" >/dev/null 2>&1
+    else kwriteconfig6 --file kdeglobals --group Icons --key Theme "$(cat "$src/icontheme")"; fi
   fi
   # lock screen: always this path (kscreenlockerrc points at it)
   [ -f "$src/lockscreen.png" ] && cp "$src/lockscreen.png" "$HOME/.local/share/orrery/lockscreen.png"

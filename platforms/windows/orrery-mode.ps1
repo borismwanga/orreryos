@@ -8,6 +8,7 @@
   mode (Settings > Personalisation > Colours) changes. It:
     - copies @Resources\Palette-<mode>.inc over Palette.inc and writes Mode.inc (what the Mode skin compares with)
     - sets each screen's wallpaper and the lock screen to that mode's image
+    - points the Orrery icons (folders, desktop icons, Explorer's sidebar, pinned shortcuts) at that mode's icons
     - refreshes every Orrery skin
   Windows Terminal, the window frames and new terminal windows (starship, fastfetch) follow the mode by themselves.
 
@@ -81,6 +82,42 @@ if ($cfg.lock -and $cfg.lock.$now -and (Test-Path $cfg.lock.$now)) {
     $f = & $await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($cfg.lock.$now)) ([Windows.Storage.StorageFile])
     & $await ([Windows.System.UserProfile.LockScreen]::SetImageFileAsync($f)) $null
   } catch { }
+}
+
+# ── icons: every reference to the other mode's icon folder now names this mode's ─────────────────────
+if ($cfg.icons) {
+  $from = if ($now -eq 'light') { $cfg.icons.dark } else { $cfg.icons.light }
+  $to = $cfg.icons.$now
+  $swap = { param([string] $v) if ($v -and $v.StartsWith($from, [StringComparison]::OrdinalIgnoreCase)) { $to + $v.Substring($from.Length) } else { $null } }
+  foreach ($ini in @($cfg.icons.ini)) {
+    if (-not (Test-Path $ini)) { continue }
+    $bytes = [IO.File]::ReadAllBytes($ini)
+    $enc = if ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) { [Text.Encoding]::Unicode } else { [Text.Encoding]::Default }
+    $text = $enc.GetString($bytes).TrimStart([char]0xFEFF)
+    $new = [regex]::Replace($text, '(?m)^(\s*IconResource=)(.*)$', { param($m) $s = & $swap $m.Groups[2].Value; if ($s) { $m.Groups[1].Value + $s } else { $m.Value } })
+    if ($new -ne $text) {
+      $item = Get-Item $ini -Force; $attr = $item.Attributes; $item.Attributes = 'Normal'
+      [IO.File]::WriteAllText($ini, $new, $enc)
+      (Get-Item $ini -Force).Attributes = $attr
+    }
+  }
+  foreach ($key in @($cfg.icons.keys)) {
+    if (-not (Test-Path $key)) { continue }
+    $p = Get-ItemProperty $key
+    foreach ($prop in $p.psobject.Properties | Where-Object { $_.Name -notlike 'PS*' }) {
+      $s = & $swap ([string]$prop.Value); if ($s) { Set-ItemProperty $key -Name $prop.Name -Value $s }
+    }
+  }
+  $wsh = New-Object -ComObject WScript.Shell
+  foreach ($lnk in @($cfg.icons.links)) {
+    if (-not (Test-Path $lnk)) { continue }
+    $l = $wsh.CreateShortcut($lnk); $s = & $swap $l.IconLocation
+    if ($s) { $l.IconLocation = $s; $l.Save() }
+  }
+  # Explorer reloads icons (they live under new paths, so nothing stale comes back from its cache)
+  & "$env:SystemRoot\System32\ie4uinit.exe" -show
+  Add-Type -Namespace OrreryMode -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, IntPtr a, IntPtr b);'
+  [OrreryMode.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 
 # ── panels ───────────────────────────────────────────────────────────────────

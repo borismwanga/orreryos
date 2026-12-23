@@ -398,7 +398,7 @@ fi
 if (( COLORS )) && command -v plasma-apply-colorscheme >/dev/null; then
   put "$RICE/kde/Orrery.colors" "$HOME/.local/share/color-schemes/Orrery${PALETTE^^}.colors"
   put "$RICEL/kde/Orrery.colors" "$HOME/.local/share/color-schemes/Orrery${PALETTE^^}Light.colors"
-  scheme="Orrery${PALETTE^^}$( [[ "$NOW" == light ]] && echo Light)"
+  scheme="Orrery${PALETTE^^}$( [[ "$NOW" == light ]] && echo Light || true)"
   if ! grep -q '^colorscheme' "$SETTINGS"; then
     old=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
     (( DRY )) || printf 'colorscheme	-	-	-	%s
@@ -423,29 +423,26 @@ if (( ICONS )) && [[ -d "$HERE/icons/Orrery-${PALETTE^^}" ]]; then
   base=$(awk -F'	' '$1=="kconfig" && $2=="kdeglobals" && $3=="Icons" && $4=="Theme" {print $5}' "$SETTINGS")
   [[ -z "$base" ]] && base=$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null || true)
   [[ -z "$base" || "$base" == __absent__ || "$base" == Orrery-* ]] && base=breeze-dark
-  dest="$HOME/.local/share/icons/Orrery-${PALETTE^^}"
-  put_dir "$HERE/icons/Orrery-${PALETTE^^}" "$dest"
-  if (( ! DRY )); then
-    dirs=$(cd "$dest" && find scalable -mindepth 1 -maxdepth 1 -type d | sort | paste -sd, -)
-    { printf '[Icon Theme]
-Name=Orrery %s
-Comment=Orrery OS places and devices; the rest from %s
-Inherits=%s,breeze-dark,hicolor
-Directories=%s
-'         "${PALETTE^^}" "$base" "$base" "$dirs"
-      for d in ${dirs//,/ }; do printf '
-[%s]
-Size=24
-MinSize=8
-MaxSize=512
-Type=Scalable
-Context=%s
-' "$d" "${d#scalable/}"; done
-    } > "$dest/index.theme"
-  fi
-  kset kdeglobals Icons Theme "Orrery-${PALETTE^^}"
-  changeicons "Orrery-${PALETTE^^}"
-  ok "icons: Orrery ${PALETTE^^} for places and devices (the rest from $base)"
+  # both themes (light mode, D19: Orrery X Light has ink icons); the light one falls back to a light theme
+  for m in dark light; do
+    t="Orrery-${PALETTE^^}$( [[ "$m" == light ]] && echo -Light || true)"
+    [[ -d "$HERE/icons/$t" ]] || continue
+    dest="$HOME/.local/share/icons/$t"
+    put_dir "$HERE/icons/$t" "$dest"
+    inh="$base"; [[ "$m" == light ]] && { inh="${base%-dark}"; [[ "$inh" == breeze-dark ]] && inh=breeze; }
+    if (( ! DRY )); then
+      dirs=$(cd "$dest" && find scalable -mindepth 1 -maxdepth 1 -type d | sort | paste -sd, -)
+      { printf '[Icon Theme]\nName=Orrery %s%s\nComment=Orrery OS places and devices; the rest from %s\nInherits=%s,%s,hicolor\nDirectories=%s\n' \
+          "${PALETTE^^}" "$( [[ "$m" == light ]] && echo ' Light')" "$inh" "$inh" "$( [[ "$m" == light ]] && echo breeze || echo breeze-dark)" "$dirs"
+        for d in ${dirs//,/ }; do printf '\n[%s]\nSize=24\nMinSize=8\nMaxSize=512\nType=Scalable\nContext=%s\n' "$d" "${d#scalable/}"; done
+      } > "$dest/index.theme"
+      printf '%s\n' "$t" > "$S/$m/icontheme"
+    fi
+  done
+  it="Orrery-${PALETTE^^}$( [[ "$NOW" == light && -d "$HERE/icons/Orrery-${PALETTE^^}-Light" ]] && echo -Light || true)"
+  kset kdeglobals Icons Theme "$it"
+  changeicons "$it"
+  ok "icons: Orrery ${PALETTE^^} for places and devices, dark and light (the rest from $base)"
 fi
 
 # lock screen: the orrery with today's planet positions (as the Windows lock screen), in the palette
@@ -545,7 +542,7 @@ else
     for m in dark light; do
       f="$img"; [[ "$m" == light ]] && f="${img/-$PALETTE-/-$PALETTE-light-}"
       [[ -f "$f" ]] || die "missing $f"
-      dest="$HOME/.local/share/orrery/wallpaper-$WALL-$PALETTE$( [[ "$m" == light ]] && echo -light).png"
+      dest="$HOME/.local/share/orrery/wallpaper-$WALL-$PALETTE$( [[ "$m" == light ]] && echo -light || true).png"
       put_raw "$f" "$dest"
       (( DRY )) || printf 'image\n%s\n' "$dest" > "$S/$m/wallpaper"
     done

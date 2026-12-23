@@ -513,12 +513,6 @@ if ($LockScreen) {
   Ok "lock screen: orrery $size on palette $($Palette.ToUpper()), dark and light (also shown, blurred, on the sign-in screen)"
 }
 
-# ── light mode: apply the mode now (and, with auto, again whenever Windows' app mode changes) ─────────
-$modeCfg = [ordered]@{ mode = $Mode; skins = $skins; rainmeter = $Rainmeter
-                       wallpapers = @(if ($Wallpaper -ne 'keep') { $walls }); lock = $(if ($LockScreen) { $lock } else { $null }) }
-[IO.File]::WriteAllText((Join-Path $State 'mode.json'), ($modeCfg | ConvertTo-Json -Depth 5), $Utf8)
-$applied = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $ModeScript
-Ok "mode: $(if ($Mode -eq 'auto') { "follows Windows (now $NowMode)" } else { "$Mode (fixed)" })$(if ($applied -notmatch $NowMode) { " — orrery-mode.ps1 said: $applied" })"
 
 # ── icons ────────────────────────────────────────────────────────────────────
 # User-level only: desktop.ini in your own folders, HKCU desktop-icon overrides, pinned taskbar shortcuts.
@@ -526,8 +520,13 @@ Ok "mode: $(if ($Mode -eq 'auto') { "follows Windows (now $NowMode)" } else { "$
 if ($Icons) {
   # a new folder name on every install: Explorer caches icons by path, so new paths force a fresh load
   Get-ChildItem $State -Directory -Filter 'icons*' | Remove-Item -Recurse -Force
-  $iconDir = Join-Path $State ("icons-$Palette-" + (Get-Date).ToString('yyyyMMddHHmmss'))
+  $stamp = (Get-Date).ToString('yyyyMMddHHmmss')
+  $iconDir = Join-Path $State "icons-$Palette-$stamp"
   Copy-Item (Join-Path $Repo "assets\icons\ico\$Palette") $iconDir -Recurse
+  # light mode (D19): ink icons for light grounds; orrery-mode.ps1 points every icon below at one folder or the other
+  $iconDirLight = Join-Path $State "icons-$Palette-light-$stamp"
+  Copy-Item (Join-Path $Repo "assets\icons\ico\$Palette-light") $iconDirLight -Recurse
+  $iconUse = [ordered]@{ dark = $iconDir; light = $iconDirLight; ini = @(); keys = @(); links = @() }
   $ic = { param($n) Join-Path $iconDir "$n.ico" }
   $firstRun = -not $rec.ContainsKey('icons')
   $orig = if ($firstRun) { @{ folders = @{}; clsid = @{}; pins = @{} } } else { $rec['icons'] }
@@ -558,6 +557,7 @@ if ($Icons) {
     if (Test-Path $ini) { (Get-Item $ini -Force).Attributes = 'Normal' }
     [IO.File]::WriteAllText($ini, (($lines | Where-Object { $_ -ne '' }) -join "`r`n") + "`r`n", $enc)
     (Get-Item $ini -Force).Attributes = 'Hidden, System'
+    $iconUse.ini += $ini
     $d = Get-Item $dir -Force; if (-not ($d.Attributes -band [IO.FileAttributes]::ReadOnly)) { $d.Attributes = $d.Attributes -bor [IO.FileAttributes]::ReadOnly }
     $done++
   }
@@ -578,6 +578,7 @@ if ($Icons) {
     }
     New-Item -Path $key -Force | Out-Null
     foreach ($v in $clsid[$g].Keys) { Set-ItemProperty $key -Name $v -Value "$(& $ic $clsid[$g][$v]),0" }
+    $iconUse.keys += $key
   }
 
   # File Explorer's sidebar and This PC show these folders through built-in shell entries with their own icons
@@ -595,6 +596,7 @@ if ($Icons) {
     $key = "HKCU:\Software\Classes\CLSID\$g\DefaultIcon"
     New-Item $key -Force | Out-Null
     Set-ItemProperty $key -Name '(default)' -Value "$(& $ic $known[$g]),0"
+    $iconUse.keys += $key
   }
 
   # pinned taskbar shortcuts: browsers and File Explorer (Store apps such as Settings or Terminal can't be changed)
@@ -609,6 +611,7 @@ if ($Icons) {
     if (-not $glyph) { return }
     if ($firstRun) { $orig.pins[$_.FullName] = $l.IconLocation }
     $l.IconLocation = "$(& $ic $glyph),0"; $l.Save(); $pins++
+    $iconUse.links += $_.FullName
   }
   $rec['icons'] = $orig
 
@@ -616,7 +619,7 @@ if ($Icons) {
   & "$env:SystemRoot\System32\ie4uinit.exe" -show
   Add-Type -Namespace Orrery -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, IntPtr a, IntPtr b);'
   [Orrery.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
-  Ok "icons: $done folders, 4 desktop icons, $pins pinned shortcuts (palette $($Palette.ToUpper()))"
+  Ok "icons: $done folders, 4 desktop icons, $pins pinned shortcuts (palette $($Palette.ToUpper()), dark and light)"
 }
 
 # ── Windows colours ──────────────────────────────────────────────────────────
@@ -676,6 +679,14 @@ if ($Colors) {
   foreach ($topic in 'ImmersiveColorSet', 'WindowsThemeElement') { [void][Orrery.Msg]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, $topic, 2, 3000, [ref]$r) }
   Ok "windows colours: $(if ($Mode -eq 'auto') { 'light/dark as you set it' } else { "$Mode mode" }), accent $hex"
 }
+
+# ── light mode: apply the mode now (and, with auto, again whenever Windows' app mode changes) ─────────
+$modeCfg = [ordered]@{ mode = $Mode; skins = $skins; rainmeter = $Rainmeter
+                       wallpapers = @(if ($Wallpaper -ne 'keep') { $walls }); lock = $(if ($LockScreen) { $lock } else { $null })
+                       icons = $(if ($Icons) { $iconUse } else { $null }) }
+[IO.File]::WriteAllText((Join-Path $State 'mode.json'), ($modeCfg | ConvertTo-Json -Depth 5), $Utf8)
+$applied = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $ModeScript
+Ok "mode: $(if ($Mode -eq 'auto') { "follows Windows (now $NowMode)" } else { "$Mode (fixed)" })$(if ($applied -notmatch $NowMode) { " — orrery-mode.ps1 said: $applied" })"
 
 # ── administrator parts (UAC prompt) ─────────────────────────────────────────
 if ($Admin) {

@@ -403,15 +403,20 @@ fi
 # Orrery icons on your folders (only folders without a custom icon of their own; cleared on uninstall)
 if [ "$ICONS" = 1 ]; then
   n=0
+  # light mode: each mode's list (folder <TAB> image) for orrery-mode.sh, which sets them when the mode changes
+  [ "$DRY" = 1 ] || rm -f "$SETS/dark/icons" "$SETS/light/icons"
+  icon_add() { [ "$DRY" = 1 ] || { printf '%s\t%s\n' "$1" "$REPO/assets/icons/png/$PALETTE/$2-512.png" >> "$SETS/dark/icons"
+                                   printf '%s\t%s\n' "$1" "$REPO/assets/icons/png/$PALETTE-light/$2-512.png" >> "$SETS/light/icons"; }; }
+  ip="$PALETTE"; [ "$NOW" = light ] && ip="$PALETTE-light"
   for pair in Desktop:desktop Documents:documents Downloads:downloads Pictures:pictures Music:music Movies:videos; do
-    f="$HOME/${pair%%:*}"; img="$REPO/assets/icons/png/$PALETTE/${pair#*:}-512.png"
+    f="$HOME/${pair%%:*}"; img="$REPO/assets/icons/png/$ip/${pair#*:}-512.png"
     [ -d "$f" ] && [ -f "$img" ] || continue
-    if grep -qF -- "icon	-	$f	" "$SETTINGS" 2>/dev/null; then icon_set "$f" "$img"; n=$((n + 1)); continue; fi
+    if grep -qF -- "icon	-	$f	" "$SETTINGS" 2>/dev/null; then icon_set "$f" "$img"; icon_add "$f" "${pair#*:}"; n=$((n + 1)); continue; fi
     [ -e "$f/Icon"$'\r' ] && { info "$(basename "$f") has its own icon: left as it is"; continue; }
     [ "$DRY" = 1 ] || printf 'icon\t-\t%s\t-\t-\n' "$f" >> "$SETTINGS"
-    icon_set "$f" "$img"; n=$((n + 1))
+    icon_set "$f" "$img"; icon_add "$f" "${pair#*:}"; n=$((n + 1))
   done
-  ok "folder icons: $n folders (palette $PALETTE; Finder shows them in the sidebar only as small glyphs)"
+  ok "folder icons: $n folders (palette $PALETTE, dark and light; Finder shows them in the sidebar only as small glyphs)"
 fi
 
 hdr "WALLPAPER"
@@ -434,7 +439,7 @@ else
     # moving: the main screen gets the still layer under the live one (engine) or the ground (2D); others the ground
     [ "$MOVING" = 1 ] && { [ "$WALL" = engine ] && img="$REPO/assets/wallpapers/engine/orrery3d-moving-$p-3840x2160.png" || img="$ground"; }
     [ -f "$img" ] || die "missing $img"
-    dest="$STATE/wallpaper-$WALL$( [ "$MOVING" = 1 ] && echo -moving)-$p.png"
+    dest="$STATE/wallpaper-$WALL$( [ "$MOVING" = 1 ] && echo -moving || true)-$p.png"
     gdest="$STATE/wallpaper-ground-$p.png"
     record_file "$dest"; run cp "$img" "$dest"
     record_file "$gdest"; run cp "$ground" "$gdest"

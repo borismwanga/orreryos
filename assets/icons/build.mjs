@@ -10,10 +10,13 @@ import { fileURLToPath } from 'node:url';
 import { rasterise, cleanup } from '../../design-system/build/raster.mjs';
 import { decode, crop, encode, ico } from '../../design-system/build/png.mjs';
 import { GLYPHS } from './glyphs.mjs';
+import { withLight } from '../../design-system/build/palettes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
+// a, b, c and a-light, b-light, c-light (light mode, D19: ink line art for light grounds)
+const PALETTES = withLight(tokens);
 const NAMES = Object.keys(GLYPHS);
 const SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512];   // 512: PNG only (macOS folder icons)
 const PNG_SIZES = [32, 48, 256, 512];
@@ -40,7 +43,7 @@ for (const n of NAMES) {
 console.log(`wrote  svg/{${NAMES.length} glyphs}.svg`);
 
 // PNG strips → .ico per glyph and palette
-for (const [id, pal] of Object.entries(tokens.palettes)) {
+for (const [id, pal] of Object.entries(PALETTES)) {
   const images = Object.fromEntries(NAMES.map(n => [n, []]));
   for (const px of SIZES) {
     const W = px * NAMES.length;
@@ -61,10 +64,10 @@ fs.rmSync(path.join(HERE, '.strips'), { recursive: true, force: true });
 
 // contact sheet: every glyph at 16, 32 and 64 px, one band per palette
 {
-  const cell = 120, W = cell * NAMES.length / 2 + 80, band = 2 * 150 + 60, H = band * 3;
+  const cell = 120, W = cell * NAMES.length / 2 + 80, band = 2 * 150 + 60, H = band * Object.keys(PALETTES).length;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
   const half = Math.ceil(NAMES.length / 2);
-  Object.entries(tokens.palettes).forEach(([id, pal], b) => {
+  Object.entries(PALETTES).forEach(([id, pal], b) => {
     const y0 = b * band;
     s += `<rect y="${y0}" width="${W}" height="${band}" fill="${pal.bg}"/>`;
     s += `<text x="40" y="${y0 + 36}" font-family="OpenMono Nerd, monospace" font-size="13" fill="${pal.header}">// ICONS — PALETTE ${id.toUpperCase()}</text>`;

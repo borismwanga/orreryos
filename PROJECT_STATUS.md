@@ -125,8 +125,12 @@ Phase 8 — Integration & polish (V1.1):
     the portal's color-scheme and swaps conky, Plank, Aurorae, wallpaper (colour, image or the moving plugin, which
     restarts plasmashell) and lock screen; kitty auto themes; zsh light prompt. Tested in WSL with stand-ins for the
     KDE tools (install, switch, uninstall); to test on 0xL13 when it's back.
-  - Open: the Orrery icons are light line art, too faint in light mode (Windows folders and pins, macOS folders,
-    Linux places): light icon sets and switching them. Then stage 4: Ariel and the phone widgets.
+  - ~~Icons~~: light icon sets (`assets/icons/{ico,png}/<palette>-light`, Linux `Orrery-X-Light` themes) and the
+    mode scripts switch them: Windows folders, desktop icons, Explorer's sidebar and pins (tested on Earth; the
+    admin-only drive icons stay dark); Linux icon theme (WSL test); macOS folder icons (tested from a terminal).
+    On macOS, Desktop/Documents/Downloads are protected: Übersicht (the watcher) needs the owner's one-time "Allow"
+    for folder icons to follow automatically; until then they stay as set and the rest still switches (10 s guard).
+  - Next: stage 4, Ariel and the phone widgets.
 - ~~**NOMAD** (`0xU01`)~~ done 2026-12-23: the Control Center rebuilt with the Orrery tokens and OpenMono (Windows:
   Go 1.27.4 + gcc 16.2; Linux x64 in WSL; vet and tests pass), put on the stick with its source, the stick's
   CHANGELOG and DEVELOPER_GUIDE updated, and a new backup snapshot `NOMAD-Backup\2026-12-23_1913` taken with

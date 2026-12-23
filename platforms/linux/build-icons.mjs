@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Orrery icon theme for Linux (freedesktop): the desktop glyphs (assets/icons/glyphs.mjs) as scalable SVGs in each
 // palette, under the names Plasma, Dolphin and GTK use for places, devices and a few system apps.
-//   node platforms/linux/build-icons.mjs   → platforms/linux/icons/Orrery-{A,B,C}/  (outside dist/, which the token build prunes)
+//   node platforms/linux/build-icons.mjs   → platforms/linux/icons/Orrery-{A,B,C}(-Light)/  (outside dist/, which the token build prunes)
 // Only these icons: setup.sh writes index.theme so everything else falls back to the theme you already use.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GLYPHS } from '../../assets/icons/glyphs.mjs';
+import { withLight } from '../../design-system/build/palettes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const tokens = JSON.parse(fs.readFileSync(path.join(HERE, '../../design-system/dist/tokens.json'), 'utf8'));
@@ -39,8 +40,10 @@ function svg(name, line, accent) {
 
 const out = path.join(HERE, 'icons');
 fs.rmSync(out, { recursive: true, force: true });
-for (const [id, t] of Object.entries(tokens.palettes)) {
-  const dir = path.join(out, `Orrery-${id.toUpperCase()}`);
+// the light themes (light mode, D19) as Orrery-A-Light …: ink line art for light grounds
+const themeName = id => `Orrery-${id.replace('-light', '').toUpperCase()}${id.endsWith('-light') ? '-Light' : ''}`;
+for (const [id, t] of Object.entries(withLight(tokens))) {
+  const dir = path.join(out, themeName(id));
   let n = 0;
   for (const [ctx, icons] of Object.entries(MAP)) {
     fs.mkdirSync(path.join(dir, 'scalable', ctx), { recursive: true });
@@ -49,5 +52,5 @@ for (const [id, t] of Object.entries(tokens.palettes)) {
       n++;
     }
   }
-  console.log(`wrote  icons/Orrery-${id.toUpperCase()}/ (${n} icons)`);
+  console.log(`wrote  icons/${themeName(id)}/ (${n} icons)`);
 }
