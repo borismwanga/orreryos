@@ -99,8 +99,11 @@ Phase 8 — Integration & polish (V1.1):
 - ~~Shared settings on SOL (D17)~~ steps 1–2 done: served by Home, edited in Control; read by the CHRONO panels on
   Windows, Linux and macOS (weather place and units, 12/24 h with AM/PM), the homepage (also shared bookmarks and
   the palette fallback), the phone widgets (palette) and the guided setups (default palette). Deployed on Earth
-  and 0xM13; 0xL13 picks it up at its next setup run. Next: step 3 installers, step 4 accessibility, step 5
-  performance, then V1.1.
+  and 0xM13; 0xL13 picks it up at its next setup run.
+- ~~Step 3, installers~~ done: the same questions in the same order on every platform (host code, palette,
+  wallpaper, moving, then the platform's own yes/no), the same summary before applying (README → Install).
+  Guided macOS run checked (dry run); Linux to check when 0xL13 is back. Next: step 4 accessibility, step 5
+  performance, light mode, then V1.1.
 - **Typeface: OpenMono Nerd** (owner, 2026-12-23) replaces JetBrains Mono everywhere (SIL OFL 1.1, v1.002 from
   github.com/anomalyco/openmono). The Nerd build because every symbol Orrery uses is one cell wide there (plain
   OpenMono draws 17 of them, ▸ → — … ●, two cells wide); full fonts installed per user by every setup, a subset

@@ -105,6 +105,21 @@ lock-screen gauges, the next calendar event. Away from home they say NO SIGNAL.
 Palettes B and C: [`overview-b.png`](docs/design-system/previews/mobile/overview-b.png) ·
 [`overview-c.png`](docs/design-system/previews/mobile/overview-c.png).
 
+## Install
+
+One guided setup per platform. Each checks what it needs (and says how to install anything missing, never installing
+it silently), then asks the same questions in the same order: **host code · palette · wallpaper · make it move ·**
+then that platform's own, each a yes / no. Every answer is also a flag for an unattended run, and every setup undoes
+itself completely. The palette offered first is the shared one from SOL (Control → SETTINGS) when it can be reached.
+
+| Platform | Run | Its own questions |
+|---|---|---|
+| Windows 11 | `platforms\windows\Install Orrery.cmd` | layout, lock screen, icons, colours, window frames, admin extras, Terminal, fastfetch |
+| Debian / KDE | `bash platforms/linux/setup.sh` (+ `sudo … setup-system.sh` for login and boot) | colours, icons |
+| macOS | `bash platforms/macos/setup.sh` | Dock, folder icons, default terminal |
+
+The typeface everywhere is **OpenMono Nerd** (SIL OFL 1.1), installed for the user by each setup.
+
 ## Built on Orrery OS
 
 ### Ariel — [`borismwanga/ariel`](https://github.com/borismwanga/ariel)
