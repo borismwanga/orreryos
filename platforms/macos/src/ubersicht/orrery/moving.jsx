@@ -7,9 +7,19 @@
 //   mark    the 3D ARM mark turning slowly (48 Engine renders in turn/, engine/turntable.mjs), 6 frames a second.
 // Both start from today's real positions (mean longitudes) and run as a time-lapse, 1 year = 4 min; the caption
 // shows the simulated date, so it never passes for live data. Earth carries the accent (D13).
+// On battery everything stands still (as on Linux): the turning mark costs WebKit ~14 % of a core on an M1.
 const MODE = '__MODE__';
+import { run } from 'uebersicht';
 
-export const command = dispatch => dispatch({ type: 'TICK', now: Date.now() });
+// mains power or battery, checked once a minute (pmset)
+let lastPower = 0;
+export const command = dispatch => {
+  dispatch({ type: 'TICK', now: Date.now() });
+  if (Date.now() - lastPower > 60000) {
+    lastPower = Date.now();
+    run('pmset -g ps | head -1').then(out => dispatch({ type: 'POWER', ac: !/Battery Power/.test(out) })).catch(() => {});
+  }
+};
 export const refreshFrequency = MODE === 'engine' ? 100 : MODE === 'mark' ? 160 : 1000;
 export const className = `top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1;
   font-family: 'JetBrains Mono', ui-monospace, monospace;`;
@@ -120,8 +130,14 @@ function flatScene(W, H) {
   ];
 }
 
-export const initialState = { now: T0, frame: 0 };
-export const updateState = (e, s) => (e.type === 'TICK' ? { now: e.now, frame: (s.frame + 1) % 48 } : s);
+// on battery the clock stops: the paused time is set aside so the time-lapse resumes where it stopped
+export const initialState = { now: T0, frame: 0, ac: true, paused: 0 };
+export const updateState = (e, s) => {
+  if (e.type === 'POWER') return { ...s, ac: e.ac };
+  if (e.type !== 'TICK') return s;
+  if (!s.ac) return { ...s, now: e.now, paused: s.paused + (e.now - s.now) };
+  return { ...s, now: e.now, frame: (s.frame + 1) % 48 };
+};
 
 // the turning mark: all 48 frames stacked (loaded once), only the current one shown
 function markScene(W, H, frame) {
@@ -136,17 +152,18 @@ function markScene(W, H, frame) {
   );
 }
 
-export const render = ({ now, frame }) => {
-  const W = window.innerWidth, H = window.innerHeight, days = daysAt(now);
+export const render = ({ now, frame, ac, paused }) => {
+  const W = window.innerWidth, H = window.innerHeight, days = daysAt(now - paused);
   if (MODE === 'mark') return markScene(W, H, frame);   // the logo is not data: no time-lapse caption
   const u = Math.min(W, H) / 1440, m = 40 * u * (MODE === 'engine' ? 1 : 1.4);
   const date = new Date(J2000 + days * 86400000).toISOString().slice(0, 10);
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={ { animationPlayState: ac ? 'running' : 'paused' } }>
+      {!ac && <style>{'.m-MERCURY,.m-VENUS,.m-EARTH,.m-MARS,.m-JUPITER,.m-MOON,[class$="-up"] { animation-play-state: paused !important; }'}</style>}
       {MODE === 'engine' && typeof D !== 'undefined' && D ? engineScene(days, W, H) : flatScene(W, H)}
       {/* bottom right: CHRONO has the bottom left, and the ORBIT panel is left out with a moving wallpaper */}
       <text x={W - m} y={H - m - 18 * u} textAnchor="end" fontSize={12 * u} fill={C.header} letterSpacing="0.04em">// ORRERY OS {{version}} — {MODE === 'engine' ? 'ENGINE' : 'ORBIT'}</text>
-      <text x={W - m} y={H - m} textAnchor="end" fontSize={12 * u} fill={C.muted} letterSpacing="0.04em">{date} · TIME-LAPSE · 1 YEAR = 4 MIN</text>
+      <text x={W - m} y={H - m} textAnchor="end" fontSize={12 * u} fill={C.muted} letterSpacing="0.04em">{date} · {ac ? 'TIME-LAPSE · 1 YEAR = 4 MIN' : 'TIME-LAPSE PAUSED ON BATTERY'}</text>
     </svg>
   );
 };
