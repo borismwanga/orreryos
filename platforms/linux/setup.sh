@@ -7,6 +7,9 @@
 #   bash platforms/linux/setup.sh --uninstall                       put everything back as it was
 #   add --dry-run to print what would change · --no-colors / --no-icons leave Plasma's colours / icons alone
 #   --hyprland also installs the Hyprland + Waybar configs (not part of V1)
+#   --mode auto|dark|light: light mode (V1.1, D19). auto follows the system's colour scheme (System Settings →
+#   Colours, e.g. "Orrery C Light"): orrery-mode --watch switches the panels, dock, window frames, wallpaper and lock
+#   screen; kitty and new shells follow by themselves. dark or light fixes it (and sets the Orrery colour scheme).
 #
 # Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · mark (3D ARM logo) · keep.
 # --moving makes it move (a Plasma wallpaper plugin): engine → the planets travel along the 3D orbits; orrery or
@@ -24,10 +27,11 @@ MANIFEST="$STATE/files.tsv"       # path <TAB> 1 if it existed before (backed up
 SETTINGS="$STATE/settings.tsv"    # kind <TAB> file/schema <TAB> group <TAB> key <TAB> previous value (__absent__)
 CHOICES="$STATE/choices"
 
-PALETTE="" HOST="" WALL="" MOVING="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1 HYPR=0 KEEP_ORBIT=0
+PALETTE="" MODE="" HOST="" WALL="" MOVING="" YES=0 DRY=0 UNINSTALL=0 COLORS=1 ICONS=1 HYPR=0 KEEP_ORBIT=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --palette) PALETTE="$2"; shift 2 ;;
+    --mode) MODE="$2"; shift 2 ;;
     --host) HOST="$2"; shift 2 ;;
     --wallpaper) WALL="$2"; shift 2 ;;
     --yes|-y) YES=1; shift ;;
@@ -129,7 +133,7 @@ gset() {   # gsettings with the previous value recorded once
 
 # palette ground as "r,g,b", read from the generated kitty theme (background #rrggbb)
 ground_rgb() {
-  local h; h=$(grep -m1 -E '^background[[:space:]]+#' "$HERE/dist/palette-$1/rice/kitty/kitty.conf" | grep -oE '#[0-9A-Fa-f]{6}')
+  local h; h=$(grep -m1 -E '^background[[:space:]]+#' "$HERE/dist/palette-$1/rice/kitty/theme.conf" | grep -oE '#[0-9A-Fa-f]{6}')
   printf '%d,%d,%d' "0x${h:1:2}" "0x${h:3:2}" "0x${h:5:2}"
 }
 
@@ -165,6 +169,7 @@ if (( UNINSTALL )); then
     ok "nothing to undo: Orrery isn't installed (or was already uninstalled)"
     exit 0
   fi
+  run pkill -u "$UID" -f 'orrery-mode --watch' || true
   # files, newest first
   tac "$MANIFEST" | while IFS=$'\t' read -r p existed; do
     [[ -n "$p" ]] || continue
@@ -218,6 +223,7 @@ fi
 # default palette: this machine's earlier choice, else the shared one on SOL (D17), else A
 shared_palette=$(curl -s --max-time 3 "${ORRERY_SETTINGS_URL:-http://192.168.1.41:3012/api/settings}" 2>/dev/null | grep -o '"palette":"[abc]"' | cut -d'"' -f4)
 PALETTE="${PALETTE:-${prev_palette:-${shared_palette:-a}}}"
+MODE="${MODE:-${prev_mode:-auto}}"
 HOST="${HOST:-${prev_host:-0xL13}}"
 WALL="${WALL:-${prev_wall:-flat}}"
 [[ "$WALL" == moving ]] && { WALL=flat; MOVING=1; }
@@ -239,6 +245,8 @@ if (( ! YES )) && [[ -t 0 ]]; then
   ask HOST "Host code?" "0x[A-Z][0-9A-Z]{1,5}"
   echo "  Palettes: a strict mono (default) · b blue · c mono + signal"
   ask PALETTE "Palette?" "a|b|c"
+  echo "  Mode: auto (dark or light as your colour scheme is: System Settings → Colours) · dark · light"
+  ask MODE "Mode?" "auto|dark|light"
   echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
   echo "             mark (3D ARM logo) · keep"
   ask WALL "Wallpaper?" "flat|orrery|engine|mark|keep"
@@ -256,20 +264,25 @@ if (( ! YES )) && [[ -t 0 ]]; then
   YN=$( (( ICONS )) && echo y || echo n ); ask YN "Use the Orrery icons? (y/n)" "y|n"; [[ "$YN" == y ]] && ICONS=1 || ICONS=0
 fi
 [[ "$PALETTE" =~ ^(a|b|c)$ ]] || die "palette must be a, b or c"
+[[ "$MODE" =~ ^(auto|dark|light)$ ]] || die "mode must be auto, dark or light"
 [[ "$WALL" =~ ^(flat|orrery|engine|mark|keep)$ ]] || die "wallpaper must be flat, orrery, engine, mark or keep"
 if (( MOVING )) && [[ "$WALL" == keep ]]; then info "--moving needs an Orrery wallpaper: keep stays as it is"; MOVING=0; fi
 # a moving orrery already shows the ORBIT panel's orrery; the turning mark doesn't, so ORBIT stays with it
 ORBIT=1; if (( MOVING && ! KEEP_ORBIT )) && [[ "$WALL" != mark ]]; then ORBIT=0; fi
 RICE="$HERE/dist/palette-$PALETTE/rice"
-[[ -d "$RICE" ]] || die "missing $RICE (run: node design-system/build/build.mjs)"
+RICEL="$HERE/dist/palette-$PALETTE-light/rice"
+[[ -d "$RICE" && -d "$RICEL" ]] || die "missing $RICE(-light) (run: node design-system/build/build.mjs)"
+# the mode shown now: the system's when auto (the desktop portal: what the colour scheme reports)
+if [[ "$MODE" == auto ]]; then NOW=$(bash "$RICE/bin/orrery-mode" --system); else NOW="$MODE"; fi
+S="$STATE/mode"
 
 # machine
-NET_IF=$(ip -o link show | awk -F': ' '{print $2}' | grep -E '^w' | head -1); NET_IF="${NET_IF:-wlp0s20f3}"
+NET_IF=$(ip -o link show | awk -F': ' '{print $2}' | grep -E '^w' | head -1 || true); NET_IF="${NET_IF:-wlp0s20f3}"
 BAT=""; for b in /sys/class/power_supply/BAT{0,1,2}; do [[ -e "$b" ]] && { BAT=$(basename "$b"); break; }; done; BAT="${BAT:-BAT0}"
 # kitty opens at ~62 % x 65 % of the (first) screen
 SCREEN=$(xrandr --current 2>/dev/null | awk '/\*/ {print $1; exit}' || true); SCREEN="${SCREEN:-1920x1080}"
 KITTY_SIZE="$(( ${SCREEN%x*} * 62 / 100 )),$(( ${SCREEN#*x} * 65 / 100 ))"
-info "host $HOST · palette $PALETTE · wallpaper $WALL$( (( MOVING )) && echo ', moving')$( (( ORBIT )) || echo ' (no ORBIT panel)') · colours $( (( COLORS )) && echo yes || echo no) · icons $( (( ICONS )) && echo yes || echo no) · net $NET_IF · battery $BAT"
+info "host $HOST · palette $PALETTE · mode $MODE$( [[ "$MODE" == auto ]] && echo " (now $NOW)") · wallpaper $WALL$( (( MOVING )) && echo ', moving')$( (( ORBIT )) || echo ' (no ORBIT panel)') · colours $( (( COLORS )) && echo yes || echo no) · icons $( (( ICONS )) && echo yes || echo no) · net $NET_IF · battery $BAT"
 if (( ! YES )) && [[ -t 0 ]]; then read -r -p "  Apply? [Y/n] " go || true; [[ "${go:-y}" =~ ^[Yy] ]] || exit 0; fi
 
 hdr "FILES"
@@ -282,22 +295,46 @@ else   # left out with the moving wallpaper (also when an earlier run installed 
   done
 fi
 put "$RICE/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
+# kitty's colours (theme.conf, included by kitty.conf); with auto, kitty itself switches between the .auto.conf files
+if [[ "$NOW" == light ]]; then put "$RICEL/kitty/theme.conf" "$HOME/.config/kitty/theme.conf"; else put "$RICE/kitty/theme.conf" "$HOME/.config/kitty/theme.conf"; fi
+for m in dark light; do
+  a="$HOME/.config/kitty/$m-theme.auto.conf"
+  if [[ "$MODE" == auto ]]; then
+    if [[ "$m" == light ]]; then put "$RICEL/kitty/theme.conf" "$a"; else put "$RICE/kitty/theme.conf" "$a"; fi
+  elif [[ -e "$a" ]]; then record_file "$a"; run rm -f "$a"; fi
+done
 # OpenMono Nerd (SIL OFL 1.1) for this user: kitty, conky, Plasma, everything that names it
 for w in Regular Bold; do put_raw "$REPO/design-system/fonts/OpenMonoNerd-$w.ttf" "$HOME/.local/share/fonts/orrery/OpenMonoNerd-$w.ttf"; done
 command -v fc-cache >/dev/null && run fc-cache -f "$HOME/.local/share/fonts/orrery" >/dev/null 2>&1
 put "$RICE/starship.toml" "$HOME/.config/starship.toml"
 put "$RICE/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
+put "$RICEL/starship.toml" "$STATE/starship-light.toml"
+put "$RICEL/fastfetch/config.jsonc" "$STATE/fastfetch-light.jsonc"
 if (( HYPR )); then   # not part of V1 (Plasma); kept for a later Wayland session
   put "$RICE/waybar/config" "$HOME/.config/waybar/config"
   put "$RICE/waybar/style.css" "$HOME/.config/waybar/style.css"
   put "$RICE/hypr/hyprland.conf" "$HOME/.config/hypr/hyprland.conf"
 fi
 put "$RICE/plank/dock.theme" "$HOME/.local/share/plank/themes/Orrery/dock.theme"
-for s in conky-launch plank-launch rice-status orrery-weather orrery-settings; do put "$RICE/bin/$s" "$HOME/.local/bin/$s" 755; done
+for s in conky-launch plank-launch rice-status orrery-weather orrery-settings orrery-mode; do put "$RICE/bin/$s" "$HOME/.local/bin/$s" 755; done
 for d in Plank.desktop Kitty.desktop Conky.desktop Conky-Procs.desktop Conky-Clock.desktop; do
   put "$RICE/autostart/$d" "$HOME/.config/autostart/$d"
 done
 (( ORBIT )) && put "$RICE/autostart/Conky-Orbital.desktop" "$HOME/.config/autostart/Conky-Orbital.desktop"
+# light mode: the watcher at login (auto only)
+if [[ "$MODE" == auto ]]; then put "$RICE/autostart/Orrery-Mode.desktop" "$HOME/.config/autostart/Orrery-Mode.desktop"
+elif [[ -e "$HOME/.config/autostart/Orrery-Mode.desktop" ]]; then record_file "$HOME/.config/autostart/Orrery-Mode.desktop"; run rm -f "$HOME/.config/autostart/Orrery-Mode.desktop"; fi
+# what orrery-mode shows for each mode: panels, dock, window frames (the wallpaper and lock screen are added below)
+for m in dark light; do
+  r="$RICE"; a="$HERE/dist/palette-$PALETTE/aurorae/Orrery"
+  [[ "$m" == light ]] && { r="$RICEL"; a="$HERE/dist/palette-$PALETTE-light/aurorae/Orrery"; }
+  run rm -rf "$S/$m"
+  for c in orrery.conf procs.conf clock.conf; do put "$r/conky/$c" "$S/$m/conky/$c"; done
+  (( ORBIT )) && for c in orbital.conf orbital.lua; do put "$r/conky/$c" "$S/$m/conky/$c"; done
+  put "$r/plank/dock.theme" "$S/$m/dock.theme"
+  put_dir "$a" "$S/$m/aurorae"
+  (( DRY )) || printf 'Orrery%s%s\n' "${PALETTE^^}" "$( [[ "$m" == light ]] && echo Light)" > "$S/$m/colorscheme"
+done
 put "$RICE/kde/kwinrulesrc" "$HOME/.config/kwinrulesrc"
 # R1: the KWin scripts folder may not exist yet
 [[ -d "$RICE/polonium" ]] && put_dir "$RICE/polonium" "$HOME/.local/share/kwin/scripts/polonium"
@@ -348,15 +385,20 @@ fi
 if [[ -f "$HOME/.zshrc" ]] || command -v zsh >/dev/null; then
   record_file "$HOME/.zshrc"
   addz() { grep -qF -- "$1" "$HOME/.zshrc" 2>/dev/null || run bash -c "printf '%s # orrery\n' \"\$1\" >> \"\$HOME/.zshrc\"" _ "$1"; }
+  [[ -f "$HOME/.zshrc" ]] && run sed -i '/ # orrery$/d' "$HOME/.zshrc"   # in this order, each run
   addz 'export PATH="$HOME/.local/bin:$PATH"'
+  addz '[[ "$(orrery-mode --now 2>/dev/null)" == light ]] && _ORRERY_LIGHT=1 || _ORRERY_LIGHT=0'
+  addz '[[ "$_ORRERY_LIGHT" == 1 ]] && export STARSHIP_CONFIG="$HOME/.config/orrery/starship-light.toml"'
   addz 'command -v starship >/dev/null && eval "$(starship init zsh)"'
-  addz '[[ -n "$KITTY_WINDOW_ID" ]] && command -v fastfetch >/dev/null && fastfetch'
-  ok "zsh: ~/.local/bin on PATH, Starship prompt, fastfetch in kitty"
+  addz '[[ -n "$KITTY_WINDOW_ID" ]] && command -v fastfetch >/dev/null && { [[ "$_ORRERY_LIGHT" == 1 ]] && fastfetch --config "$HOME/.config/orrery/fastfetch-light.jsonc" || fastfetch; }'
+  ok "zsh: ~/.local/bin on PATH, Starship prompt, fastfetch in kitty (light versions in light mode)"
 fi
 
 # Plasma colour scheme (windows, menus, dialogs) from the palette
 if (( COLORS )) && command -v plasma-apply-colorscheme >/dev/null; then
   put "$RICE/kde/Orrery.colors" "$HOME/.local/share/color-schemes/Orrery${PALETTE^^}.colors"
+  put "$RICEL/kde/Orrery.colors" "$HOME/.local/share/color-schemes/Orrery${PALETTE^^}Light.colors"
+  scheme="Orrery${PALETTE^^}$( [[ "$NOW" == light ]] && echo Light)"
   if ! grep -q '^colorscheme' "$SETTINGS"; then
     old=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)
     (( DRY )) || printf 'colorscheme	-	-	-	%s
@@ -369,9 +411,9 @@ if (( COLORS )) && command -v plasma-apply-colorscheme >/dev/null; then
     ok "widget style: Breeze (was $style, which ignores colour schemes; uninstall restores it)"
   fi
   if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
-    run plasma-apply-colorscheme "Orrery${PALETTE^^}" >/dev/null 2>&1 && ok "Plasma colours: Orrery ${PALETTE^^}" || warn "colours: pick Orrery ${PALETTE^^} in System Settings → Colours"
+    run plasma-apply-colorscheme "$scheme" >/dev/null 2>&1 && ok "Plasma colours: $scheme (Orrery ${PALETTE^^} and Orrery ${PALETTE^^} Light installed$( [[ "$MODE" == auto ]] && echo '; pick either in System Settings → Colours and Orrery follows'))" || warn "colours: pick $scheme in System Settings → Colours"
   else
-    warn "colours installed: pick Orrery ${PALETTE^^} in System Settings → Colours"
+    warn "colours installed: pick $scheme in System Settings → Colours"
   fi
 fi
 
@@ -409,10 +451,13 @@ fi
 # lock screen: the orrery with today's planet positions (as the Windows lock screen), in the palette
 lockimg="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png"
 if [[ -f "$lockimg" ]]; then
-  put_raw "$lockimg" "$HOME/.local/share/orrery/lockscreen-$PALETTE.png"
+  put_raw "$lockimg" "$S/dark/lockscreen.png"
+  put_raw "$REPO/assets/wallpapers/png/orrery-$PALETTE-light-3840x2160.png" "$S/light/lockscreen.png"
+  # orrery-mode copies the mode's image here
+  put_raw "$lockimg" "$HOME/.local/share/orrery/lockscreen.png"
   kset kscreenlockerrc Greeter WallpaperPlugin org.kde.image
-  kset kscreenlockerrc Greeter/Wallpaper/org.kde.image/General Image "file://$HOME/.local/share/orrery/lockscreen-$PALETTE.png"
-  ok "lock screen: the orrery, palette $PALETTE"
+  kset kscreenlockerrc Greeter/Wallpaper/org.kde.image/General Image "file://$HOME/.local/share/orrery/lockscreen.png"
+  ok "lock screen: the orrery, palette $PALETTE, dark and light"
 fi
 
 # splash after login: the boot splash's frames, a session line and Plasma's startup stages
@@ -446,43 +491,50 @@ else
   if (( MOVING )); then
     # a Plasma wallpaper plugin (QML): also listed in System Settings → Wallpaper as "Orrery X (moving)"
     W="$HOME/.local/share/plasma/wallpapers/org.orreryos.orrery"
-    put_dir "$HERE/dist/palette-$PALETTE/plasma-wallpaper" "$W"
     case "$WALL" in engine) mode=engine ;; mark) mode=mark ;; *) mode=orrery ;; esac
-    run sed -i "s/__MODE__/$mode/" "$W/contents/ui/main.qml"
-    if [[ "$mode" == mark ]]; then
-      T="$REPO/assets/wallpapers/engine/mark-turn/$PALETTE"
-      [[ -f "$T/frame-47.png" ]] || die "missing $T (node engine/turntable.mjs)"
-      run mkdir -p "$W/contents/images/turn"
-      # scaled once to the size on screen (55 % of the short side), so Plasma doesn't scale 6 times a second
-      side=$(( $(printf '%s
-' "${SCREEN%x*}" "${SCREEN#*x}" | sort -n | head -1) * 55 / 100 ))
-      if command -v convert >/dev/null; then
-        for f in "$T"/frame-*.png; do run convert "$f" -resize "${side}x${side}" "$W/contents/images/turn/$(basename "$f")"; done
-      else
-        run cp "$T"/frame-*.png "$W/contents/images/turn/"
-        info "install imagemagick to make the turning mark lighter (frames are scaled on the fly)"
-      fi
-    fi
+    E="$REPO/assets/wallpapers/engine"
     if [[ "$mode" == engine ]]; then
-      # the still layer (orbits and the Sun) and the projection data, for landscape and portrait screens
-      E="$REPO/assets/wallpapers/engine"
       for f in "$E/orrery3d-moving-3840x2160.json" "$E/orrery3d-moving-1080x1920.json"; do [[ -f "$f" ]] || die "missing $f (node engine/wallpapers.mjs --moving)"; done
-      run mkdir -p "$W/contents/images"
-      run cp "$E/orrery3d-moving-$PALETTE-3840x2160.png" "$W/contents/images/still-landscape.png"
-      run cp "$E/orrery3d-moving-$PALETTE-1080x1920.png" "$W/contents/images/still-portrait.png"
-      (( DRY )) || printf '// GENERATED by setup.sh from assets/wallpapers/engine/orrery3d-moving-*.json\n.pragma library\nvar landscape = %s\nvar portrait = %s\n' \
-        "$(cat "$E/orrery3d-moving-3840x2160.json")" "$(cat "$E/orrery3d-moving-1080x1920.json")" > "$W/contents/ui/engine.js"
     fi
+    # the plugin in both modes (its QML holds the colours); orrery-mode puts the mode's one in place
+    for m in dark light; do
+      p="$PALETTE"; [[ "$m" == light ]] && p="$PALETTE-light"
+      P="$S/$m/plugin"
+      put_dir "$HERE/dist/palette-$p/plasma-wallpaper" "$P"
+      run sed -i "s/__MODE__/$mode/" "$P/contents/ui/main.qml"
+      if [[ "$mode" == mark ]]; then
+        T="$REPO/assets/wallpapers/engine/mark-turn/$p"
+        [[ -f "$T/frame-47.png" ]] || die "missing $T (node engine/turntable.mjs)"
+        run mkdir -p "$P/contents/images/turn"
+        # scaled once to the size on screen (55 % of the short side), so Plasma doesn't scale 6 times a second
+        side=$(( $(printf '%s\n' "${SCREEN%x*}" "${SCREEN#*x}" | sort -n | head -1) * 55 / 100 ))
+        if command -v convert >/dev/null; then
+          for f in "$T"/frame-*.png; do run convert "$f" -resize "${side}x${side}" "$P/contents/images/turn/$(basename "$f")"; done
+        else
+          run cp "$T"/frame-*.png "$P/contents/images/turn/"
+          [[ "$m" == dark ]] && info "install imagemagick to make the turning mark lighter (frames are scaled on the fly)"
+        fi
+      fi
+      if [[ "$mode" == engine ]]; then
+        # the still layer (orbits and the Sun) and the projection data, for landscape and portrait screens
+        run mkdir -p "$P/contents/images"
+        run cp "$E/orrery3d-moving-$p-3840x2160.png" "$P/contents/images/still-landscape.png"
+        run cp "$E/orrery3d-moving-$p-1080x1920.png" "$P/contents/images/still-portrait.png"
+        (( DRY )) || printf '// GENERATED by setup.sh from assets/wallpapers/engine/orrery3d-moving-*.json\n.pragma library\nvar landscape = %s\nvar portrait = %s\n' \
+          "$(cat "$E/orrery3d-moving-3840x2160.json")" "$(cat "$E/orrery3d-moving-1080x1920.json")" > "$P/contents/ui/engine.js"
+      fi
+      (( DRY )) || printf 'plugin\n-\n' > "$S/$m/wallpaper"
+    done
+    # this mode's plugin now, chosen as the wallpaper; orrery-mode (MODE, below) restarts Plasma's shell to load it
+    put_dir "$S/$NOW/plugin" "$W"
     plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.orreryos.orrery'})"
-    # Plasma keeps a wallpaper plugin's QML for the whole session: restart the shell so this version is the one shown
-    if systemctl --user -q is-active plasma-plasmashell.service 2>/dev/null; then run systemctl --user restart plasma-plasmashell.service
-    else warn "log out and in (or run: plasmashell --replace) if the wallpaper doesn't change"; fi
-    ok "wallpaper: $WALL, moving ($mode), palette $PALETTE$( (( ORBIT )) && echo ' (ORBIT panel kept)' || echo ' (ORBIT panel left out)')"
+    systemctl --user -q is-active plasma-plasmashell.service 2>/dev/null || warn "log out and in (or run: plasmashell --replace) if the wallpaper doesn't change"
+    ok "wallpaper: $WALL, moving ($mode), palette $PALETTE, dark and light$( (( ORBIT )) && echo ' (ORBIT panel kept)' || echo ' (ORBIT panel left out)')"
   elif [[ "$WALL" == flat ]]; then
     # the palette ground as Plasma's plain-colour wallpaper
     rgb=$(ground_rgb "$PALETTE")
-    plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.kde.color';d.currentConfigGroup=['Wallpaper','org.kde.color','General'];d.writeConfig('Color','$rgb')})"
-    ok "wallpaper: flat, palette $PALETTE ground ($rgb)"
+    (( DRY )) || { printf 'color\n%s\n' "$rgb" > "$S/dark/wallpaper"; printf 'color\n%s\n' "$(ground_rgb "$PALETTE-light")" > "$S/light/wallpaper"; }
+    ok "wallpaper: flat, palette $PALETTE ground ($rgb, $(ground_rgb "$PALETTE-light") in light mode)"
   else
     case "$WALL" in
       orrery) img="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png" ;;
@@ -490,14 +542,31 @@ else
       mark)   img="$REPO/assets/wallpapers/engine/mark3d-$PALETTE-3840x2160.png" ;;
     esac
     [[ -f "$img" ]] || die "missing $img"
-    dest="$HOME/.local/share/orrery/wallpaper-$WALL-$PALETTE.png"
-    put_raw "$img" "$dest"
-    plasma_js "desktops().forEach(function(d){d.wallpaperPlugin='org.kde.image';d.currentConfigGroup=['Wallpaper','org.kde.image','General'];d.writeConfig('Image','file://$dest')})"
-    ok "wallpaper: $WALL ($(basename "$img"))"
+    for m in dark light; do
+      f="$img"; [[ "$m" == light ]] && f="${img/-$PALETTE-/-$PALETTE-light-}"
+      [[ -f "$f" ]] || die "missing $f"
+      dest="$HOME/.local/share/orrery/wallpaper-$WALL-$PALETTE$( [[ "$m" == light ]] && echo -light).png"
+      put_raw "$f" "$dest"
+      (( DRY )) || printf 'image\n%s\n' "$dest" > "$S/$m/wallpaper"
+    done
+    ok "wallpaper: $WALL ($(basename "$img")), dark and light"
   fi
 fi
 
-(( DRY )) || printf 'prev_palette=%s\nprev_host=%s\nprev_wall=%s\nprev_moving=%s\n' "$PALETTE" "$HOST" "$WALL" "$MOVING" > "$CHOICES"
+hdr "MODE"
+# orrery-mode shows the mode now (and, with auto, again from login whenever the system's mode changes)
+shown=""
+if (( DRY )); then echo "  DRY  orrery-mode ($MODE)"; else
+  printf '%s\n' "$MODE" > "$S/mode"; rm -f "$S/current"
+  shown=$("$HOME/.local/bin/orrery-mode") || warn "orrery-mode failed"
+  if [[ "$MODE" == auto ]] && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+    pkill -u "$UID" -f 'orrery-mode --watch' || true
+    setsid -f "$HOME/.local/bin/orrery-mode" --watch >/dev/null 2>&1 || true
+  fi
+fi
+ok "mode: $( [[ "$MODE" == auto ]] && echo "follows the colour scheme (now $NOW)" || echo "$MODE (fixed)")${shown:+ — $shown}"
+
+(( DRY )) || printf 'prev_palette=%s\nprev_mode=%s\nprev_host=%s\nprev_wall=%s\nprev_moving=%s\n' "$PALETTE" "$MODE" "$HOST" "$WALL" "$MOVING" > "$CHOICES"
 hdr "RELOAD"
 restart_desktop
 

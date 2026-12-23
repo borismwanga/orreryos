@@ -45,7 +45,8 @@ function flat(id, mode = 'dark') {
   const color = { ...dark.color };
   if (mode === 'light') for (const [k, t] of Object.entries(light.color)) color[k] = val(t);
   const ansi = mode === 'light' ? light.ansi : dark.ansi;
-  const out = { ...color, version: src.version, palette: id, mode };
+  // modeWord / modeTitle name the light versions of things (colour scheme OrreryCLight, "Orrery C Light")
+  const out = { ...color, version: src.version, palette: id, mode, modeWord: mode === 'light' ? 'Light' : '', modeTitle: mode === 'light' ? ' Light' : '' };
   ansi.forEach((c, i) => (out[`ansi.${i}`] = c));
   const state = mode === 'light' ? src.state.light : src.state;
   for (const k of ['warn', 'danger']) out[k] = val(state[k]);
@@ -130,7 +131,7 @@ const kebab = s => s.replace(/[A-Z]/g, m => '-' + m.toLowerCase()).replace(/\./g
 function cssVars(id, set = PAL) {
   const t = set[id], lines = [];
   for (const [k, v] of Object.entries(t)) {
-    if (k === 'version' || k === 'palette' || k === 'mode' || k.startsWith('ansi.') || k.startsWith('orbitAlpha.')) continue;
+    if (['version', 'palette', 'mode', 'modeWord', 'modeTitle'].includes(k) || k.startsWith('ansi.') || k.startsWith('orbitAlpha.')) continue;
     lines.push(`  --o-${kebab(k)}: ${v};`);
   }
   lines.push(`  --o-orbit-rgb: ${FILTERS.rgb(t.orbit)};`);
@@ -185,7 +186,7 @@ ${Object.keys(src.type).map(id => `[data-type="${id}"] { --o-font-read: var(--o-
 // ── target: Go (NOMAD Control Center) ────────────────────────────────────────
 
 {
-  const names = Object.keys(PAL[DEFAULT_PALETTE]).filter(k => !k.includes('.') && k !== 'version' && k !== 'palette' && k !== 'mode');
+  const names = Object.keys(PAL[DEFAULT_PALETTE]).filter(k => !k.includes('.') && !['version', 'palette', 'mode', 'modeWord', 'modeTitle'].includes(k));
   const field = k => k[0].toUpperCase() + k.slice(1);
   const nrgba = c => { const [r, g, b, a] = rgba(c); return `color.NRGBA{0x${hex2(r).toUpperCase()}, 0x${hex2(g).toUpperCase()}, 0x${hex2(b).toUpperCase()}, 0x${hex2(Math.round(a * 255)).toUpperCase()}}`; };
   const w = Math.max(...names.map(n => n.length));

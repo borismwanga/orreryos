@@ -108,7 +108,7 @@ Palettes B and C: [`overview-b.png`](docs/design-system/previews/mobile/overview
 ## Install
 
 One guided setup per platform. Each checks what it needs (and says how to install anything missing, never installing
-it silently), then asks the same questions in the same order: **host code · palette · wallpaper · make it move ·**
+it silently), then asks the same questions in the same order: **host code · palette · mode · wallpaper · make it move ·**
 then that platform's own, each a yes / no. Every answer is also a flag for an unattended run, and every setup undoes
 itself completely. The palette offered first is the shared one from SOL (Control → SETTINGS) when it can be reached.
 
@@ -119,6 +119,11 @@ itself completely. The palette offered first is the shared one from SOL (Control
 | macOS | `bash platforms/macos/setup.sh` | Dock, folder icons, default terminal |
 
 The typeface everywhere is **OpenMono Nerd** (SIL OFL 1.1), installed for the user by each setup.
+
+**Light mode** (V1.1): every palette also comes on "instrument paper". With mode **auto** (the default) Orrery
+follows the system: Windows' app mode, macOS' appearance, or the Plasma colour scheme you pick on Linux (Orrery A/B/C
+Light are installed). Panels, wallpapers, lock screen, terminal and the web pages switch within seconds; **dark** or
+**light** fixes one.
 
 ## Built on Orrery OS
 

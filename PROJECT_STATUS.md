@@ -117,7 +117,16 @@ Phase 8 — Integration & polish (V1.1):
     `Orrery\Mode` runs `orrery-mode.ps1` when Windows' app mode changes (palette, wallpapers, lock screen, refresh);
     Terminal scheme pair + theme "system"; window frames repaint on the change; new terminals pick the light
     starship/fastfetch. `-Colors` no longer forces dark mode unless `-Mode dark`.
-  - Next: stage 3 Linux (Plasma colour scheme) and macOS (Übersicht, kitty), stage 4 Ariel and the phone widgets.
+  - Stage 3: macOS `setup.sh --mode` (asked after the palette): widget sets per mode in `~/.config/orrery/mode/`,
+    `orrery-mode.sh` run by the invisible Übersicht widget `orrery/mode.jsx` (every 3 s, does nothing unless the
+    appearance changed): widgets, wallpaper, highlight colour; kitty `dark-/light-theme.auto.conf` (kitty's colours
+    now in `theme.conf`); light starship/fastfetch in new shells. Tested on 0xM13 (forced light, back to dark in 8 s).
+    Linux `setup.sh --mode`: colour schemes Orrery X and Orrery X Light; `orrery-mode --watch` (autostart) listens to
+    the portal's color-scheme and swaps conky, Plank, Aurorae, wallpaper (colour, image or the moving plugin, which
+    restarts plasmashell) and lock screen; kitty auto themes; zsh light prompt. Tested in WSL with stand-ins for the
+    KDE tools (install, switch, uninstall); to test on 0xL13 when it's back.
+  - Open: the Orrery icons are light line art, too faint in light mode (Windows folders and pins, macOS folders,
+    Linux places): light icon sets and switching them. Then stage 4: Ariel and the phone widgets.
 - ~~**NOMAD** (`0xU01`)~~ done 2026-12-23: the Control Center rebuilt with the Orrery tokens and OpenMono (Windows:
   Go 1.27.4 + gcc 16.2; Linux x64 in WSL; vet and tests pass), put on the stick with its source, the stick's
   CHANGELOG and DEVELOPER_GUIDE updated, and a new backup snapshot `NOMAD-Backup\2026-12-23_1913` taken with

@@ -3,11 +3,13 @@
 # needs and says how to install it, never installs packages itself, records everything it changes.
 #
 #   bash platforms/macos/setup.sh                                   guided (asks palette, host code, wallpaper)
-#   bash platforms/macos/setup.sh --palette a --host 0xM13 --wallpaper engine --yes      unattended
+#   bash platforms/macos/setup.sh --palette a --mode auto --host 0xM13 --wallpaper engine --yes      unattended
 #   bash platforms/macos/setup.sh --uninstall                       put everything back as it was
 #   add --dry-run to print what would change · --no-dock leaves the Dock alone · --no-icons keeps your folder icons ·
 #   --no-terminal leaves the default terminal alone · --moving makes the wallpaper move (engine: 3D, orrery/flat: 2D;
-#   the ORBIT panel is then left out, --keep-orbit keeps it)
+#   the ORBIT panel is then left out, --keep-orbit keeps it) · --mode auto|dark|light: light mode (V1.1, D19), auto
+#   follows macOS' appearance (panels, wallpaper and highlight through orrery-mode.sh, kitty and new shells by
+#   themselves); dark or light fixes Orrery's look without changing macOS
 #
 # Installs: kitty config (Linux colours + Mac overrides, opens centred), kitty as the default terminal (shell scripts,
 # ssh:// links, in the Dock; needs duti), Starship and fastfetch configs (shared with Linux and Windows), Übersicht
@@ -29,10 +31,11 @@ AGENT="$HOME/Library/LaunchAgents/org.orreryos.ubersicht.plist"
 
 # the shared settings on SOL (D17), read by the panels: plain HTTP on the LAN (the settings aren't secret)
 SETTINGS_URL="${ORRERY_SETTINGS_URL:-http://192.168.1.41:3012/api/settings}"
-PALETTE="" HOST="" WALL="" MOVING="" YES=0 DRY=0 UNINSTALL=0 DOCK=1 ICONS=1 TERMDEF=1 KEEP_ORBIT=0
+PALETTE="" MODE="" HOST="" WALL="" MOVING="" YES=0 DRY=0 UNINSTALL=0 DOCK=1 ICONS=1 TERMDEF=1 KEEP_ORBIT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --palette) PALETTE="$2"; shift 2 ;;
+    --mode) MODE="$2"; shift 2 ;;
     --host) HOST="$2"; shift 2 ;;
     --wallpaper) WALL="$2"; shift 2 ;;
     --yes|-y) YES=1; shift ;;
@@ -183,6 +186,7 @@ ok "required apps and tools present"
 # default palette: this machine's earlier choice, else the shared one on SOL (D17), else A
 shared_palette=$(curl -s --max-time 3 "${ORRERY_SETTINGS_URL:-http://192.168.1.41:3012/api/settings}" 2>/dev/null | grep -o '"palette":"[abc]"' | cut -d'"' -f4)
 PALETTE="${PALETTE:-${prev_palette:-${shared_palette:-a}}}"
+MODE="${MODE:-${prev_mode:-auto}}"
 HOST="${HOST:-${prev_host:-0xM13}}"
 WALL="${WALL:-${prev_wall:-flat}}"
 ask() {   # ask <var> <question> <allowed regex>
@@ -202,6 +206,8 @@ if [ "$YES" = 0 ] && [ -t 0 ]; then
   ask HOST "Host code?" "0x[A-Z][0-9A-Z]{1,5}"
   echo "  Palettes: a strict mono (default) · b blue · c mono + signal"
   ask PALETTE "Palette?" "a|b|c"
+  echo "  Mode: auto (dark or light as macOS is set: System Settings → Appearance) · dark · light"
+  ask MODE "Mode?" "auto|dark|light"
   echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
   echo "             mark (3D ARM logo) · keep"
   ask WALL "Wallpaper?" "flat|orrery|engine|mark|keep"
@@ -227,10 +233,15 @@ if [ "$MOVING" = 1 ] && [ "$WALL" = keep ]; then info "--moving needs an Orrery 
 # a moving orrery shows what ORBIT shows; the turning mark doesn't, so ORBIT stays with it
 ORBIT=1; [ "$MOVING" = 1 ] && [ "$KEEP_ORBIT" = 0 ] && [ "$WALL" != mark ] && ORBIT=0
 printf '%s' "$PALETTE" | grep -qE '^(a|b|c)$' || die "palette must be a, b or c"
+printf '%s' "$MODE" | grep -qE '^(auto|dark|light)$' || die "mode must be auto, dark or light"
 printf '%s' "$WALL" | grep -qE '^(flat|orrery|engine|mark|keep)$' || die "wallpaper must be flat, orrery, engine, mark or keep"
 DIST="$HERE/dist/palette-$PALETTE"
 LDIST="$REPO/platforms/linux/dist/palette-$PALETTE/rice"
-[ -d "$DIST" ] && [ -d "$LDIST" ] || die "missing $DIST (run: node design-system/build/build.mjs)"
+DISTL="$HERE/dist/palette-$PALETTE-light"
+LDISTL="$REPO/platforms/linux/dist/palette-$PALETTE-light/rice"
+[ -d "$DIST" ] && [ -d "$LDIST" ] && [ -d "$DISTL" ] && [ -d "$LDISTL" ] || die "missing $DIST(-light) (run: node design-system/build/build.mjs)"
+# the mode shown now: macOS' appearance when auto
+if [ "$MODE" = auto ]; then defaults read -g AppleInterfaceStyle 2>/dev/null | grep -q Dark && NOW=dark || NOW=light; else NOW="$MODE"; fi
 
 # kitty opens at ~62 % x 65 % of the main screen, in cells (13 pt OpenMono Nerd: ~7.8 x 17.2 pt per cell)
 SCREEN=$(jxa 'ObjC.import("AppKit"); const f = $.NSScreen.mainScreen.frame; Math.round(f.size.width) + "x" + Math.round(f.size.height)' 2>/dev/null || echo 1440x900)
@@ -240,38 +251,68 @@ KITTY_H="$(( ${SCREEN#*x} * 65 / 100 * 10 / 172 ))c"
 KW=$(( ${KITTY_W%c} * 78 / 10 + 26 )); KH=$(( ${KITTY_H%c} * 172 / 10 + 26 + 28 ))
 KITTY_POS="$(( (${SCREEN%x*} - KW) / 2 ))x$(( (${SCREEN#*x} - KH) / 2 ))"
 yn() { [ "$1" = 1 ] && echo yes || echo no; }
-info "host $HOST · palette $PALETTE · wallpaper $WALL$( [ "$MOVING" = 1 ] && echo ', moving')$( [ "$ORBIT" = 1 ] || echo ' (no ORBIT panel)') · dock $(yn "$DOCK") · icons $(yn "$ICONS") · default terminal $(yn "$TERMDEF") · screen ${SCREEN} pt"
+info "host $HOST · palette $PALETTE · mode $MODE$( [ "$MODE" = auto ] && echo " (now $NOW)") · wallpaper $WALL$( [ "$MOVING" = 1 ] && echo ', moving')$( [ "$ORBIT" = 1 ] || echo ' (no ORBIT panel)') · dock $(yn "$DOCK") · icons $(yn "$ICONS") · default terminal $(yn "$TERMDEF") · screen ${SCREEN} pt"
 if [ "$YES" = 0 ] && [ -t 0 ]; then read -r -p "  Apply? [Y/n] " go || true; case "${go:-y}" in [Yy]*) ;; *) exit 0 ;; esac; fi
 
 [ "$DRY" = 1 ] || mkdir -p "$STATE"
 
 hdr "FILES"
 put_text "$HOME/.config/kitty/kitty.conf" "$LDIST/kitty/kitty.conf" "$DIST/kitty/macos.conf"
+# kitty's colours (theme.conf, included by kitty.conf); with auto, kitty itself switches between the .auto.conf files
+if [ "$NOW" = light ]; then put "$LDISTL/kitty/theme.conf" "$HOME/.config/kitty/theme.conf"; else put "$LDIST/kitty/theme.conf" "$HOME/.config/kitty/theme.conf"; fi
+for m in dark light; do
+  a="$HOME/.config/kitty/$m-theme.auto.conf"
+  if [ "$MODE" = auto ]; then
+    if [ "$m" = light ]; then put "$LDISTL/kitty/theme.conf" "$a"; else put "$LDIST/kitty/theme.conf" "$a"; fi
+  elif [ -e "$a" ]; then record_file "$a"; run rm -f "$a"; fi
+done
 put "$DIST/starship.toml" "$HOME/.config/starship.toml"
+put "$DISTL/starship.toml" "$STATE/starship-light.toml"
+put "$DISTL/fastfetch/config.jsonc" "$STATE/fastfetch-light.jsonc"
 # OpenMono Nerd (SIL OFL 1.1) for this user: kitty, the panels, every app
 for w in Regular Bold; do record_file "$HOME/Library/Fonts/OpenMonoNerd-$w.ttf"; run cp "$REPO/design-system/fonts/OpenMonoNerd-$w.ttf" "$HOME/Library/Fonts/"; done
 put "$DIST/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
-for w in procs sys chrono; do put "$DIST/ubersicht/orrery/$w.jsx" "$UB_WIDGETS/orrery/$w.jsx"; done
-if [ "$ORBIT" = 1 ]; then put "$DIST/ubersicht/orrery/orbit.jsx" "$UB_WIDGETS/orrery/orbit.jsx"
+# the panels in both modes, in ~/.config/orrery/mode/<dark|light>/; orrery-mode.sh copies one set into Übersicht
+SETS="$STATE/mode"
+widget_set() {    # widget_set <dark|light>: the widgets (and the turning mark's frames) for that mode
+  local m="$1" d="$SETS/$1" src="$DIST" pal="$PALETTE" w
+  [ "$m" = light ] && { src="$DISTL"; pal="$PALETTE-light"; }
+  run rm -rf "$d"; run mkdir -p "$d"
+  for w in procs sys chrono; do put "$src/ubersicht/orrery/$w.jsx" "$d/$w.jsx"; done
+  [ "$ORBIT" = 1 ] && put "$src/ubersicht/orrery/orbit.jsx" "$d/orbit.jsx"
+  if [ "$MOVING" = 1 ]; then
+    # the moving wallpaper's live layer, with the engine data (projection, planets) above the template
+    if [ "$DRY" = 1 ]; then echo "  DRY  write $d/moving.jsx ($mmode)"; else
+      { if [ "$mmode" = engine ]; then printf 'const D = '; cat "$J"; printf ';\n'; else printf 'const D = null;\n'; fi
+        sed "s/__MODE__/$mmode/" "$src/ubersicht/orrery/moving.jsx"; } > "$d/moving.jsx"
+    fi
+    if [ "$mmode" = mark ]; then
+      T="$REPO/assets/wallpapers/engine/mark-turn/$pal"
+      [ -f "$T/frame-47.png" ] || die "missing $T (node engine/turntable.mjs)"
+      run mkdir -p "$d/turn"; run cp "$T"/frame-*.png "$d/turn/"
+    fi
+  fi
+  # the text selection colour, from that mode's kitty colours
+  local lr="$LDIST"; [ "$m" = light ] && lr="$LDISTL"
+  [ "$DRY" = 1 ] || printf '%s Other\n' "$(rgb01 "$(grep -m1 '^selection_background' "$lr/kitty/theme.conf" | awk '{print $2}')")" > "$d/highlight"
+}
+rgb01() { printf '%s' "$1" | sed 's/#//' | awk '{printf "%.4f %.4f %.4f", ("0x" substr($0,1,2))/255, ("0x" substr($0,3,2))/255, ("0x" substr($0,5,2))/255}'; }
+case "$WALL" in engine) mmode=engine ;; mark) mmode=mark ;; *) mmode=orrery ;; esac
+J="$REPO/assets/wallpapers/engine/orrery3d-moving-3840x2160.json"
+[ "$MOVING" = 1 ] && [ "$mmode" != orrery ] && [ ! -f "$J" ] && die "missing $J (node engine/wallpapers.mjs --moving)"
+widget_set dark; widget_set light
+# what the sets will put in Übersicht's folder (recorded for uninstall), and what they leave out
+for w in procs sys chrono; do record_file "$UB_WIDGETS/orrery/$w.jsx"; done
+if [ "$ORBIT" = 1 ]; then record_file "$UB_WIDGETS/orrery/orbit.jsx"
 elif [ -e "$UB_WIDGETS/orrery/orbit.jsx" ]; then record_file "$UB_WIDGETS/orrery/orbit.jsx"; run rm -f "$UB_WIDGETS/orrery/orbit.jsx"; fi
 M="$UB_WIDGETS/orrery/moving.jsx"
-if [ "$MOVING" = 1 ]; then
-  # the moving wallpaper's live layer, with the engine data (projection, planets) above the template
-  case "$WALL" in engine) mode=engine ;; mark) mode=mark ;; *) mode=orrery ;; esac
-  J="$REPO/assets/wallpapers/engine/orrery3d-moving-3840x2160.json"
-  [ "$mode" = orrery ] || [ -f "$J" ] || die "missing $J (node engine/wallpapers.mjs --moving)"
-  record_file "$M"
-  if [ "$DRY" = 1 ]; then echo "  DRY  write $M ($mode)"; else
-    { if [ "$mode" = engine ]; then printf 'const D = '; cat "$J"; printf ';\n'; else printf 'const D = null;\n'; fi
-      sed "s/__MODE__/$mode/" "$DIST/ubersicht/orrery/moving.jsx"; } > "$M"
-  fi
-  if [ "$mode" = mark ]; then
-    T="$REPO/assets/wallpapers/engine/mark-turn/$PALETTE"
-    [ -f "$T/frame-47.png" ] || die "missing $T (node engine/turntable.mjs)"
-    record_file "$UB_WIDGETS/orrery/turn"; run rm -rf "$UB_WIDGETS/orrery/turn"; run mkdir -p "$UB_WIDGETS/orrery/turn"
-    run cp "$T"/frame-*.png "$UB_WIDGETS/orrery/turn/"
-  fi
+if [ "$MOVING" = 1 ]; then record_file "$M"; [ "$mmode" = mark ] && record_file "$UB_WIDGETS/orrery/turn"
 elif [ -e "$M" ]; then record_file "$M"; run rm -f "$M"; fi
+run mkdir -p "$UB_WIDGETS/orrery"
+# the watcher (auto only)
+if [ "$MODE" = auto ]; then put "$DIST/ubersicht/orrery/mode.jsx" "$UB_WIDGETS/orrery/mode.jsx"
+elif [ -e "$UB_WIDGETS/orrery/mode.jsx" ]; then record_file "$UB_WIDGETS/orrery/mode.jsx"; run rm -f "$UB_WIDGETS/orrery/mode.jsx"; fi
+put "$HERE/orrery-mode.sh" "$STATE/orrery-mode.sh"; run chmod 755 "$STATE/orrery-mode.sh"
 # the turning mark's frames, when the mark isn't the moving wallpaper any more
 if [ -d "$UB_WIDGETS/orrery/turn" ] && ! { [ "$MOVING" = 1 ] && [ "$WALL" = mark ]; }; then
   record_file "$UB_WIDGETS/orrery/turn"; run rm -rf "$UB_WIDGETS/orrery/turn"
@@ -285,7 +326,7 @@ for f in "$UB_WIDGETS"/GettingStarted.jsx "$UB_WIDGETS"/getting-started.jsx "$UB
   case "$f" in *orrery*) continue ;; esac
   record_file "$f"; run rm -rf "$f"; info "Übersicht sample widget moved to the backup: $(basename "$f")"
 done
-ok "configs for kitty (opens centred at $KITTY_POS), starship, fastfetch, Übersicht panels (PROCS · SYS · CHRONO$( [ "$ORBIT" = 1 ] && echo ' · ORBIT')$( [ "$MOVING" = 1 ] && echo ' + moving wallpaper'))"
+ok "configs for kitty (opens centred at $KITTY_POS$( [ "$MODE" = auto ] && echo ', colours follow macOS')), starship, fastfetch, Übersicht panels (PROCS · SYS · CHRONO$( [ "$ORBIT" = 1 ] && echo ' · ORBIT')$( [ "$MOVING" = 1 ] && echo ' + moving wallpaper'))"
 
 # Übersicht at login: a LaunchAgent (no login-item AppleScript, so no permission prompt)
 record_file "$AGENT"
@@ -311,23 +352,30 @@ if [ "$DRY" = 0 ]; then
   cat >> "$HOME/.zshrc" <<'EOF'
 command -v starship >/dev/null || { [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"; } || { [ -x /usr/local/bin/brew ] && eval "$(/usr/local/bin/brew shellenv)"; }  # orrery
 command -v starship >/dev/null && eval "$(starship init zsh)"  # orrery
-[ "$TERM" = xterm-kitty ] && [ -z "$ORRERY_NO_FASTFETCH" ] && command -v fastfetch >/dev/null && fastfetch  # orrery
+[ "$_ORRERY_LIGHT" = 1 ] && export STARSHIP_CONFIG="$HOME/.config/orrery/starship-light.toml"  # orrery
+[ "$TERM" = xterm-kitty ] && [ -z "$ORRERY_NO_FASTFETCH" ] && command -v fastfetch >/dev/null && { if [ "$_ORRERY_LIGHT" = 1 ]; then fastfetch --config "$HOME/.config/orrery/fastfetch-light.jsonc"; else fastfetch; fi; }  # orrery
 EOF
+  # light mode, decided when the shell starts (auto: macOS' appearance then); goes first, before the lines above
+  case "$MODE" in
+    auto)  line='defaults read -g AppleInterfaceStyle 2>/dev/null | grep -q Dark && _ORRERY_LIGHT=0 || _ORRERY_LIGHT=1  # orrery' ;;
+    light) line='_ORRERY_LIGHT=1  # orrery' ;;
+    *)     line='_ORRERY_LIGHT=0  # orrery' ;;
+  esac
+  f="$HOME/.zshrc"; { grep -v '# orrery$' "$f"; printf '%s\n' "$line"; grep '# orrery$' "$f"; } > "$f.orrery" && mv "$f.orrery" "$f"
 fi
-ok "zsh: Starship prompt, fastfetch in kitty"
+ok "zsh: Starship prompt, fastfetch in kitty (light versions in light mode)"
 if [ "$DOCK" = 1 ]; then
   dset com.apple.dock autohide bool true
   dset com.apple.dock autohide-delay float 0
   ok "Dock hides until the pointer reaches it"
 fi
 # highlight (text selection) in the palette's selection colour; accent: graphite for a grey accent, blue otherwise
-hl=$(grep -m1 '^selection_background' "$LDIST/kitty/kitty.conf" | awk '{print $2}')
-acc=$(grep -m1 '^cursor ' "$LDIST/kitty/kitty.conf" | awk '{print $2}')
-rgb01() { printf '%s' "$1" | sed 's/#//' | awk '{printf "%.4f %.4f %.4f", ("0x" substr($0,1,2))/255, ("0x" substr($0,3,2))/255, ("0x" substr($0,5,2))/255}'; }
+hl=$(grep -m1 '^selection_background' "$LDIST/kitty/theme.conf" | awk '{print $2}')
+acc=$(grep -m1 '^cursor ' "$LDIST/kitty/theme.conf" | awk '{print $2}')
 grey=$(printf '%s' "$acc" | sed 's/#//' | awk '{r=("0x" substr($0,1,2))+0; g=("0x" substr($0,3,2))+0; b=("0x" substr($0,5,2))+0; m=r; if(g>m)m=g; if(b>m)m=b; n=r; if(g<n)n=g; if(b<n)n=b; print (m-n<24) ? 1 : 0}')
 dset -g AppleHighlightColor string "$(rgb01 "$hl") Other"
 if [ "$grey" = 1 ]; then dset -g AppleAccentColor int -1; else dset -g AppleAccentColor int 4; fi
-ok "highlight colour $hl, accent $( [ "$grey" = 1 ] && echo graphite || echo blue) (macOS offers a fixed set of accents)"
+ok "highlight colour $hl (its light version in light mode), accent $( [ "$grey" = 1 ] && echo graphite || echo blue) (macOS offers a fixed set of accents)"
 [ "$(defaults read -g AppleInterfaceStyle 2>/dev/null || true)" = Dark ] || warn "light mode: switch to Dark in System Settings → Appearance (Orrery is dark)"
 
 # kitty as the default terminal: shell scripts and ssh:// / telnet:// links open in kitty
@@ -374,32 +422,44 @@ else
     old=$(wall_get 2>/dev/null || true)
     [ "$DRY" = 1 ] || printf 'wallpaper\t-\t-\t-\t%s\n' "$old" >> "$SETTINGS"
   fi
-  ground="$REPO/assets/wallpapers/flat/ground-$PALETTE.png"
-  case "$WALL" in
-    flat)   img="$ground" ;;
-    orrery) img="$REPO/assets/wallpapers/png/orrery-$PALETTE-3840x2160.png" ;;
-    engine) img="$REPO/assets/wallpapers/engine/orrery3d-$PALETTE-3840x2160.png" ;;
-    mark)   img="$REPO/assets/wallpapers/engine/mark3d-$PALETTE-3840x2160.png" ;;
-  esac
-  # moving: the main screen gets the still layer under the live one (engine) or the ground (2D); others the ground
-  [ "$MOVING" = 1 ] && { [ "$WALL" = engine ] && img="$REPO/assets/wallpapers/engine/orrery3d-moving-$PALETTE-3840x2160.png" || img="$ground"; }
-  [ -f "$img" ] || die "missing $img"
-  dest="$STATE/wallpaper-$WALL$( [ "$MOVING" = 1 ] && echo -moving)-$PALETTE.png"
-  record_file "$dest"
-  run cp "$img" "$dest"
+  for m in dark light; do
+    p="$PALETTE"; [ "$m" = light ] && p="$PALETTE-light"
+    ground="$REPO/assets/wallpapers/flat/ground-$p.png"
+    case "$WALL" in
+      flat)   img="$ground" ;;
+      orrery) img="$REPO/assets/wallpapers/png/orrery-$p-3840x2160.png" ;;
+      engine) img="$REPO/assets/wallpapers/engine/orrery3d-$p-3840x2160.png" ;;
+      mark)   img="$REPO/assets/wallpapers/engine/mark3d-$p-3840x2160.png" ;;
+    esac
+    # moving: the main screen gets the still layer under the live one (engine) or the ground (2D); others the ground
+    [ "$MOVING" = 1 ] && { [ "$WALL" = engine ] && img="$REPO/assets/wallpapers/engine/orrery3d-moving-$p-3840x2160.png" || img="$ground"; }
+    [ -f "$img" ] || die "missing $img"
+    dest="$STATE/wallpaper-$WALL$( [ "$MOVING" = 1 ] && echo -moving)-$p.png"
+    gdest="$STATE/wallpaper-ground-$p.png"
+    record_file "$dest"; run cp "$img" "$dest"
+    record_file "$gdest"; run cp "$ground" "$gdest"
+    # orrery-mode.sh: line 1 the main screen, line 2 the others
+    [ "$DRY" = 1 ] || { if [ "$MOVING" = 1 ]; then printf '%s\n%s\n' "$dest" "$gdest"; else printf '%s\n' "$dest"; fi; } > "$SETS/$m/wallpaper"
+  done
   if [ "$MOVING" = 1 ]; then
-    gdest="$STATE/wallpaper-ground-$PALETTE.png"; record_file "$gdest"; run cp "$ground" "$gdest"
-    wall_set "$dest" "$gdest"
     # (a case inside $( ) confuses the bash 3.2 macOS ships: decide first)
     case "$WALL" in engine) what='3D orrery' ;; mark) what='the mark turning' ;; *) what='2D orrery' ;; esac
-    ok "wallpaper: $WALL, moving on the main screen ($what), the ground on other screens"
+    ok "wallpaper: $WALL, moving on the main screen ($what), the ground on other screens; dark and light"
   else
-    wall_set "$dest"
-    ok "wallpaper: $WALL ($(basename "$img")) on every screen (current Space)"
+    ok "wallpaper: $WALL on every screen (current Space); dark and light"
   fi
 fi
 
-[ "$DRY" = 1 ] || printf 'prev_palette=%s\nprev_host=%s\nprev_wall=%s\nprev_moving=%s\n' "$PALETTE" "$HOST" "$WALL" "$MOVING" > "$CHOICES"
+hdr "MODE"
+shown=""
+# orrery-mode.sh shows the mode now (and, with auto, again whenever macOS' appearance changes)
+if [ "$DRY" = 1 ]; then echo "  DRY  orrery-mode.sh ($MODE)"; else
+  printf '%s\n' "$MODE" > "$SETS/mode"; rm -f "$SETS/current"
+  shown=$(/bin/bash "$STATE/orrery-mode.sh") || warn "orrery-mode.sh failed"
+fi
+ok "mode: $( [ "$MODE" = auto ] && echo "follows macOS (now $NOW)" || echo "$MODE (fixed; macOS' own appearance unchanged)")${shown:+ — $shown}"
+
+[ "$DRY" = 1 ] || printf 'prev_palette=%s\nprev_mode=%s\nprev_host=%s\nprev_wall=%s\nprev_moving=%s\n' "$PALETTE" "$MODE" "$HOST" "$WALL" "$MOVING" > "$CHOICES"
 hdr "RELOAD"
 reload_ui
 ok "Übersicht and the Dock restarted"

@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# ORRERY OS — light mode on Linux / KDE Plasma (V1.1, D19): show the panels, dock, window frames, wallpaper and
+# lock screen in dark or light. setup.sh keeps one folder per mode in ~/.config/orrery/mode/<dark|light>/ and runs
+# this once; with --mode auto it also starts it at login with --watch, which listens for the desktop portal's
+# color-scheme (what Plasma reports for the colour scheme you pick in System Settings → Colours) and switches when
+# it changes. kitty (dark-/light-theme.auto.conf) and the web pages follow the portal by themselves.
+#
+#   orrery-mode            show the mode setup.sh chose (auto: the system's)
+#   orrery-mode light      show light now (auto puts it back at the next change)
+#   orrery-mode --now      print the mode to show (dark or light), change nothing (the shell's prompt uses it)
+#   orrery-mode --system   print the system's mode (dark or light)
+#   orrery-mode --watch    apply, then follow the system (one instance per session)
+set -u
+STATE="$HOME/.config/orrery"
+S="$STATE/mode"
+
+system_mode() {   # dark or light, from the desktop portal (1 dark, 2 light), else the colour scheme's name
+  local m=org.freedesktop.portal.Settings v
+  for call in ReadOne Read; do
+    v=$(gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop \
+          --method "$m.$call" org.freedesktop.appearance color-scheme 2>/dev/null | grep -oE 'uint32 [0-9]' | grep -oE '[0-9]$')
+    [ -n "$v" ] && break
+  done
+  case "$v" in
+    1) echo dark ;;
+    2) echo light ;;
+    *) kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null | grep -qi light && echo light || echo dark ;;
+  esac
+}
+wanted() { local m; m=$(cat "$S/mode" 2>/dev/null || echo dark); [ "$m" = auto ] && system_mode || echo "$m"; }
+
+apply() {         # apply <dark|light> [check]: with check, only when it isn't the mode shown already
+  local want="$1" src="$S/$1"
+  [ "${2:-}" = check ] && [ "$(cat "$S/current" 2>/dev/null)" = "$want" ] && return 0
+  [ -d "$src" ] || { echo "orrery mode: no $src (run setup.sh)" >&2; return 1; }
+  # panels: their colours are in the configs, so conky starts again
+  if [ -d "$src/conky" ]; then
+    cp "$src"/conky/* "$HOME/.config/conky/"
+    pkill -u "$UID" -x conky
+    sleep 0.5
+    for c in orrery.conf procs.conf clock.conf orbital.conf; do
+      [ -f "$HOME/.config/conky/$c" ] && setsid -f "$HOME/.local/bin/conky-launch" "$c" >/dev/null 2>&1
+    done
+  fi
+  # dock
+  if [ -f "$src/dock.theme" ]; then
+    cp "$src/dock.theme" "$HOME/.local/share/plank/themes/Orrery/dock.theme"
+    if pgrep -u "$UID" -x plank >/dev/null; then
+      pkill -u "$UID" -x plank; sleep 0.5; setsid -f "$HOME/.local/bin/plank-launch" >/dev/null 2>&1
+    fi
+  fi
+  # window frames (Aurorae)
+  if [ -d "$src/aurorae" ]; then
+    rm -rf "$HOME/.local/share/aurorae/themes/Orrery"; cp -R "$src/aurorae" "$HOME/.local/share/aurorae/themes/Orrery"
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+  fi
+  # lock screen: always this path (kscreenlockerrc points at it)
+  [ -f "$src/lockscreen.png" ] && cp "$src/lockscreen.png" "$HOME/.local/share/orrery/lockscreen.png"
+  # wallpaper: line 1 color / image / plugin, line 2 the colour or image
+  if [ -f "$src/wallpaper" ]; then
+    local kind val js=""
+    kind=$(sed -n 1p "$src/wallpaper"); val=$(sed -n 2p "$src/wallpaper")
+    case "$kind" in
+      color) js="desktops().forEach(function(d){d.wallpaperPlugin='org.kde.color';d.currentConfigGroup=['Wallpaper','org.kde.color','General'];d.writeConfig('Color','$val')})" ;;
+      image) js="desktops().forEach(function(d){d.wallpaperPlugin='org.kde.image';d.currentConfigGroup=['Wallpaper','org.kde.image','General'];d.writeConfig('Image','file://$val')})" ;;
+      plugin)
+        # the moving wallpaper's QML holds the colours, and Plasma keeps a plugin's QML for the session: restart it
+        local W="$HOME/.local/share/plasma/wallpapers/org.orreryos.orrery"
+        rm -rf "$W"; cp -R "$src/plugin" "$W"
+        systemctl --user -q is-active plasma-plasmashell.service 2>/dev/null && systemctl --user restart plasma-plasmashell.service ;;
+    esac
+    [ -n "$js" ] && qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null 2>&1
+  fi
+  # colour scheme: only a fixed mode sets it (with auto, the colour scheme you pick is what Orrery follows)
+  [ "$(cat "$S/mode" 2>/dev/null)" != auto ] && [ -f "$src/colorscheme" ] && \
+    plasma-apply-colorscheme "$(cat "$src/colorscheme")" >/dev/null 2>&1
+  echo "$want" > "$S/current"
+  echo "orrery mode: $want"
+}
+
+case "${1:-}" in
+  --now) wanted ;;
+  --system) system_mode ;;
+  --watch)
+    # one watcher per session (a PID file: a lock's file descriptor would pass to conky, Plank and gdbus)
+    p=$(cat "$S/.watch.pid" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null && exit 0
+    echo $$ > "$S/.watch.pid"
+    apply "$(wanted)" check
+    gdbus monitor --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop 2>/dev/null |
+      while read -r line; do
+        case "$line" in *color-scheme*) apply "$(wanted)" check ;; esac
+      done ;;
+  dark|light) apply "$1" ;;
+  *) apply "$(wanted)" ;;
+esac

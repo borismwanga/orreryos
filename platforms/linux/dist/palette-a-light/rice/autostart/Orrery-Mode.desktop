@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Orrery mode
+Comment=Light mode follows the system's colour scheme (orrery-mode --watch, V1.1 D19)
+Exec=sh -c "sleep 20 && exec /home/boris/.local/bin/orrery-mode --watch"
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

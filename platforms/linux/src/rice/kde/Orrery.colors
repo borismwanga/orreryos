@@ -112,8 +112,8 @@ ForegroundPositive={{ok|rgbc}}
 ForegroundVisited={{key|rgbc}}
 
 [General]
-ColorScheme=Orrery{{palette|upper}}
-Name=Orrery {{palette|upper}}
+ColorScheme=Orrery{{palette|upper}}{{modeWord}}
+Name=Orrery {{palette|upper}}{{modeTitle}}
 shadeSortColumn=false
 
 [KDE]

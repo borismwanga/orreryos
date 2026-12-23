@@ -112,8 +112,8 @@ ForegroundPositive=10,10,10
 ForegroundVisited=69,69,66
 
 [General]
-ColorScheme=OrreryA
-Name=Orrery A
+ColorScheme=OrreryALight
+Name=Orrery A Light
 shadeSortColumn=false
 
 [KDE]
