@@ -20,3 +20,12 @@ __pycache__/
 # engine: per-angle intermediates of the boot splash and the moving mark (the frames themselves are in assets/ and platforms/)
 engine/out/plymouth/
 engine/out/turntable/
+
+# Orrery Health (D18): the OAuth client, tokens, the plan and the health history stay on jupiter, never in git
+# (only server/health/examples/, made-up data, is committed)
+client_secret*.json
+server/health/secrets/
+server/health/data/
+server/health/plan.json
+server/health/**/client*.json
+server/health/**/token*.json

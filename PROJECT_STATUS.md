@@ -146,7 +146,8 @@ Phase 8 — Integration & polish (V1.1):
 ## Inputs needed from owner
 - The device checks and screenshots above.
 - Kuma API key and AdGuard login for Orrery Control (Portainer stack variables, never committed).
-- Orrery Health (never paste tokens or secrets in the chat; they stay in git-ignored files on jupiter):
+- Orrery Health (never paste tokens or secrets in the chat; they stay in git-ignored files on jupiter). Step by
+  step: `server/health/README.md`; example files with made-up data in `server/health/examples/`:
   - a Google Cloud project with the Google Health API enabled, and a Desktop OAuth client;
   - the OAuth app set to "In production" (in Testing, the login expires after 7 days);
   - `ghealth` tested with the Fitbit Air data;

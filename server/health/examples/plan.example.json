@@ -1,0 +1,29 @@
+{
+  "$comment": "EXAMPLE WITH MADE-UP DATA. Copy to /opt/orrery/health/plan.json on jupiter and put your own plan there; the real file is git-ignored.",
+  "version": 1,
+  "goal": {
+    "summary": "Run 10 km without stopping",
+    "target": { "metric": "distance_km", "value": 10 },
+    "by": "2027-06-30"
+  },
+  "week": [
+    { "day": "mon", "session": "strength", "focus": "upper body", "minutes": 45 },
+    { "day": "tue", "session": "rest" },
+    { "day": "wed", "session": "run", "focus": "easy pace", "minutes": 35 },
+    { "day": "thu", "session": "strength", "focus": "lower body", "minutes": 45 },
+    { "day": "fri", "session": "rest" },
+    { "day": "sat", "session": "run", "focus": "long, slow", "minutes": 60 },
+    { "day": "sun", "session": "mobility", "minutes": 20 }
+  ],
+  "equipment": ["dumbbells 2 x 10 kg", "resistance band", "pull-up bar"],
+  "diet": {
+    "meals": [
+      { "name": "breakfast", "time": "07:30", "plan": "oats, yoghurt, berries" },
+      { "name": "lunch", "time": "12:30", "plan": "rice, vegetables, chicken or tofu" },
+      { "name": "snack", "time": "16:00", "plan": "fruit, nuts" },
+      { "name": "dinner", "time": "19:30", "plan": "fish or beans, potatoes, salad" }
+    ],
+    "avoid": ["peanuts", "fizzy drinks"],
+    "water_litres": 2
+  }
+}
