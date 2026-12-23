@@ -272,10 +272,21 @@ if ($MovingSkin -eq 'Orrery\MarkTurn') {
   # the palette's 48 frames as Turn .png … 47.png; a square of 55 % of the short side, centred like the still mark
   $turn = Join-Path $skins '@Resources\Turn'
   New-Item -ItemType Directory -Force $turn | Out-Null
-  $frames = Get-ChildItem (Join-Path $Repo "assets\wallpapers\engine\mark-turn\$Palette") -Filter 'frame-*.png' | Sort-Object Name
-  if ($frames.Count -ne 48) { Fail "missing mark-turn frames for palette $Palette (node engine/turntable.mjs)" }
-  for ($i = 0; $i -lt 48; $i++) { Copy-Item $frames[$i].FullName (Join-Path $turn "$i.png") }
+  $turnFrames = Get-ChildItem (Join-Path $Repo "assets\wallpapers\engine\mark-turn\$Palette") -Filter 'frame-*.png' | Sort-Object Name
+  if ($turnFrames.Count -ne 48) { Fail "missing mark-turn frames for palette $Palette (node engine/turntable.mjs)" }
   $side = [int]([Math]::Min($b.Width, $b.Height) * 0.55)
+  # scaled once here to the exact size on screen, so Rainmeter only swaps images (no scaling 6 times a second)
+  for ($i = 0; $i -lt 48; $i++) {
+    $src = [System.Drawing.Image]::FromFile($turnFrames[$i].FullName)
+    $dst = New-Object System.Drawing.Bitmap $side, $side
+    $g = [System.Drawing.Graphics]::FromImage($dst)
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+    $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $g.DrawImage($src, 0, 0, $side, $side)
+    $g.Dispose(); $src.Dispose()
+    $dst.Save((Join-Path $turn "$i.png"), [System.Drawing.Imaging.ImageFormat]::Png); $dst.Dispose()
+  }
   [IO.File]::WriteAllText((Join-Path $skins '@Resources\MarkTurn.inc'), "[Variables]`r`nSize=$side`r`n", [Text.Encoding]::Unicode)
   $cyShare = if ($b.Height -gt $b.Width) { 0.6 } else { 0.56 }
   $pos['Orrery\MarkTurn'] = @{ X = $b.Left + [int]($b.Width / 2); Y = $b.Top + [int]($b.Height * $cyShare); AX = '50%'; AY = '50%'; Order = -10 }
@@ -315,6 +326,16 @@ $layoutDir = Join-Path $rmData 'Layouts\Orrery'
 New-Item -ItemType Directory -Force $layoutDir | Out-Null
 [IO.File]::WriteAllText((Join-Path $layoutDir 'Rainmeter.ini'), ($ini -join "`r`n"), [Text.Encoding]::Unicode)
 Start-Process $Rainmeter -ArgumentList '!LoadLayout', 'Orrery'
+# a Rainmeter that has only just started can skip a skin of the layout: switch on any that are missing
+for ($try = 0; $try -lt 20; $try++) {
+  Start-Sleep -Milliseconds 500
+  $active = if (Test-Path $rmIni) { [IO.File]::ReadAllText($rmIni) } else { '' }
+  $missing = @($pos.Keys | Where-Object { $active -notmatch ('(?ms)^\[' + [regex]::Escape($_) + '\]\s*\r?\nActive=1') })
+  if (-not $missing.Count) { break }
+  if ($try -eq 6) {
+    foreach ($k in $missing) { Start-Process $Rainmeter -ArgumentList '!ActivateConfig', $k, ((Split-Path -Leaf $k) + '.ini') }
+  }
+}
 Ok "rainmeter layout '$Layout' loaded$(if ($MovingSkin) { " + $MovingSkin" })$(if ($Moving -and $Wallpaper -ne 'mark' -and -not $KeepOrbit) { ' (ORBIT panel left out)' })"
 
 # ── wallpaper: the palette's ground, or an Orrery image per screen ──────────
