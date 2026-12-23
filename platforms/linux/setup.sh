@@ -442,7 +442,15 @@ else
       T="$REPO/assets/wallpapers/engine/mark-turn/$PALETTE"
       [[ -f "$T/frame-47.png" ]] || die "missing $T (node engine/turntable.mjs)"
       run mkdir -p "$W/contents/images/turn"
-      run cp "$T"/frame-*.png "$W/contents/images/turn/"
+      # scaled once to the size on screen (55 % of the short side), so Plasma doesn't scale 6 times a second
+      side=$(( $(printf '%s
+' "${SCREEN%x*}" "${SCREEN#*x}" | sort -n | head -1) * 55 / 100 ))
+      if command -v convert >/dev/null; then
+        for f in "$T"/frame-*.png; do run convert "$f" -resize "${side}x${side}" "$W/contents/images/turn/$(basename "$f")"; done
+      else
+        run cp "$T"/frame-*.png "$W/contents/images/turn/"
+        info "install imagemagick to make the turning mark lighter (frames are scaled on the fly)"
+      fi
     fi
     if [[ "$mode" == engine ]]; then
       # the still layer (orbits and the Sun) and the projection data, for landscape and portrait screens
