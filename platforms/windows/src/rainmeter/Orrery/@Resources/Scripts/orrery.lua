@@ -22,8 +22,11 @@ function applySettings()
     SKIN:Bang('!SetOption', 'mWx', 'URL', url)
     SKIN:Bang('!CommandMeasure', 'mWx', 'Update')
   end
-  SKIN:Bang('!SetOption', 'mHM', 'Format', v('mSetClock') == '12h' and '%I:%M' or '%H:%M')
+  local h12 = v('mSetClock') == '12h'
+  SKIN:Bang('!SetOption', 'mHM', 'Format', h12 and '%I:%M' or '%H:%M')
+  SKIN:Bang('!SetOption', 'mSec', 'Format', h12 and '%S %p' or '%S')
   SKIN:Bang('!UpdateMeasure', 'mHM')
+  SKIN:Bang('!UpdateMeasure', 'mSec')
 end
 
 -- 3205 -> "3.13KIB"; under 1 KiB -> "235B"

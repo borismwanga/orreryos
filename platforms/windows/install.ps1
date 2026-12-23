@@ -614,7 +614,7 @@ if ($Frames) {
 # The page follows this unless you pick a palette on the page itself (/palette b; /palette system follows again).
 $homeDist = Join-Path $Repo 'web\apps\homepage\dist'
 if (Test-Path $homeDist) {
-  $sys = [ordered]@{ palette = $Palette; type = 'mono'; host = $HostCode; platform = 'windows'; installed = (Get-Date).ToString('yyyy-MM-dd HH:mm') }
+  $sys = [ordered]@{ palette = $Palette; type = 'mono'; host = $HostCode; platform = 'windows'; settingsUrl = $SettingsUrl; installed = (Get-Date).ToString('yyyy-MM-dd HH:mm') }
   [IO.File]::WriteAllText((Join-Path $homeDist 'system.js'), "window.ORRERY_SYSTEM = $($sys | ConvertTo-Json -Compress);`n", $Utf8)
   Ok "browser homepage follows palette $($Palette.ToUpper()) and host $HostCode"
 }

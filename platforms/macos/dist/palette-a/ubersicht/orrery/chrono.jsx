@@ -76,7 +76,7 @@ export const render = ({ now, w, at, clock }) => {
       <div style={ { color: '#888888' } }>──────────────────────────────</div>
       <div style={ { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' } }>
         <span style={ { color: '#ffffff', fontSize: '38px', lineHeight: '1.15' } }>{two(clock === '12h' ? (d.getHours() % 12 || 12) : d.getHours())}:{two(d.getMinutes())}</span>
-        <span style={ { color: '#888888', fontSize: '13px' } }>{two(d.getSeconds())}</span>
+        <span style={ { color: '#888888', fontSize: '13px' } }>{two(d.getSeconds())}{clock === '12h' ? (d.getHours() < 12 ? ' AM' : ' PM') : ''}</span>
       </div>
       <div>{DAYS[d.getDay()]}, {two(d.getDate())} {MONTHS[d.getMonth()]} {d.getFullYear()}</div>
       <div style={ { color: '#666666' } }>WK.{two(week(d))} · DOY.{String(doy(d)).padStart(3, '0')} · {tz}</div>

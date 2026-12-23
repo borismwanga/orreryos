@@ -15,9 +15,11 @@ export interface Group { name: string; items: Shortcut[] }
 export interface Note { id: string; text: string; at: string }   // at: ISO time of the last save
 
 /** Written by the platform installer next to the page (dist/system.js): the machine's Orrery settings. */
-export interface SystemInfo { palette?: Palette; type?: TypeMode; host?: string; platform?: string }
+export interface SystemInfo { palette?: Palette; type?: TypeMode; host?: string; platform?: string; settingsUrl?: string }
 export const SYSTEM: SystemInfo = (globalThis as { ORRERY_SYSTEM?: SystemInfo }).ORRERY_SYSTEM ?? {};
 export const MAX_NOTES = 5;
+/** The shared settings on SOL (D17): plain HTTP on the LAN, the settings aren't secret. */
+export const SHARED_URL = SYSTEM.settingsUrl ?? 'http://192.168.1.41:3012/api/settings';
 
 export interface Settings {
   version: 1;
@@ -109,5 +111,7 @@ function migrate(s: Settings): Settings {
 }
 
 /** Palette actually shown: an explicit choice, else the installed system's, else A. */
-export const effectivePalette = (s: Settings): Palette => (s.palette === 'system' ? SYSTEM.palette ?? 'a' : s.palette);
+// 'system': the machine's palette, else the shared one on SOL, else A
+export const effectivePalette = (s: Settings, shared?: { palette: Palette } | null): Palette =>
+  (s.palette === 'system' ? SYSTEM.palette ?? shared?.palette ?? 'a' : s.palette);
 export const effectiveHost = (s: Settings) => s.host || SYSTEM.host || '';

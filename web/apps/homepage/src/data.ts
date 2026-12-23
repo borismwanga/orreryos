@@ -1,7 +1,51 @@
 // Live data for the homepage. Every value comes from a named source; failures become NO.SIGNAL, never a guess.
 import { useEffect, useState } from 'react';
 import type { State } from '@orrery/ui';
-import type { Shortcut } from './config';
+import { SHARED_URL, type Palette, type Shortcut } from './config';
+
+// ── the shared settings on SOL (D17), every 30 minutes; the last copy is kept for when SOL can't be reached ──
+export interface Shared {
+  palette: Palette; type: 'mono' | 'sans';
+  location: { name: string; lat: number | null; lon: number | null };
+  units: { temperature: 'C' | 'F'; wind: 'km/h' | 'm/s' | 'mph'; clock: '24h' | '12h' };
+  bookmarks: { name: string; url: string }[];
+}
+const SHARED_KEY = 'orrery.home.shared';
+export function useShared() {
+  const [shared, setShared] = useState<Shared | null>(() => { try { return JSON.parse(localStorage.getItem(SHARED_KEY) ?? 'null'); } catch { return null; } });
+  useEffect(() => {
+    let alive = true;
+    const get = () => fetch(SHARED_URL, { cache: 'no-store', signal: AbortSignal.timeout(6000) })
+      .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j: Shared) => { if (!alive || !j?.units) return; setShared(j); try { localStorage.setItem(SHARED_KEY, JSON.stringify(j)); } catch { /* not kept */ } })
+      .catch(() => { /* SOL away: the last copy (or none) stays */ });
+    get();
+    const t = setInterval(get, 30 * 60_000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+  return shared;
+}
+
+// a place name to coordinates (Open-Meteo geocoding, no key); remembered per name
+export function useGeocode(name: string) {
+  const [at, setAt] = useState<{ lat: number; lon: number; label: string } | null>(null);
+  useEffect(() => {
+    if (!name) { setAt(null); return; }
+    const key = 'orrery.home.geo.' + name.toLowerCase();
+    try { const c = localStorage.getItem(key); if (c) { setAt(JSON.parse(c)); return; } } catch { /* look it up */ }
+    let alive = true;
+    fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&name=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(8000) })
+      .then(r => r.json()).then(j => {
+        const g = j?.results?.[0];
+        if (!alive || !g) return;
+        const v = { lat: g.latitude, lon: g.longitude, label: [g.name, g.country_code].filter(Boolean).join(', ') };
+        setAt(v);
+        try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* not kept */ }
+      }).catch(() => {});
+    return () => { alive = false; };
+  }, [name]);
+  return at;
+}
 
 // ── weather: Open-Meteo (no key, CORS-enabled), refreshed every 30 minutes ───────────────────────────────
 export interface Weather { temp: number; humidity: number; wind: number; windDir: number; code: number; sunset: string }
@@ -17,7 +61,7 @@ export const conditions = (code: number) => WMO[code] ?? `Code ${code}`;
 const ARROWS = ['↓', '↙', '←', '↖', '↑', '↗', '→', '↘'];   // wind blows FROM the direction, arrow shows where to
 export const windArrow = (deg: number) => ARROWS[Math.round(deg / 45) % 8];
 
-export function useWeather(lat: number, lon: number) {
+export function useWeather(lat: number, lon: number, units: { temperature: string; wind: string } = { temperature: 'C', wind: 'km/h' }) {
   const [state, setState] = useState<{ data?: Weather; state: State; at?: Date }>({ state: 'pending' });
   useEffect(() => {
     let alive = true;
@@ -25,7 +69,9 @@ export function useWeather(lat: number, lon: number) {
       try {
         const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
           '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code' +
-          '&daily=sunset&forecast_days=1&timezone=auto';
+          '&daily=sunset&forecast_days=1&timezone=auto' +
+          (units.temperature === 'F' ? '&temperature_unit=fahrenheit' : '') +
+          (units.wind === 'm/s' ? '&wind_speed_unit=ms' : units.wind === 'mph' ? '&wind_speed_unit=mph' : '');
         const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
         if (!r.ok) throw new Error(String(r.status));
         const j = await r.json();
@@ -40,7 +86,7 @@ export function useWeather(lat: number, lon: number) {
     get();
     const t = setInterval(get, 30 * 60_000);
     return () => { alive = false; clearInterval(t); };
-  }, [lat, lon]);
+  }, [lat, lon, units.temperature, units.wind]);
   return state;
 }
 

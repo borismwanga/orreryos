@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Panel, KV, Rule, StatusDot, Orrery, useNow, useTimeLapse } from '@orrery/ui';
 import { load, save, parseImport, effectivePalette, effectiveHost, MAX_NOTES, SYSTEM, type Settings, type Shortcut, type Note } from './config';
-import { useWeather, useProbes, useTopSites, conditions, windArrow } from './data';
+import { useWeather, useProbes, useTopSites, useShared, useGeocode, conditions, windArrow, type Shared } from './data';
 
 const VERSION = 'V1';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -20,39 +20,51 @@ type Entry = Shortcut & { num: string; group: string };
 export default function App() {
   const [s, setS] = useState<Settings>(load);
   const update = (patch: Partial<Settings>) => setS(prev => { const n = { ...prev, ...patch }; save(n); return n; });
+  const shared = useShared();
 
   useEffect(() => {
-    document.documentElement.dataset.palette = effectivePalette(s);
+    document.documentElement.dataset.palette = effectivePalette(s, shared);
     document.documentElement.dataset.type = s.type;
-  }, [s.palette, s.type]);
+  }, [s.palette, s.type, shared?.palette]);
 
+  // the page's own groups, then the shared bookmarks from SOL as one more group
+  const groups = useMemo(() => shared?.bookmarks.length
+    ? [...s.groups, { name: 'SHARED', items: shared.bookmarks.map(b => ({ name: b.name.toUpperCase(), url: b.url, note: 'shared · sol' })) }]
+    : s.groups, [s.groups, shared]);
   const entries: Entry[] = useMemo(() => {
     let n = 0;
-    return s.groups.flatMap(g => g.items.map(i => ({ ...i, group: g.name, num: pad(++n) })));
-  }, [s.groups]);
+    return groups.flatMap(g => g.items.map(i => ({ ...i, group: g.name, num: pad(++n) })));
+  }, [groups]);
 
   return (
     <div className="page">
       <div className="col col-left">
-        <Chrono s={s} />
+        <Chrono s={s} shared={shared} />
         <Notes notes={s.notes} onChange={notes => update({ notes })} host={effectiveHost(s)} />
       </div>
       <div className="col col-main">
         <Command s={s} entries={entries} update={update} />
-        <Index s={s} entries={entries} />
+        <Index s={s} groups={groups} entries={entries} />
       </div>
       <div className="col col-right">
         <Orbit host={effectiveHost(s)} />
         <SolLink entries={entries} />
       </div>
-      <Status s={s} />
+      <Status s={s} shared={shared} />
     </div>
   );
 }
 
-function Chrono({ s }: { s: Settings }) {
+function Chrono({ s, shared }: { s: Settings; shared: Shared | null }) {
   const now = useNow();
-  const w = useWeather(s.location.lat, s.location.lon);
+  // where: the shared location when one is set (coordinates, or a name looked up), else this page's own
+  const sl = shared?.location;
+  const geo = useGeocode(sl && sl.lat == null && sl.name ? sl.name : '');
+  const place = sl?.lat != null && sl.lon != null ? { name: sl.name || `${sl.lat}, ${sl.lon}`, lat: sl.lat, lon: sl.lon }
+    : geo ? { name: sl?.name || geo.label, lat: geo.lat, lon: geo.lon } : s.location;
+  const units = shared?.units ?? { temperature: 'C', wind: 'km/h', clock: '24h' };
+  const w = useWeather(place.lat, place.lon, units);
+  const h12 = units.clock === '12h', hour = h12 ? (now.getHours() % 12 || 12) : now.getHours();
   const doy = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 864e5);
   const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^(\w+) /, '$1, ');
   const d = w.data;
@@ -61,16 +73,16 @@ function Chrono({ s }: { s: Settings }) {
     : w.state === 'pending' ? 'SRC — OPEN-METEO · WAITING' : 'SRC — OPEN-METEO';
   return (
     <Panel name="CHRONO" host={effectiveHost(s) || undefined} caption={cap}>
-      <div className="clock" aria-label={`${pad(now.getHours())}:${pad(now.getMinutes())}`}>
-        <span className="hm">{pad(now.getHours())}:{pad(now.getMinutes())}</span><span className="sec">{pad(now.getSeconds())}</span>
+      <div className="clock" aria-label={`${pad(hour)}:${pad(now.getMinutes())}${h12 ? (now.getHours() < 12 ? ' AM' : ' PM') : ''}`}>
+        <span className="hm">{pad(hour)}:{pad(now.getMinutes())}</span><span className="sec">{pad(now.getSeconds())}{h12 ? (now.getHours() < 12 ? ' AM' : ' PM') : ''}</span>
       </div>
       <div className="v2">{date}</div>
       <div className="muted">WK.{pad(isoWeek(now))} · DOY.{String(doy).padStart(3, '0')} · {zone()}</div>
       <Rule />
-      <KV k="LOCATION" v={s.location.name} tone="v2" />
+      <KV k="LOCATION" v={place.name} tone="v2" />
       <KV k="CONDITIONS" v={d ? conditions(d.code) : '--'} tone={d ? 'v2' : 'muted'} />
-      <KV k="TEMP" v={d ? `${d.temp > 0 ? '+' : ''}${Math.round(d.temp)}°C` : '--'} tone={d ? undefined : 'muted'} />
-      <KV k="WIND" v={d ? `${windArrow(d.windDir)}${Math.round(d.wind)}KM/H` : '--'} tone={d ? 'v2' : 'muted'} />
+      <KV k="TEMP" v={d ? `${d.temp > 0 ? '+' : ''}${Math.round(d.temp)}°${units.temperature}` : '--'} tone={d ? undefined : 'muted'} />
+      <KV k="WIND" v={d ? `${windArrow(d.windDir)}${Math.round(d.wind)}${units.wind.toUpperCase()}` : '--'} tone={d ? 'v2' : 'muted'} />
       <KV k="HUMIDITY" v={d ? `${d.humidity}%` : '--'} tone={d ? 'v2' : 'muted'} />
       <KV k="SUNSET" v={d ? d.sunset : '--'} tone={d ? 'v2' : 'muted'} />
     </Panel>
@@ -216,12 +228,12 @@ function Command({ s, entries, update }: { s: Settings; entries: Entry[]; update
   );
 }
 
-function Index({ s, entries }: { s: Settings; entries: Entry[] }) {
+function Index({ s, groups, entries }: { s: Settings; groups: Settings['groups']; entries: Entry[] }) {
   const top = useTopSites(entries.map(e => e.url));
   return (
     <Panel name="INDEX" host={effectiveHost(s) || undefined} qualifier="SHORTCUTS" caption={`${entries.length} SHORTCUTS${top && top.length ? ` + ${top.length} FREQUENT` : ''} · TYPE A NAME OR NUMBER ABOVE`}>
       <div className="groups">
-        {s.groups.map(g => <div key={g.name}>
+        {groups.map(g => <div key={g.name}>
           <div className="muted gname">{g.name}</div>
           {entries.filter(e => e.group === g.name).map(e => <a key={e.num} href={e.url} className="o-row">
             <span className="o-mark"> </span><span className="o-num">{e.num}</span>
@@ -262,7 +274,7 @@ function SolLink({ entries }: { entries: Entry[] }) {
   );
 }
 
-function Status({ s }: { s: Settings }) {
+function Status({ s, shared }: { s: Settings; shared: Shared | null }) {
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
@@ -270,7 +282,7 @@ function Status({ s }: { s: Settings }) {
     return () => { removeEventListener('online', on); removeEventListener('offline', off); };
   }, []);
   return <footer className="status">
-    <span>ORRERY OS {VERSION} — HOME{effectiveHost(s) ? ` · ${effectiveHost(s)}` : ''} · {online ? 'ONLINE' : <span className="warn">OFFLINE</span>} · PALETTE {effectivePalette(s).toUpperCase()}{s.palette === 'system' ? ' (SYSTEM)' : ''}</span>
+    <span>ORRERY OS {VERSION} — HOME{effectiveHost(s) ? ` · ${effectiveHost(s)}` : ''} · {online ? 'ONLINE' : <span className="warn">OFFLINE</span>} · PALETTE {effectivePalette(s, shared).toUpperCase()}{s.palette === 'system' ? ' (SYSTEM)' : ''} · SETTINGS {shared ? 'SOL' : 'LOCAL'}</span>
     <span>PRESS / FOR COMMANDS</span>
   </footer>;
 }
