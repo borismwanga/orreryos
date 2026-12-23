@@ -84,7 +84,7 @@ function svg(preset, pal, { draw = false, font = '', ground = true, weight = 1 }
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.draw,.fade,text{animation:none;stroke-dashoffset:0;opacity:1}}</style>` : '';
   const out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-${font}${css}<style>text{font-family:JBM,'JetBrains Mono',monospace;letter-spacing:.04em}</style>
+${font}${css}<style>text{font-family:JBM,'OpenMono Nerd',monospace;letter-spacing:.04em}</style>
 ${ground ? `<rect width="${W}" height="${H}" fill="${t.bg}"/>` : ''}${extra}${body}</svg>\n`;
   u = u0;
   return out;
@@ -110,7 +110,7 @@ if (folder === scene) {
     .replace(/<style>[\s\S]*?<\/style>/g, '')
     .replace(/(<svg[^>]*>)/, `$1<style>.o-engine .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:o-engine-draw 1.6s cubic-bezier(.2,.6,.2,1) forwards}
 .o-engine .fade{opacity:0;animation:o-engine-fade 1.2s ease 1.6s forwards}
-.o-engine text{font-family:'JetBrains Mono',monospace;letter-spacing:.04em;opacity:0;animation:o-engine-fade .8s ease 2.4s forwards}
+.o-engine text{font-family:'OpenMono Nerd',monospace;letter-spacing:.04em;opacity:0;animation:o-engine-fade .8s ease 2.4s forwards}
 @keyframes o-engine-draw{to{stroke-dashoffset:0}}@keyframes o-engine-fade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.o-engine .draw,.o-engine .fade,.o-engine text{animation:none;stroke-dashoffset:0;opacity:1}}</style>`);
   const uiDir = path.join(ROOT, 'web/packages/ui/src/engine');
@@ -141,7 +141,7 @@ if (folder.endsWith('-square') && W === H) {
 }
 
 // contact sheet: presets across, palettes down
-const fontCss = `<style>@font-face{font-family:JBM;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64')})}</style>`;
+const fontCss = `<style>@font-face{font-family:JBM;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(ROOT, 'design-system/fonts/subset/OpenMonoNerd-Regular.ttf')).toString('base64')})}</style>`;
 const cw = 640, ch = Math.round(cw * H / W), pad = 24, head = 44;
 const SW = PRESETS.length * (cw + pad) + pad, SH = PALS.length * (ch + head) + pad;
 let sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}">${fontCss}<rect width="${SW}" height="${SH}" fill="#000"/>`;

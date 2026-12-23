@@ -126,7 +126,7 @@ Stop-Helper
 Start-Process wscript.exe -ArgumentList "`"$Launch`""
 Ok "frames: 1 px, accent $($tok.accent) on the focused window, $($tok.line) on the others; starts at sign-in"
 
-# 2. Windows Terminal: centred, ~62 % x 65 % of the main screen (JetBrains Mono 10 pt: ~8 x 14.7 px per cell)
+# 2. Windows Terminal: centred, ~62 % x 65 % of the main screen (OpenMono Nerd 10 pt: ~8 x 14.7 px per cell)
 if (-not $NoTerminal) {
   $cfg = Read-Wt
   if (-not $cfg) { Say "Windows Terminal settings not found or not plain JSON: size and position unchanged" }

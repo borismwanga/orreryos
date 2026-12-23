@@ -2,8 +2,8 @@
    Every colour, size and duration comes from design-system/dist/tokens.css (--o-*). */
 @import '../../../../design-system/dist/tokens.css';
 
-@font-face { font-family: 'JetBrains Mono'; src: url('../../../../design-system/fonts/JetBrainsMono-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'JetBrains Mono'; src: url('../../../../design-system/fonts/JetBrainsMono-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'OpenMono Nerd'; src: url('../../../../design-system/fonts/subset/OpenMonoNerd-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'OpenMono Nerd'; src: url('../../../../design-system/fonts/subset/OpenMonoNerd-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 
 :root { color-scheme: dark; }
 html, body { background: var(--o-bg); color: var(--o-key); }

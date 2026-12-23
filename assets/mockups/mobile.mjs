@@ -14,7 +14,7 @@ import { icon, APPS } from '../icons/build-mobile.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
-const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64');
+const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/subset/OpenMonoNerd-Regular.ttf')).toString('base64');
 const OUT = path.join(ROOT, 'docs/design-system/previews/mobile');
 const glyphOf = Object.fromEntries(APPS);
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');

@@ -352,7 +352,7 @@ func previewPanel(w fyne.Window, root, platform string, m *Manifest, f MediaFile
 	} else {
 		bg := canvas.NewRectangle(colSurface)
 		bg.SetMinSize(fyne.NewSize(sideWidth, 170))
-		glyph := map[string]string{"video": "▶  VIDEO", "audio": "♪  AUDIO", "image": "▣  IMAGE"}[f.Kind]
+		glyph := map[string]string{"video": "▶  VIDEO", "audio": "∿  AUDIO", "image": "▣  IMAGE"}[f.Kind]
 		view = container.NewStack(bg, container.NewCenter(label(glyph, colHeader, 14, false)))
 	}
 	info := container.NewVBox(

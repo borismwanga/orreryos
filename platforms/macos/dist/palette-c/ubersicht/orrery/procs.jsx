@@ -5,7 +5,7 @@ export const refreshFrequency = 2000;
 
 export const className = `
   top: 50px; left: 30px; width: 320px;
-  font: 12px/1.45 'JetBrains Mono', ui-monospace, monospace; color: #aaaaaa;
+  font: 12px/1.45 'OpenMono Nerd', ui-monospace, monospace; color: #aaaaaa;
   -webkit-font-smoothing: antialiased; white-space: pre; pointer-events: none;
 `;
 

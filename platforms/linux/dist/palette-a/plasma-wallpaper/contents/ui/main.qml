@@ -133,7 +133,7 @@ WallpaperItem {
         Text {
             x: root.cx + 17 * root.u; y: root.cy - height / 2
             text: "SUN"; color: root.labelB
-            font.family: "JetBrains Mono"; font.pixelSize: Math.round(10 * root.u)
+            font.family: "OpenMono Nerd"; font.pixelSize: Math.round(10 * root.u)
         }
 
         Repeater {
@@ -150,7 +150,7 @@ WallpaperItem {
                 Text {
                     x: pos.x + s + 5 * root.u; y: pos.y - s - 4 * root.u - height
                     text: modelData[0]; color: earth ? root.signal : root.labelC
-                    font.family: "JetBrains Mono"; font.pixelSize: Math.round(10 * root.u)
+                    font.family: "OpenMono Nerd"; font.pixelSize: Math.round(10 * root.u)
                 }
                 // the Moon around Earth
                 Rectangle {
@@ -283,7 +283,7 @@ WallpaperItem {
                     x: b ? b.x + b.r * 0.75 + 8 * u : 0
                     y: b ? b.y - b.r * 0.75 - 6 * u - font.pixelSize * 0.95 : 0
                     text: modelData; color: earth ? root.signal : root.labelC
-                    font.family: "JetBrains Mono"; font.pixelSize: Math.round(12 * u)
+                    font.family: "OpenMono Nerd"; font.pixelSize: Math.round(12 * u)
                 }
             }
         }
@@ -334,14 +334,14 @@ WallpaperItem {
         Text {
             anchors.right: parent.right
             text: "// ORRERY OS V1 — " + (root.mode === "engine" ? "ENGINE" : "ORBIT"); color: "#888888"
-            font.family: "JetBrains Mono"; font.pixelSize: Math.round(12 * root.u)
+            font.family: "OpenMono Nerd"; font.pixelSize: Math.round(12 * root.u)
         }
         Text {
             anchors.right: parent.right
             text: new Date(root.j2000 + root.days * 86400000).toISOString().slice(0, 10)
                   + (root.onAC ? " · TIME-LAPSE · 1 YEAR = 4 MIN" : " · TIME-LAPSE PAUSED ON BATTERY")
             color: "#666666"
-            font.family: "JetBrains Mono"; font.pixelSize: Math.round(12 * root.u)
+            font.family: "OpenMono Nerd"; font.pixelSize: Math.round(12 * root.u)
         }
     }
 }

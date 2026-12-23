@@ -37,7 +37,7 @@ class DrawContext {
   strokeEllipse(r) { this.ops.push(`<ellipse cx="${r.x + r.width / 2}" cy="${r.y + r.height / 2}" rx="${r.width / 2}" ry="${r.height / 2}" fill="none" stroke="${this.stroke}" stroke-width="${this.lw}"/>`); }
   drawTextInRect(t, r) {
     const x = this.align === 'middle' ? r.x + r.width / 2 : r.x;
-    this.ops.push(`<text x="${x}" y="${r.y + this.font.size}" font-size="${this.font.size}" font-weight="${this.font.weight}" fill="${this.tc}" text-anchor="${this.align}" font-family="SF Mono, JetBrains Mono, monospace">${esc(t)}</text>`);
+    this.ops.push(`<text x="${x}" y="${r.y + this.font.size}" font-size="${this.font.size}" font-weight="${this.font.weight}" fill="${this.tc}" text-anchor="${this.align}" font-family="SF Mono, OpenMono Nerd, monospace">${esc(t)}</text>`);
   }
   getImage() { return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${this.size.width}" height="${this.size.height}">${this.ops.join('')}</svg>`, size: this.size }; }
 }
@@ -52,7 +52,7 @@ class Stack {
   html() {
     const kids = this.items.map(i => i instanceof Stack ? i.html()
       : 'spacer' in i ? `<div style="${i.spacer == null ? 'flex:1' : `flex:0 0 ${i.spacer}px`}"></div>`
-      : 'text' in i ? `<div style="font:${i.font.weight} ${i.font.size}px 'SF Mono','JetBrains Mono',monospace;color:${i.textColor ? i.textColor.css() : '#fff'};white-space:pre;letter-spacing:.02em">${esc(i.text)}</div>`
+      : 'text' in i ? `<div style="font:${i.font.weight} ${i.font.size}px 'SF Mono','OpenMono Nerd',monospace;color:${i.textColor ? i.textColor.css() : '#fff'};white-space:pre;letter-spacing:.02em">${esc(i.text)}</div>`
       : `<img style="width:${i.imageSize.width}px;height:${i.imageSize.height}px" src="data:image/svg+xml;base64,${Buffer.from(i.img.svg).toString('base64')}">`).join('');
     return `<div style="display:flex;flex-direction:${this.dir};${this.align ? 'align-items:center;' : ''}padding:${this.pad.map(p => p + 'px').join(' ')};min-width:0">${kids}</div>`;
   }
@@ -94,7 +94,7 @@ for (const pal of Object.keys(tokens.palettes)) {
     cells.push(`<figure><div style="width:${W}px;height:${H}px;border-radius:${radius};background:${bg};overflow:hidden;display:flex;${fam === 'accessoryCircular' ? 'align-items:center;justify-content:center' : ''}">${w.html().replace('min-width:0', `min-width:0;flex:1`)}</div><figcaption>${fam.replace('accessory', 'LOCK ').toUpperCase()}${param ? ' · ' + param : ''}</figcaption></figure>`);
   }
   const html = `<!doctype html><meta charset="utf-8"><title>Orrery widgets ${pal.toUpperCase()}</title>
-<body style="margin:0;padding:28px;background:#1b1b1d;color:#aaa;font:11px 'JetBrains Mono',monospace">
+<body style="margin:0;padding:28px;background:#1b1b1d;color:#aaa;font:11px 'OpenMono Nerd',monospace">
 <div style="color:#ddd;margin-bottom:4px">// ORRERY OS — SCRIPTABLE WIDGETS · PALETTE ${pal.toUpperCase()}</div>
 <div style="margin-bottom:22px">PREVIEW ON A PC · SOL ${OFFLINE ? 'OFFLINE (NO SIGNAL STATE)' : 'LIVE FROM ORRERY HOME'} · CALENDAR EVENT AND BATTERY ARE SAMPLES · iOS DRAWS SF MONO</div>
 <div style="display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start">${cells.join('')}</div>

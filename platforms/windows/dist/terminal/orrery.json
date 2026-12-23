@@ -9,7 +9,7 @@
       "startingDirectory": "%USERPROFILE%",
       "colorScheme": "__SCHEME__",
       "font": {
-        "face": "JetBrains Mono",
+        "face": "OpenMono Nerd",
         "size": 10,
         "cellHeight": "1.1"
       },

@@ -29,7 +29,7 @@ const days = (date - Date.UTC(2000, 0, 1, 12)) / 864e5;
 const lon = p => ((p.L0 + 360 / p.T * days) % 360 + 360) % 360;
 const moonLon = ((218.32 + 13.176396 * days) % 360 + 360) % 360;
 
-const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64');
+const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/subset/OpenMonoNerd-Regular.ttf')).toString('base64');
 const f1 = n => +n.toFixed(1);
 
 // o: { r, cy (shares of W / H), text (label scale), labels, footer } override the desktop composition

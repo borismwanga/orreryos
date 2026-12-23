@@ -11,7 +11,7 @@ export const refreshFrequency = 200;
 
 export const className = `
   bottom: 20px; right: 20px; width: 380px; height: 380px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace; pointer-events: none;
+  font-family: 'OpenMono Nerd', ui-monospace, monospace; pointer-events: none;
 `;
 
 const W = 380, CX = W / 2, CY = W / 2 + 4, R = 150;

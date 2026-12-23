@@ -9,7 +9,7 @@ import { rasterise, cleanup } from '../../design-system/build/raster.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
-const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64');
+const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/subset/OpenMonoNerd-Regular.ttf')).toString('base64');
 const NAMES = { a: 'A · STRICT MONO — DEFAULT', b: 'B · BLUE', c: 'C · MONO + SIGNAL' };
 const SW = ['bg', 'surface', 'line', 'muted', 'header', 'key', 'text', 'bright', 'accent', 'warn', 'danger'];
 

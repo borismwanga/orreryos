@@ -159,7 +159,7 @@ if [ "$UNINSTALL" = 1 ]; then
   run pkill -f "bersicht.app/Contents/MacOS/" 2>/dev/null || true   # -x misses: the name has a decomposed Ü
   [ "$DRY" = 1 ] || killall Dock 2>/dev/null || true
   run rm -rf "$STATE"
-  info "Homebrew packages stay installed (brew uninstall --cask ubersicht kitty font-jetbrains-mono; brew uninstall starship fastfetch)"
+  info "Homebrew packages stay installed (brew uninstall --cask ubersicht kitty; brew uninstall starship fastfetch)"
   printf '\n\033[97m// ORRERY.UNINSTALL — COMPLETE\033[0m\n'
   exit 0
 fi
@@ -169,7 +169,6 @@ hdr "ORRERY.SETUP — MACOS"
 miss=""
 [ -d "/Applications/kitty.app" ] || miss="$miss kitty"
 [ -d "/Applications/Übersicht.app" ] || miss="$miss ubersicht"
-ls "$HOME/Library/Fonts" /Library/Fonts 2>/dev/null | grep -qi jetbrainsmono || miss="$miss font-jetbrains-mono"
 cask="$miss"
 fmiss=""
 for c in starship fastfetch; do command -v "$c" >/dev/null || [ -x "/opt/homebrew/bin/$c" ] || [ -x "/usr/local/bin/$c" ] || fmiss="$fmiss $c"; done
@@ -225,7 +224,7 @@ DIST="$HERE/dist/palette-$PALETTE"
 LDIST="$REPO/platforms/linux/dist/palette-$PALETTE/rice"
 [ -d "$DIST" ] && [ -d "$LDIST" ] || die "missing $DIST (run: node design-system/build/build.mjs)"
 
-# kitty opens at ~62 % x 65 % of the main screen, in cells (13 pt JetBrains Mono: ~7.8 x 17.2 pt per cell)
+# kitty opens at ~62 % x 65 % of the main screen, in cells (13 pt OpenMono Nerd: ~7.8 x 17.2 pt per cell)
 SCREEN=$(jxa 'ObjC.import("AppKit"); const f = $.NSScreen.mainScreen.frame; Math.round(f.size.width) + "x" + Math.round(f.size.height)' 2>/dev/null || echo 1440x900)
 KITTY_W="$(( ${SCREEN%x*} * 62 / 100 * 10 / 78 ))c"
 KITTY_H="$(( ${SCREEN#*x} * 65 / 100 * 10 / 172 ))c"
@@ -240,6 +239,8 @@ if [ "$YES" = 0 ] && [ -t 0 ]; then read -r -p "  Apply? [Y/n] " go || true; cas
 hdr "FILES"
 put_text "$HOME/.config/kitty/kitty.conf" "$LDIST/kitty/kitty.conf" "$DIST/kitty/macos.conf"
 put "$DIST/starship.toml" "$HOME/.config/starship.toml"
+# OpenMono Nerd (SIL OFL 1.1) for this user: kitty, the panels, every app
+for w in Regular Bold; do record_file "$HOME/Library/Fonts/OpenMonoNerd-$w.ttf"; run cp "$REPO/design-system/fonts/OpenMonoNerd-$w.ttf" "$HOME/Library/Fonts/"; done
 put "$DIST/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
 for w in procs sys chrono; do put "$DIST/ubersicht/orrery/$w.jsx" "$UB_WIDGETS/orrery/$w.jsx"; done
 if [ "$ORBIT" = 1 ]; then put "$DIST/ubersicht/orrery/orbit.jsx" "$UB_WIDGETS/orrery/orbit.jsx"

@@ -276,6 +276,9 @@ else   # left out with the moving wallpaper (also when an earlier run installed 
   done
 fi
 put "$RICE/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
+# OpenMono Nerd (SIL OFL 1.1) for this user: kitty, conky, Plasma, everything that names it
+for w in Regular Bold; do put_raw "$REPO/design-system/fonts/OpenMonoNerd-$w.ttf" "$HOME/.local/share/fonts/orrery/OpenMonoNerd-$w.ttf"; done
+command -v fc-cache >/dev/null && run fc-cache -f "$HOME/.local/share/fonts/orrery" >/dev/null 2>&1
 put "$RICE/starship.toml" "$HOME/.config/starship.toml"
 put "$RICE/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
 if (( HYPR )); then   # not part of V1 (Plasma); kept for a later Wayland session

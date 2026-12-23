@@ -9,15 +9,16 @@ import (
 	"fyne.io/fyne/v2/theme"
 )
 
-// JetBrains Mono (SIL OFL 1.1, see fonts/OFL.txt), embedded so every host renders the same as orreryOS.
+// OpenMono Nerd (SIL OFL 1.1, see fonts/OFL.txt), subset to the characters orreryOS uses, embedded so every host
+// renders the same as orreryOS.
 var (
-	//go:embed fonts/JetBrainsMono-Regular.ttf
+	//go:embed fonts/OpenMonoNerd-Regular.ttf
 	fontRegular []byte
-	//go:embed fonts/JetBrainsMono-Bold.ttf
+	//go:embed fonts/OpenMonoNerd-Bold.ttf
 	fontBold []byte
 
-	resRegular = fyne.NewStaticResource("JetBrainsMono-Regular.ttf", fontRegular)
-	resBold    = fyne.NewStaticResource("JetBrainsMono-Bold.ttf", fontBold)
+	resRegular = fyne.NewStaticResource("OpenMonoNerd-Regular.ttf", fontRegular)
+	resBold    = fyne.NewStaticResource("OpenMonoNerd-Bold.ttf", fontBold)
 )
 
 // NOMAD palette comes from the Orrery design tokens (orrery_tokens.go, generated; never edit it by hand).
@@ -84,7 +85,7 @@ func (nomadTheme) Color(n fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color 
 	return theme.DefaultTheme().Color(n, theme.VariantDark)
 }
 
-// All text is JetBrains Mono, like orreryOS.
+// All text is OpenMono Nerd, like orreryOS.
 func (nomadTheme) Font(s fyne.TextStyle) fyne.Resource {
 	if s.Bold {
 		return resBold

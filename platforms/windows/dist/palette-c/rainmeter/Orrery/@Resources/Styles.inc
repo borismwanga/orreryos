@@ -2,7 +2,7 @@
 [Variables]
 @IncludePalette=#@#Palette.inc
 @IncludeHost=#@#Host.inc
-FontFace=JetBrains Mono
+FontFace=OpenMono Nerd
 FontSize=9
 KeyW=92
 

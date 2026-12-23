@@ -215,15 +215,31 @@ Get-ChildItem (Join-Path $Dist 'rainmeter\Orrery') -Recurse -File | ForEach-Obje
 }
 [IO.File]::WriteAllText((Join-Path $skins '@Resources\Host.inc'), "[Variables]`r`nHost=$HostCode`r`nSettingsURL=$SettingsUrl`r`n", [Text.Encoding]::Unicode)
 
-# JetBrains Mono: use the installed font, or ship the repo copy inside the skin (Rainmeter loads @Resources\Fonts)
 Add-Type -AssemblyName System.Drawing
-$hasFont = (New-Object System.Drawing.Text.InstalledFontCollection).Families.Name -contains 'JetBrains Mono'
-if (-not $hasFont) {
-  $fonts = Join-Path $skins '@Resources\Fonts'
-  New-Item -ItemType Directory -Force $fonts | Out-Null
-  Copy-Item (Join-Path $Repo 'design-system\fonts\*.ttf') $fonts
+Ok "rainmeter skins in $skins"
+
+# OpenMono Nerd (SIL OFL 1.1), installed for this user only (no administrator rights): Windows Terminal, the panels,
+# every app. Fonts the user had are untouched; uninstall.ps1 removes these two.
+$fontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
+$fontKey = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+New-Item -ItemType Directory -Force $fontDir | Out-Null
+if (-not (Test-Path $fontKey)) { New-Item $fontKey -Force | Out-Null }
+Add-Type -Namespace Orrery -Name Font -MemberDefinition '[DllImport("gdi32.dll", CharSet=CharSet.Unicode)] public static extern int AddFontResource(string f); [DllImport("user32.dll")] public static extern int SendMessageTimeout(IntPtr h, int m, IntPtr w, IntPtr l, int f, int t, out IntPtr r);'
+$installed = @()
+foreach ($w in 'Regular', 'Bold') {
+  $src = Join-Path $Repo "design-system\fonts\OpenMonoNerd-$w.ttf"
+  $dst = Join-Path $fontDir "OpenMonoNerd-$w.ttf"
+  if (-not (Test-Path $dst) -or (Get-Item $dst).Length -ne (Get-Item $src).Length) {
+    try { Copy-Item $src $dst -Force } catch { Say "OpenMono Nerd $w is in use: kept the installed copy" }
+  }
+  Set-ItemProperty $fontKey -Name "OpenMono Nerd $w (TrueType)" -Value $dst
+  [void][Orrery.Font]::AddFontResource($dst)
+  $installed += "OpenMono Nerd $w (TrueType)"
 }
-Ok "rainmeter skins in $skins$(if (-not $hasFont) { ' (font bundled)' })"
+$r = [IntPtr]::Zero
+[void][Orrery.Font]::SendMessageTimeout([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r)   # WM_FONTCHANGE to every window
+$rec['fonts'] = $installed
+Ok "font OpenMono Nerd installed for $env:USERNAME (Regular, Bold)"
 
 # ── layout: measure the screens in physical pixels, like Rainmeter does ──────
 Add-Type -Namespace Orrery -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'

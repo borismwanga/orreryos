@@ -66,7 +66,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   }
 
   // contact sheet: every app icon at 120 px with the iOS corner mask, one band per palette
-  const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/JetBrainsMono-Regular.ttf')).toString('base64');
+  const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/subset/OpenMonoNerd-Regular.ttf')).toString('base64');
   const cols = 12, cell = 150, rows = Math.ceil(APPS.length / cols), band = 70 + rows * 170;
   const W = 60 + cols * cell, H = band * pals.length;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">

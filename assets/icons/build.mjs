@@ -67,13 +67,13 @@ fs.rmSync(path.join(HERE, '.strips'), { recursive: true, force: true });
   Object.entries(tokens.palettes).forEach(([id, pal], b) => {
     const y0 = b * band;
     s += `<rect y="${y0}" width="${W}" height="${band}" fill="${pal.bg}"/>`;
-    s += `<text x="40" y="${y0 + 36}" font-family="JetBrains Mono, monospace" font-size="13" fill="${pal.header}">// ICONS — PALETTE ${id.toUpperCase()}</text>`;
+    s += `<text x="40" y="${y0 + 36}" font-family="OpenMono Nerd, monospace" font-size="13" fill="${pal.header}">// ICONS — PALETTE ${id.toUpperCase()}</text>`;
     NAMES.forEach((n, i) => {
       const x = 40 + (i % half) * cell, y = y0 + 60 + Math.floor(i / half) * 150;
       s += `<svg x="${x}" y="${y}" width="64" height="64" viewBox="0 0 24 24">${glyph(n, 64, pal.bright, pal.accent)}</svg>`;
       s += `<svg x="${x + 72}" y="${y + 16}" width="32" height="32" viewBox="0 0 24 24">${glyph(n, 32, pal.bright, pal.accent)}</svg>`;
       s += `<svg x="${x + 72}" y="${y + 52}" width="16" height="16" viewBox="0 0 24 24">${glyph(n, 16, pal.bright, pal.accent)}</svg>`;
-      s += `<text x="${x}" y="${y + 92}" font-family="JetBrains Mono, monospace" font-size="11" fill="${pal.muted}">${n.toUpperCase()}</text>`;
+      s += `<text x="${x}" y="${y + 92}" font-family="OpenMono Nerd, monospace" font-size="11" fill="${pal.muted}">${n.toUpperCase()}</text>`;
     });
   });
   rasterise(s + '</svg>', W, H, out('contact-sheet.png'));

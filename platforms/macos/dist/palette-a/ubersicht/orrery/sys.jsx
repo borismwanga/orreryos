@@ -22,7 +22,7 @@ export const refreshFrequency = 2000;
 
 export const className = `
   top: 50px; right: 30px; width: 250px;
-  font: 12px/1.45 'JetBrains Mono', ui-monospace, monospace; color: #ffffff;
+  font: 12px/1.45 'OpenMono Nerd', ui-monospace, monospace; color: #ffffff;
   -webkit-font-smoothing: antialiased; white-space: pre; pointer-events: none;
 `;
 

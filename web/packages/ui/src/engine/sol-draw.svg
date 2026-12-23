@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="o-engine" role="img" aria-label="sol drawing" viewBox="0 0 1600 1000"><style>.o-engine .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:o-engine-draw 1.6s cubic-bezier(.2,.6,.2,1) forwards}
 .o-engine .fade{opacity:0;animation:o-engine-fade 1.2s ease 1.6s forwards}
-.o-engine text{font-family:'JetBrains Mono',monospace;letter-spacing:.04em;opacity:0;animation:o-engine-fade .8s ease 2.4s forwards}
+.o-engine text{font-family:'OpenMono Nerd',monospace;letter-spacing:.04em;opacity:0;animation:o-engine-fade .8s ease 2.4s forwards}
 @keyframes o-engine-draw{to{stroke-dashoffset:0}}@keyframes o-engine-fade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.o-engine .draw,.o-engine .fade,.o-engine text{animation:none;stroke-dashoffset:0;opacity:1}}</style>
 

@@ -54,6 +54,17 @@ elseif ((Test-Path $ffCfg) -and (Select-String -Path $ffCfg -Pattern 'Orrery' -Q
 Ok "fastfetch config restored"
 
 # wallpaper
+# OpenMono Nerd, installed for this user by install.ps1
+if ($rec -and $rec.fonts) {
+  $fontKey = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+  foreach ($name in $rec.fonts) {
+    $file = (Get-ItemProperty $fontKey -Name $name -ErrorAction SilentlyContinue).$name
+    Remove-ItemProperty $fontKey -Name $name -ErrorAction SilentlyContinue
+    if ($file) { Remove-Item $file -Force -ErrorAction SilentlyContinue }
+  }
+  Ok "font OpenMono Nerd removed (a running app may keep it until it restarts)"
+}
+
 if ($rec -and $rec.wallpaper) {
   $desk = 'HKCU:\Control Panel\Desktop'
   Set-ItemProperty $desk -Name WallpaperStyle -Value ([string]$rec.wallpaper.style)

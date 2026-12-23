@@ -257,9 +257,11 @@ ${IDS.map(id => `\t"${id}": {\n${names.map(n => `\t\t${(field(n) + ':').padEnd(w
 
 // ── target: fonts copied next to consumers that can't reference design-system/fonts directly ─────────
 // (Go's //go:embed only reaches files inside the package directory)
-for (const f of fs.readdirSync(path.join(ROOT, 'design-system/fonts'))) {
-  emit(`applications/control-center/fonts/${f}`, fs.readFileSync(path.join(ROOT, 'design-system/fonts', f)));
+// the subset (the full fonts carry ~10,000 icons the Control Center doesn't need), and the licence
+for (const f of fs.readdirSync(path.join(ROOT, 'design-system/fonts/subset')).filter(f => f.endsWith('.ttf'))) {
+  emit(`applications/control-center/fonts/${f}`, fs.readFileSync(path.join(ROOT, 'design-system/fonts/subset', f)));
 }
+emit('applications/control-center/fonts/OFL.txt', fs.readFileSync(path.join(ROOT, 'design-system/fonts/OFL.txt')));
 
 prune('platforms/linux/dist');
 prune('platforms/windows/dist');

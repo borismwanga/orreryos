@@ -36,7 +36,7 @@ export const refreshFrequency = 1000;
 
 export const className = `
   bottom: 40px; left: 30px; width: 320px;
-  font: 12px/1.45 'JetBrains Mono', ui-monospace, monospace; color: {{key}};
+  font: 12px/1.45 'OpenMono Nerd', ui-monospace, monospace; color: {{key}};
   -webkit-font-smoothing: antialiased; white-space: pre; pointer-events: none;
 `;
 

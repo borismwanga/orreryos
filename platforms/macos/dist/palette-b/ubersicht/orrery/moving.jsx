@@ -22,7 +22,7 @@ export const command = dispatch => {
 };
 export const refreshFrequency = MODE === 'mark' ? 160 : 100;
 export const className = `top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;`;
+  font-family: 'OpenMono Nerd', ui-monospace, monospace;`;
 
 const J2000 = Date.UTC(2000, 0, 1, 12), YEAR = 365.256, SECONDS_PER_YEAR = 240;
 const T0 = Date.now(), DAYS0 = (T0 - J2000) / 86400000;
