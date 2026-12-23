@@ -372,7 +372,9 @@ else
   if [ "$MOVING" = 1 ]; then
     gdest="$STATE/wallpaper-ground-$PALETTE.png"; record_file "$gdest"; run cp "$ground" "$gdest"
     wall_set "$dest" "$gdest"
-    ok "wallpaper: $WALL, moving on the main screen ($(case "$WALL" in engine) echo '3D orrery' ;; mark) echo 'the mark turning' ;; *) echo '2D orrery' ;; esac)), the ground on other screens"
+    # (a case inside $( ) confuses the bash 3.2 macOS ships: decide first)
+    case "$WALL" in engine) what='3D orrery' ;; mark) what='the mark turning' ;; *) what='2D orrery' ;; esac
+    ok "wallpaper: $WALL, moving on the main screen ($what), the ground on other screens"
   else
     wall_set "$dest"
     ok "wallpaper: $WALL ($(basename "$img")) on every screen (current Space)"
