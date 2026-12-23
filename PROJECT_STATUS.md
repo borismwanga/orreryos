@@ -1,14 +1,15 @@
 # PROJECT STATUS — Orrery OS V1
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-23_
 
 ## Current phase
-**Phase 6 — Debian: done** (tested on 0xL13). Next in the build order: Phase 7, Apple builds. Phases 1–5 done.
+**Phase 8 — Integration & polish → V1.1: in progress.** Phases 1–7 done (Apple except the watch app).
+Planned in Phase 8: **Orrery Health** (D18, proposed; waiting for the owner's inputs below).
 
 ## Rules (owner-confirmed)
-- **Version:** V1. Releases count in binary: V1, V10, V11, V100 …
+- **Version:** V1. Releases count in binary: V1, V10, V11, V100 …, each a redesign; small updates are V1.1, V10.1 … (D10, D16).
 - **Palettes:** A strict mono (default), B blue, C mono + signal — all three on every device. Type: mono default, mono + Inter optional.
-- **Host code per machine:** `0xL13` laptop 13" · `0xT11` · `0xP61` · `0xW46` · `0xD01` Windows PC (multi-monitor) · `0xS01` Proxmox host · `0xV100` Debian VM · `0xU01` NOMAD.
+- **Host code per machine:** `0xL13` laptop 13" · `0xT11` · `0xP61` · `0xW46` · `0xD01` Windows PC (multi-monitor) · `0xM13` Mac (Uranus) · `0xS01` Proxmox host · `0xV100` Debian VM · `0xU01` NOMAD.
 - **Platforms:** Linux, macOS, Windows 11, browser homepage, server homepage, iOS, iPadOS, watchOS (design first, build later; only what Apple lets us control).
 - **Server today:** Proxmox → Debian VM → Portainer → AdGuard Home, Dozzle, Nginx Proxy Manager, ntfy (custom local URLs).
 
@@ -77,7 +78,7 @@ All decisions: `docs/architecture/decisions.md`.
   (engine 3D) as an Übersicht layer, ~3 % of a core. Awaiting the owner's look (screenshot).
 
 ## In progress / next
-Phase 7 (Apple) is built except the watch; Phase 8 (Integration & polish, then V10) is next.
+Phase 7 (Apple) is built except the watch; Phase 8 (Integration & polish → V1.1) is in progress.
 
 Loose ends, on the devices (owner):
 1. ~~Re-run the setups~~ done on Earth, 0xL13 and 0xM13 (2026-12-23).
@@ -94,9 +95,13 @@ Still to build:
 6. Apple Watch: complications need a watch app (Xcode on the Mac); the watch face stays a Photos face for now.
 7. Next version: fix Earth's Wake-on-LAN (see Known issues).
 
-Phase 8 — Integration & polish (V10):
-- One shared settings file (host code, palette, location, units, bookmarks) read by every surface: Windows,
-  Linux, macOS, the homepage, the widgets, Ariel.
+Phase 8 — Integration & polish (V1.1):
+- Shared settings on SOL (D17): served by Home, edited in Control (step 1, live). Read by the Linux and Windows
+  CHRONO panels (step 2); still to do: macOS, the homepage, the widgets, the setups' default palette.
+- **Orrery Health** (D18, proposed, documentation only): a private health dashboard in the Orrery style
+  (`health.sol.lan`, behind a login): vitals, sleep, activity, the weekly workout plan and the diet routine, from
+  the Fitbit Air through the Google Health API v4, plans from a local `plan.json`. Waiting for the inputs below.
+  See the roadmap, Phase 8.
 - Installers: one entry point per OS, the same questions everywhere.
 - Accessibility: text contrast ≥ 4.5:1 in all palettes (a checker in the build), reduced motion everywhere.
 - Performance pass (panels, moving wallpapers), then release V10.
@@ -104,6 +109,11 @@ Phase 8 — Integration & polish (V10):
 ## Inputs needed from owner
 - The device checks and screenshots above.
 - Kuma API key and AdGuard login for Orrery Control (Portainer stack variables, never committed).
+- Orrery Health (never paste tokens or secrets in the chat; they stay in git-ignored files on jupiter):
+  - a Google Cloud project with the Google Health API enabled, and a Desktop OAuth client;
+  - the OAuth app set to "In production" (in Testing, the login expires after 7 days);
+  - `ghealth` tested with the Fitbit Air data;
+  - the goal, training days, equipment and foods to avoid (for `plan.json`).
 
 ## Known issues / risks
 - **Earth doesn't wake from the network (deferred to the next version).** Found so far (2026-12-12):

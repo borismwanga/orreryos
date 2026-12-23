@@ -65,3 +65,22 @@ lock-screen clock style) · watchOS (Orrery watch app + complications).
 Shared settings on SOL (D17: palette, type, location, units, bookmarks; host code stays per machine), read by every
 surface; installers asking the same questions; performance; accessibility (text contrast ≥ 4.5:1, reduced motion);
 release **V1.1** (D16: V10 is the next redesign).
+
+### Orrery Health (planned, D18 proposed — not started)
+A private health dashboard with the Orrery panel grammar, tokens and palettes A/B/C: **vitals** (resting heart
+rate, HRV, SpO2, breathing rate), **sleep** (time asleep, stages), **activity** (steps, calories, active zone
+minutes, exercises), the **workout plan** (the week, ticked off when a matching exercise is recorded) and the
+**diet routine** (the meal plan, compared with the meals logged in Google Health). Data from the Fitbit Air through
+the Google Health API v4 (OAuth 2.0, read-only scopes; not the old Fitbit Web API, shut down in November 2026);
+plans from a local `plan.json`.
+1. Owner: Google Cloud project with the Google Health API, a Desktop OAuth client, the app "In production";
+   access checked with Google's `ghealth` CLI (https://github.com/Google-Health-API/google-health-cli).
+2. Server: a separate stack on jupiter, `health.sol.lan`, behind a login, reusing the `server/control` patterns
+   (Go, no third-party packages, polled sources about every 15 min: data only arrives after the band syncs to
+   the phone). Never on Orrery Home.
+3. Secrets and data git-ignored (OAuth client file, tokens, `plan.json`, history); only example files with fake
+   data are committed.
+4. Page: VITALS · SLEEP · ACTIVITY · WORKOUT · DIET panels. OFF / STALE / NO.SIGNAL as elsewhere; a missing day
+   is "no data", never 0, and stays out of averages.
+**Done when:** `health.sol.lan` shows today's vitals, last night's sleep and this week's plan ticked off from real
+Fitbit Air data, behind a login; a missing day shows as no data; nothing health-related is on Home or in git.
