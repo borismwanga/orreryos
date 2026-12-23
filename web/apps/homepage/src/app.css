@@ -31,7 +31,7 @@
 .cmd { display: flex; gap: 10px; align-items: center; border: 1px solid var(--o-line); padding: 12px 14px; background: var(--o-bg); }
 .cmd:focus-within { border-color: var(--o-accent); }
 .cmd input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--o-bright); caret-color: var(--o-accent); }
-.cmd input::placeholder { color: var(--o-faint); }
+.cmd input::placeholder { color: var(--o-muted); }
 .suggest { margin-top: 6px; display: grid; }
 .hint { margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -42,7 +42,7 @@
 
 .notes { width: 100%; box-sizing: border-box; resize: vertical; background: transparent; border: 1px solid var(--o-line);
   color: var(--o-value2); padding: 8px 10px; line-height: 1.5; }
-.notes::placeholder { color: var(--o-faint); }
+.notes::placeholder { color: var(--o-muted); }
 
 .svc { display: grid; grid-template-columns: 6px 12ch 1fr; gap: 10px; align-items: center; padding: 1px 0; }
 .svc-name { color: var(--o-bright); }

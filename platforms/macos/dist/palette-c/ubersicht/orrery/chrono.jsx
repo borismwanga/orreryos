@@ -63,7 +63,7 @@ function week(d) {   // ISO week
 }
 const doy = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
 
-const Row = ({ k, c, children }) => <div><span style={ { color: '#666666' } }>{k.padEnd(13)}</span><span style={ { color: c } }>{children}</span></div>;
+const Row = ({ k, c, children }) => <div><span style={ { color: '#858585' } }>{k.padEnd(13)}</span><span style={ { color: c } }>{children}</span></div>;
 
 export const render = ({ now, w, at, clock }) => {
   const d = new Date(now);
@@ -72,21 +72,21 @@ export const render = ({ now, w, at, clock }) => {
   const f = i => (w ? w[i] : '--');
   return (
     <div>
-      <div style={ { color: '#666666' } }>// CHRONO.__HOST__</div>
-      <div style={ { color: '#888888' } }>──────────────────────────────</div>
+      <div style={ { color: '#858585' } }>// CHRONO.__HOST__</div>
+      <div style={ { color: '#929292' } }>──────────────────────────────</div>
       <div style={ { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' } }>
         <span style={ { color: '#7dabca', fontSize: '38px', lineHeight: '1.15' } }>{two(clock === '12h' ? (d.getHours() % 12 || 12) : d.getHours())}:{two(d.getMinutes())}</span>
-        <span style={ { color: '#888888', fontSize: '13px' } }>{two(d.getSeconds())}{clock === '12h' ? (d.getHours() < 12 ? ' AM' : ' PM') : ''}</span>
+        <span style={ { color: '#929292', fontSize: '13px' } }>{two(d.getSeconds())}{clock === '12h' ? (d.getHours() < 12 ? ' AM' : ' PM') : ''}</span>
       </div>
       <div>{DAYS[d.getDay()]}, {two(d.getDate())} {MONTHS[d.getMonth()]} {d.getFullYear()}</div>
-      <div style={ { color: '#666666' } }>WK.{two(week(d))} · DOY.{String(doy(d)).padStart(3, '0')} · {tz}</div>
-      <div style={ { color: '#888888' } }>──────────────────────────────</div>
+      <div style={ { color: '#858585' } }>WK.{two(week(d))} · DOY.{String(doy(d)).padStart(3, '0')} · {tz}</div>
+      <div style={ { color: '#929292' } }>──────────────────────────────</div>
       <Row k="LOCATION" c="#cccccc">{f(0)}</Row>
       <Row k="CONDITIONS" c="#cccccc">{f(1)}</Row>
       <Row k="TEMP" c="#ffffff">{f(2)}</Row>
       <Row k="WIND" c="#aaaaaa">{f(3)}</Row>
       <Row k="HUMIDITY" c="#aaaaaa">{f(4)}</Row>
-      <div style={ { color: '#666666' } }>SRC — WTTR.IN · {!w ? 'NO READING' : age > 45 ? `STALE ${age}M` : 'LIVE'}</div>
+      <div style={ { color: '#858585' } }>SRC — WTTR.IN · {!w ? 'NO READING' : age > 45 ? `STALE ${age}M` : 'LIVE'}</div>
     </div>
   );
 };

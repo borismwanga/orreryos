@@ -58,12 +58,12 @@ export const render = ({ v, rx, tx }) => {
       <Row k="NET.RX">{rx === null ? '--' : `${bytes(rx)}/S`}</Row>
       <Row k="NET.TX">{tx === null ? '--' : `${bytes(tx)}/S`}</Row>
       <Row k="WIFI.SSID">{has('ssid') && v.ssid !== '<redacted>' ? v.ssid : '--'}</Row>
-      <Row k="BATT">{has('batt') ? <span>{v.batt} <span style={ { color: '#56636f' } }>{(v.bstate || '').toUpperCase()}</span></span> : 'AC'}</Row>
+      <Row k="BATT">{has('batt') ? <span>{v.batt} <span style={ { color: '#79838d' } }>{(v.bstate || '').toUpperCase()}</span></span> : 'AC'}</Row>
       <Row k="UPTIME">{has('boot') ? dur(+v.now - +v.boot) : '--'}</Row>
       <Row k="MACOS">{v.os || '--'}</Row>
       <Row k="KERNEL">{has('kernel') ? `DARWIN ${v.kernel}` : '--'}</Row>
       <div style={ { color: '#87919a' } }>────────────</div>
-      <div style={ { color: '#56636f' } }>CONNECTED — {v.node || '--'}</div>
+      <div style={ { color: '#79838d' } }>CONNECTED — {v.node || '--'}</div>
     </div>
   );
 };

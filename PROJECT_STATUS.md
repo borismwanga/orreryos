@@ -144,7 +144,12 @@ Phase 8 — Integration & polish (V1.1):
   the Fitbit Air through the Google Health API v4, plans from a local `plan.json`. Waiting for the inputs below.
   See the roadmap, Phase 8.
 - Installers: one entry point per OS, the same questions everywhere.
-- Accessibility: text contrast ≥ 4.5:1 in all palettes (a checker in the build), reduced motion everywhere.
+- ~~Accessibility (V1.1 step 4)~~ done 2026-12-23: the token build checks every palette, dark and light (text roles
+  ≥ 4.5:1 on bg and surface, state dots ≥ 3:1, text on the accent ≥ 4.5:1) and stops on a failure. Fixed to pass:
+  muted A #666666→#7D7D7D, B #56636F→#79838D, C #858585 (with C's link #8A8A8A and header #929292 one step up);
+  placeholders use muted (faint is for inactive things). Reduced motion: the web pages and Ariel (prefers-reduced-
+  motion), Windows (Animation effects off → Motion.inc: the moving skins drawn once; Rainmeter 11.4 % → 4.2 % of a
+  core on Earth), macOS (Reduce Motion pauses the moving wallpaper), Linux (animation speed Instant pauses it).
 - Performance pass (panels, moving wallpapers), then release V10.
 
 ## Inputs needed from owner

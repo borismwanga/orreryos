@@ -56,6 +56,28 @@ function flat(id, mode = 'dark') {
 const PAL = Object.fromEntries(IDS.map(id => [id, flat(id)]));
 const PAL_LIGHT = Object.fromEntries(IDS.map(id => [id, flat(id, 'light')]));
 
+// ── contrast (V1.1 step 4, WCAG 2): every palette, dark and light ───────────────────────────────────────────
+// Text roles ≥ 4.5:1 on both grounds (bg, surface); state dots (ok) ≥ 3:1; text on an accent fill ≥ 4.5:1.
+// faint and disabled are for inactive things (an empty workspace, a disconnected source), which WCAG exempts;
+// readable text such as placeholders uses muted. A failure stops the build.
+{
+  const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const TEXT = ['muted', 'header', 'key', 'link', 'value2', 'text', 'bright', 'accent', 'orbitLabel', 'orbitLabelBright', 'warn', 'danger'];
+  const fails = [];
+  for (const [set, mode] of [[PAL, 'dark'], [PAL_LIGHT, 'light']]) for (const id of IDS) {
+    const t = set[id];
+    for (const g of ['bg', 'surface']) {
+      for (const k of TEXT) if (ratio(t[k], t[g]) < 4.5) fails.push(`${id} ${mode}: ${k} ${t[k]} on ${g} ${t[g]} = ${ratio(t[k], t[g]).toFixed(2)}`);
+      if (ratio(t.ok, t[g]) < 3) fails.push(`${id} ${mode}: ok ${t.ok} on ${g} = ${ratio(t.ok, t[g]).toFixed(2)} (needs 3)`);
+    }
+    if (ratio(t.accentInk, t.accent) < 4.5) fails.push(`${id} ${mode}: accentInk on accent = ${ratio(t.accentInk, t.accent).toFixed(2)}`);
+  }
+  if (fails.length) { console.error(`contrast below WCAG AA:\n  ${fails.join('\n  ')}`); process.exit(1); }
+  console.log(`contrast: ${IDS.length * 2} palettes, every text role >= 4.5:1 on bg and surface`);
+}
+
 // ── colour formats ───────────────────────────────────────────────────────────
 
 function rgba(c) {

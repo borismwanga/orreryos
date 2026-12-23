@@ -13,6 +13,7 @@ import QtQuick
 import org.kde.plasma.plasma5support as P5Support
 import QtQuick.Shapes
 import org.kde.plasma.plasmoid
+import org.kde.kirigami as Kirigami
 import "engine.js" as Engine
 
 WallpaperItem {
@@ -63,11 +64,13 @@ WallpaperItem {
         connectedSources: ["AC Adapter"]
     }
     readonly property bool onAC: !power.data["AC Adapter"] || power.data["AC Adapter"]["Plugged in"] !== false
+    // reduced motion: System Settings → Animation speed set to Instant makes every Kirigami duration 0
+    readonly property bool still: Kirigami.Units.longDuration === 0
     property real pausedFor: 0               // simulated days skipped while on battery, so it resumes where it stopped
 
     // 10 fps is smooth at these speeds (Mercury moves ~1 px per frame on a 1080p screen); still on battery or hidden
     Timer {
-        interval: 100; repeat: true; running: root.visible && root.onAC
+        interval: 100; repeat: true; running: root.visible && root.onAC && !root.still
         property real last: Date.now()
         onRunningChanged: if (running) root.pausedFor += (Date.now() - last) / 1000 * root.daysPerSecond; else last = Date.now()
         onTriggered: root.days = (root.t0 - root.j2000) / 86400000 + (Date.now() - root.t0) / 1000 * root.daysPerSecond - root.pausedFor
@@ -79,7 +82,7 @@ WallpaperItem {
         visible: root.mode === "mark"
         property int frame: 0
         Timer {   // one turn in 48 frames, every 8 s; still on battery or when hidden, like the others
-            interval: 160; repeat: true; running: parent.visible && root.visible && root.onAC
+            interval: 160; repeat: true; running: parent.visible && root.visible && root.onAC && !root.still
             onTriggered: parent.frame = (parent.frame + 1) % 48
         }
         Image {
@@ -333,14 +336,15 @@ WallpaperItem {
         spacing: 4 * root.u
         Text {
             anchors.right: parent.right
-            text: "// ORRERY OS V1 — " + (root.mode === "engine" ? "ENGINE" : "ORBIT"); color: "#888888"
+            text: "// ORRERY OS V1 — " + (root.mode === "engine" ? "ENGINE" : "ORBIT"); color: "#929292"
             font.family: "OpenMono Nerd"; font.pixelSize: Math.round(12 * root.u)
         }
         Text {
             anchors.right: parent.right
             text: new Date(root.j2000 + root.days * 86400000).toISOString().slice(0, 10)
-                  + (root.onAC ? " · TIME-LAPSE · 1 YEAR = 4 MIN" : " · TIME-LAPSE PAUSED ON BATTERY")
-            color: "#666666"
+                  + (root.still ? " · TIME-LAPSE PAUSED · REDUCED MOTION"
+                     : root.onAC ? " · TIME-LAPSE · 1 YEAR = 4 MIN" : " · TIME-LAPSE PAUSED ON BATTERY")
+            color: "#858585"
             font.family: "OpenMono Nerd"; font.pixelSize: Math.round(12 * root.u)
         }
     }

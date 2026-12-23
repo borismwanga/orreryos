@@ -23,10 +23,10 @@ export const render = ({ output, error }) => {
     <div>
       <div style={ { color: '#87919a' } }>// PROCS.__HOST__ — RANKED.BY.CPU</div>
       <div style={ { color: '#87919a' } }>──────────────────────────────</div>
-      <div style={ { color: '#56636f' } }>NAME              CPU%   MEM%</div>
-      {error ? <div style={ { color: '#56636f' } }>NO.SIGNAL — ps</div> : rows.map((r, i) => <div key={i}>{r}</div>)}
+      <div style={ { color: '#79838d' } }>NAME              CPU%   MEM%</div>
+      {error ? <div style={ { color: '#79838d' } }>NO.SIGNAL — ps</div> : rows.map((r, i) => <div key={i}>{r}</div>)}
       <div style={ { color: '#87919a' } }>──────────────────────────────</div>
-      <div style={ { color: '#56636f' } }>PROCESSES — {count || '--'} ACTIVE</div>
+      <div style={ { color: '#79838d' } }>PROCESSES — {count || '--'} ACTIVE</div>
     </div>
   );
 };

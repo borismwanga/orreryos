@@ -38,7 +38,7 @@ Rectangle {
         spacing: root.u * 0.7
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            color: "#888888"; font.family: "OpenMono Nerd"; font.pixelSize: root.u; font.letterSpacing: 2
+            color: "#929292"; font.family: "OpenMono Nerd"; font.pixelSize: root.u; font.letterSpacing: 2
             text: "// SESSION.__HOST__ — " + (root.stage >= 6 ? "READY" : "LOADING")
         }
         Rectangle {   // the rule fills with the startup stages

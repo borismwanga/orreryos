@@ -14,11 +14,32 @@
 
   orrery-mode.ps1            the mode install.ps1 chose (auto: Windows' app mode)
   orrery-mode.ps1 -Mode light
+  orrery-mode.ps1 -Motion    only reduced motion: Motion.inc from Windows' Animation effects, the moving skins
+                             refreshed if it changed (the Mode skin asks at load and every 5 min)
 #>
-param([ValidateSet('', 'dark', 'light')] [string] $Mode = '')
+param([ValidateSet('', 'dark', 'light')] [string] $Mode = '', [switch] $Motion)
 
 $State = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cfg = Get-Content (Join-Path $State 'mode.json') -Raw | ConvertFrom-Json
+
+# ── reduced motion: Settings → Accessibility → Visual effects → Animation effects (SPI_GETCLIENTAREAANIMATION) ──
+Add-Type -Namespace OrreryMode -Name Spi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(int a, int b, ref bool c, int d);'
+$anim = $true; [void][OrreryMode.Spi]::SystemParametersInfo(0x1042, 0, [ref]$anim, 0)
+$motionInc = Join-Path $cfg.skins '@Resources\Motion.inc'
+$still = if ($anim) { 0 } else { 1 }
+$was = if (Test-Path $motionInc) { (Get-Content $motionInc | Select-String '^Still=(\d)').Matches.Groups[1].Value } else { '' }
+# the moving skins' update rates (ms) come with it: -1 draws them once, so a still wallpaper costs nothing
+$rates = if ($still) { '-1', '-1', '-1' } else { '100', '160', '250' }
+if ("$was" -ne "$still") {
+  [IO.File]::WriteAllText($motionInc, "[Variables]`r`nStill=$still`r`nRate3D=$($rates[0])`r`nRateTurn=$($rates[1])`r`nRateBackdrop=$($rates[2])`r`n", [Text.Encoding]::Unicode)
+}
+if ($Motion) {
+  if ("$was" -ne "$still" -and (Get-Process Rainmeter -ErrorAction SilentlyContinue)) {
+    foreach ($c in 'Orrery\Moving3D', 'Orrery\MarkTurn', 'Orrery\Backdrop') { & $cfg.rainmeter '!Refresh' $c }
+  }
+  Write-Output "orrery motion: $(if ($still) { 'reduced' } else { 'on' })"
+  return
+}
 # $Mode only takes dark or light: the mode to show goes in $now
 $now = if ($Mode) { $Mode } else { $cfg.mode }
 if ($now -eq 'auto') {

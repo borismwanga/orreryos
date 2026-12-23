@@ -7,14 +7,15 @@
 //   mark    the 3D ARM mark turning slowly (48 Engine renders in turn/, engine/turntable.mjs), 6 frames a second.
 // Both start from today's real positions (mean longitudes) and run as a time-lapse, 1 year = 4 min; the caption
 // shows the simulated date, so it never passes for live data. Earth carries the accent (D13).
-// On battery everything stands still (as on Linux): nothing changes, so WebKit repaints nothing.
+// On battery everything stands still (as on Linux): nothing changes, so WebKit repaints nothing. The same with
+// Reduce Motion on (System Settings → Accessibility → Display), which WebKit reports as prefers-reduced-motion.
 const MODE = '__MODE__';
 import { run } from 'uebersicht';
 
 // mains power or battery, checked once a minute (pmset)
 let lastPower = 0;
 export const command = dispatch => {
-  dispatch({ type: 'TICK', now: Date.now() });
+  dispatch({ type: 'TICK', now: Date.now(), still: matchMedia('(prefers-reduced-motion: reduce)').matches });
   if (Date.now() - lastPower > 60000) {
     lastPower = Date.now();
     run('pmset -g ps | head -1').then(out => dispatch({ type: 'POWER', ac: !/Battery Power/.test(out) })).catch(() => {});
@@ -30,7 +31,7 @@ const daysAt = now => DAYS0 + (now - T0) / 1000 / SECONDS_PER_YEAR * YEAR;
 const norm = d => ((d % 360) + 360) % 360;
 const C = {
   ground: '#121518', bright: '#ffffff', signal: '#7dabca', label: '#a8a8a8', labelB: '#d9d9d9',
-  header: '#888888', muted: '#666666',
+  header: '#929292', muted: '#858585',
   faint: 'rgba(255, 255, 255, 0.06)', dim: 'rgba(255, 255, 255, 0.12)',
   mid: 'rgba(255, 255, 255, 0.35)', hi: 'rgba(255, 255, 255, 0.95)',
 };
@@ -115,12 +116,12 @@ function flatScene(W, H, days) {
   ];
 }
 
-export const initialState = { now: T0, frame: 0, ac: true, paused: 0 };
+export const initialState = { now: T0, frame: 0, ac: true, still: false, paused: 0 };
 export const updateState = (e, s) => {
   if (e.type === 'POWER') return { ...s, ac: e.ac };
   if (e.type !== 'TICK') return s;
-  if (!s.ac) return { ...s, now: e.now, paused: s.paused + (e.now - s.now) };
-  return { ...s, now: e.now, frame: (s.frame + 1) % 48 };
+  if (!s.ac || e.still) return { ...s, now: e.now, still: e.still, paused: s.paused + (e.now - s.now) };
+  return { ...s, now: e.now, still: false, frame: (s.frame + 1) % 48 };
 };
 
 // the turning mark: all 48 frames stacked (loaded once), only the current one shown
@@ -136,7 +137,7 @@ function markScene(W, H, frame) {
   );
 }
 
-export const render = ({ now, frame, ac, paused }) => {
+export const render = ({ now, frame, ac, still, paused }) => {
   const W = window.innerWidth, H = window.innerHeight, days = daysAt(now - paused);
   if (MODE === 'mark') return markScene(W, H, frame);   // the logo is not data: no time-lapse caption
   const u = Math.min(W, H) / 1440, m = 40 * u * (MODE === 'engine' ? 1 : 1.4);
@@ -146,7 +147,7 @@ export const render = ({ now, frame, ac, paused }) => {
       {MODE === 'engine' && typeof D !== 'undefined' && D ? engineScene(days, W, H) : flatScene(W, H, days)}
       {/* bottom right: CHRONO has the bottom left, and the ORBIT panel is left out with a moving wallpaper */}
       <text x={W - m} y={H - m - 18 * u} textAnchor="end" fontSize={12 * u} fill={C.header} letterSpacing="0.04em">// ORRERY OS V1 — {MODE === 'engine' ? 'ENGINE' : 'ORBIT'}</text>
-      <text x={W - m} y={H - m} textAnchor="end" fontSize={12 * u} fill={C.muted} letterSpacing="0.04em">{date} · {ac ? 'TIME-LAPSE · 1 YEAR = 4 MIN' : 'TIME-LAPSE PAUSED ON BATTERY'}</text>
+      <text x={W - m} y={H - m} textAnchor="end" fontSize={12 * u} fill={C.muted} letterSpacing="0.04em">{date} · {still ? 'TIME-LAPSE PAUSED · REDUCED MOTION' : ac ? 'TIME-LAPSE · 1 YEAR = 4 MIN' : 'TIME-LAPSE PAUSED ON BATTERY'}</text>
     </svg>
   );
 };

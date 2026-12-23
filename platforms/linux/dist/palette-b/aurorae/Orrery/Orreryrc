@@ -1,7 +1,7 @@
 # Orrery window decoration (Aurorae): no title bar, a 1 px frame. GENERATED from design-system tokens.
 [General]
 ActiveTextColor=229,233,236
-InactiveTextColor=86,99,111
+InactiveTextColor=121,131,141
 Animation=0
 TitleAlignment=Center
 TitleVerticalAlignment=Center

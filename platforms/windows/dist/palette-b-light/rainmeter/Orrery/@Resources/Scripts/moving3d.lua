@@ -7,7 +7,7 @@
 local J2000 = 946728000            -- 2000-01-01 12:00 UTC
 local DAYS_PER_SECOND = 365.256 / 240
 local SLOTS = 14                   -- Shape options in gBodies (unused ones are cleared)
-local D, P, K, OX, OY, U, days0, tick, dt, col
+local D, P, K, OX, OY, U, days0, tick, dt, col, still, drawn
 
 function Initialize()
   D = dofile(SKIN:GetVariable('@') .. 'Moving3D-data.lua')
@@ -17,6 +17,8 @@ function Initialize()
   U = D.label / 12 * K                       -- one engine unit on screen (labels and gaps follow it)
   days0 = (os.time() - J2000) / 86400
   tick, dt = 0, tonumber(SKIN:GetVariable('Tick')) / 1000
+  -- reduced motion (Motion.inc, written by orrery-mode.ps1 from Windows' Animation effects): today's positions, still
+  still = SKIN:GetVariable('Still') == '1'
   col = { line = SKIN:GetVariable('Bright'), signal = SKIN:GetVariable('Accent'), ground = SKIN:GetVariable('Bg') }
   -- caption, bottom right (CHRONO has the bottom left, and the ORBIT panel is left out with a moving wallpaper);
   -- wallpaper units: min(W, H) / 1440. The meters are right-aligned (StringAlign=Right)
@@ -70,6 +72,10 @@ local function split(pts, wc)
 end
 
 function Update()
+  if still then
+    if drawn then return end
+    drawn = true
+  end
   tick = tick + 1
   local days = days0 + tick * dt * DAYS_PER_SECOND
   local bodies = {}
@@ -128,6 +134,7 @@ function Update()
     SKIN:Bang('!SetOption', 'gBodies', i == 1 and 'Shape' or 'Shape' .. i, shapes[i] or 'Rectangle 0,0,0,0 | StrokeWidth 0')
   end
   for name, def in pairs(paths) do SKIN:Bang('!SetOption', 'gBodies', name, def) end
-  SKIN:Bang('!SetOption', 'lCaption2', 'Text', os.date('!%Y-%m-%d', math.floor(J2000 + days * 86400)) .. ' · TIME-LAPSE · 1 YEAR = 4 MIN')
+  SKIN:Bang('!SetOption', 'lCaption2', 'Text', os.date('!%Y-%m-%d', math.floor(J2000 + days * 86400)) ..
+    (still and ' · TIME-LAPSE PAUSED · REDUCED MOTION' or ' · TIME-LAPSE · 1 YEAR = 4 MIN'))
   return days
 end

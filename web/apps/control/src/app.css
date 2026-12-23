@@ -94,6 +94,6 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--o-accent); 
 .settings input { font: inherit; color: var(--o-bright); background: none; border: none; border-bottom: 1px solid var(--o-line);
   padding: 2px 0; min-width: 0; width: 100%; }
 .settings input:focus { border-bottom-color: var(--o-accent); outline: none; }
-.settings input::placeholder { color: var(--o-faint); }
+.settings input::placeholder { color: var(--o-muted); }
 .set-save { font: inherit; color: var(--o-accent); background: none; border: 1px solid var(--o-accent); padding: 2px 10px; cursor: pointer; }
 .set-save:hover { background: var(--o-highlight); }
