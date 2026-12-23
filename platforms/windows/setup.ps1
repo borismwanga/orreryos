@@ -133,11 +133,12 @@ if (-not $Wallpaper) {
   $Wallpaper = @{ '1' = 'flat'; '2' = 'orrery'; '3' = 'engine'; '4' = 'mark'; '5' = 'keep' }[$c]
 }
 Line ' OK ' 'WALLPAPER' $Wallpaper.ToUpper()
-if ($Wallpaper -notin 'flat', 'orrery', 'engine') { $Moving = 'no' }
+if ($Wallpaper -notin 'flat', 'orrery', 'engine', 'mark') { $Moving = 'no' }
 if (-not $Moving) {
-  $what = @{ engine = 'the planets travel along the 3D orbits'; orrery = 'the 2D orrery turns'; flat = 'a 2D orrery turns on the ground colour' }[$Wallpaper]
-  Write-Host "  The wallpaper can move on the main screen: $what (time-lapse, 1 year = 4 min)." -ForegroundColor DarkGray
-  Write-Host "  The other screens then show the ground colour, and the ORBIT panel is left out (it shows the same thing)." -ForegroundColor DarkGray
+  $what = @{ engine = 'the planets travel along the 3D orbits (time-lapse, 1 year = 4 min)'; orrery = 'the 2D orrery turns (time-lapse, 1 year = 4 min)'
+            flat = 'a 2D orrery turns on the ground colour (time-lapse, 1 year = 4 min)'; mark = 'the 3D mark turns slowly' }[$Wallpaper]
+  Write-Host "  The wallpaper can move on the main screen: $what." -ForegroundColor DarkGray
+  Write-Host "  The other screens then show the ground colour$(if ($Wallpaper -ne 'mark') { ', and the ORBIT panel is left out (it shows the same thing)' })." -ForegroundColor DarkGray
   do { $c = (Ask 'Make it move? Y or N' 'N').ToUpper() } until ($c -in 'Y', 'N')
   $Moving = @{ 'Y' = 'yes'; 'N' = 'no' }[$c]
 }

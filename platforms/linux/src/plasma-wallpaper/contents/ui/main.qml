@@ -1,6 +1,7 @@
 // Orrery OS — moving orrery wallpaper for Plasma 6 (palette {{palette|upper}}). GENERATED from design-system tokens.
 // Installed by setup.sh --moving, which sets the mode:
 //   orrery  the ORBIT panel's drawing (conky/orbital.lua) at full size, like the Windows Backdrop
+//   mark    the 3D ARM mark turning slowly over the ground (48 Engine renders, engine/turntable.mjs), 6 frames a second
 //   engine  the 3D orrery: the engine's still layer (orbits and the Sun, engine/wallpapers.mjs --moving) with the
 //           planets, the Moon and Saturn's ring drawn live through the engine camera's projection (engine.js),
 //           like the Windows skin Orrery\Moving3D
@@ -72,10 +73,32 @@ WallpaperItem {
         onTriggered: root.days = (root.t0 - root.j2000) / 86400000 + (Date.now() - root.t0) / 1000 * root.daysPerSecond - root.pausedFor
     }
 
+    // ── mark: the logo turning ──────────────────────────────────────────────
+    Item {
+        anchors.fill: parent
+        visible: root.mode === "mark"
+        property int frame: 0
+        Timer {   // one turn in 48 frames, every 8 s; still on battery or when hidden, like the others
+            interval: 160; repeat: true; running: parent.visible && root.visible && root.onAC
+            onTriggered: parent.frame = (parent.frame + 1) % 48
+        }
+        Image {
+            // a square of 55 % of the short side, centred like the still mark wallpaper
+            readonly property real side: Math.min(root.width, root.height) * 0.55
+            width: side; height: side
+            x: (root.width - side) / 2
+            y: root.height * (root.height > root.width ? 0.6 : 0.56) - side / 2
+            sourceSize: Qt.size(side, side)   // decoded at display size, one frame at a time
+            cache: false
+            smooth: true
+            source: parent.visible ? "../images/turn/frame-" + (parent.frame < 10 ? "0" : "") + parent.frame + ".png" : ""
+        }
+    }
+
     // ── 2D ──────────────────────────────────────────────────────────────────
     Item {
         anchors.fill: parent
-        visible: root.mode !== "engine"
+        visible: root.mode === "orrery"
 
         // still parts: frame ring with ticks, dashed orbits, the Sun's rings
         Canvas {
@@ -304,6 +327,7 @@ WallpaperItem {
 
     // caption, bottom right: CHRONO has the bottom left, and the ORBIT panel is left out with a moving wallpaper
     Column {
+        visible: root.mode !== "mark"     // the logo is not data: no time-lapse caption
         anchors.right: parent.right; anchors.rightMargin: 40 * root.u
         anchors.bottom: parent.bottom; anchors.bottomMargin: 40 * root.u
         spacing: 4 * root.u

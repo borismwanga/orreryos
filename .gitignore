@@ -16,3 +16,7 @@ server/control/bin/
 server/control/inventory.json
 __pycache__/
 *.pyc
+
+# engine: per-angle intermediates of the boot splash and the moving mark (the frames themselves are in assets/ and platforms/)
+engine/out/plymouth/
+engine/out/turntable/

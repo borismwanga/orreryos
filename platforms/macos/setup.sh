@@ -200,16 +200,21 @@ if [ "$YES" = 0 ] && [ -t 0 ]; then
   echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
   echo "             mark (3D ARM logo) · keep"
   ask WALL "Wallpaper?" "flat|orrery|engine|mark|keep"
-  if printf '%s' "$WALL" | grep -qE '^(flat|orrery|engine)$'; then
-    if [ "$WALL" = engine ]; then what='the planets travel along the 3D orbits'; else what='the 2D orrery turns'; fi
-    echo "  It can move: $what (time-lapse, 1 year = 4 min). The ORBIT panel is then left out."
+  if printf '%s' "$WALL" | grep -qE '^(flat|orrery|engine|mark)$'; then
+    case "$WALL" in
+      engine) what='the planets travel along the 3D orbits (time-lapse, 1 year = 4 min); the ORBIT panel is then left out' ;;
+      mark)   what='the 3D mark turns slowly' ;;
+      *)      what='the 2D orrery turns (time-lapse, 1 year = 4 min); the ORBIT panel is then left out' ;;
+    esac
+    echo "  It can move: $what."
     MV=$( [ "${MOVING:-${prev_moving:-0}}" = 1 ] && echo y || echo n ); ask MV "Make it move? (y/n)" "y|n"
     [ "$MV" = y ] && MOVING=1 || MOVING=0
   fi
 fi
 MOVING="${MOVING:-${prev_moving:-0}}"
-if [ "$MOVING" = 1 ] && ! printf '%s' "$WALL" | grep -qE '^(flat|orrery|engine)$'; then info "--moving works with flat, orrery or engine: $WALL stays still"; MOVING=0; fi
-ORBIT=1; [ "$MOVING" = 1 ] && [ "$KEEP_ORBIT" = 0 ] && ORBIT=0
+if [ "$MOVING" = 1 ] && [ "$WALL" = keep ]; then info "--moving needs an Orrery wallpaper: keep stays as it is"; MOVING=0; fi
+# a moving orrery shows what ORBIT shows; the turning mark doesn't, so ORBIT stays with it
+ORBIT=1; [ "$MOVING" = 1 ] && [ "$KEEP_ORBIT" = 0 ] && [ "$WALL" != mark ] && ORBIT=0
 printf '%s' "$PALETTE" | grep -qE '^(a|b|c)$' || die "palette must be a, b or c"
 printf '%s' "$WALL" | grep -qE '^(flat|orrery|engine|mark|keep)$' || die "wallpaper must be flat, orrery, engine, mark or keep"
 DIST="$HERE/dist/palette-$PALETTE"
@@ -238,13 +243,19 @@ elif [ -e "$UB_WIDGETS/orrery/orbit.jsx" ]; then record_file "$UB_WIDGETS/orrery
 M="$UB_WIDGETS/orrery/moving.jsx"
 if [ "$MOVING" = 1 ]; then
   # the moving wallpaper's live layer, with the engine data (projection, planets) above the template
-  mode=$( [ "$WALL" = engine ] && echo engine || echo orrery )
+  case "$WALL" in engine) mode=engine ;; mark) mode=mark ;; *) mode=orrery ;; esac
   J="$REPO/assets/wallpapers/engine/orrery3d-moving-3840x2160.json"
   [ "$mode" = orrery ] || [ -f "$J" ] || die "missing $J (node engine/wallpapers.mjs --moving)"
   record_file "$M"
   if [ "$DRY" = 1 ]; then echo "  DRY  write $M ($mode)"; else
     { if [ "$mode" = engine ]; then printf 'const D = '; cat "$J"; printf ';\n'; else printf 'const D = null;\n'; fi
       sed "s/__MODE__/$mode/" "$DIST/ubersicht/orrery/moving.jsx"; } > "$M"
+  fi
+  if [ "$mode" = mark ]; then
+    T="$REPO/assets/wallpapers/engine/mark-turn/$PALETTE"
+    [ -f "$T/frame-47.png" ] || die "missing $T (node engine/turntable.mjs)"
+    record_file "$UB_WIDGETS/orrery/turn"; run rm -rf "$UB_WIDGETS/orrery/turn"; run mkdir -p "$UB_WIDGETS/orrery/turn"
+    run cp "$T"/frame-*.png "$UB_WIDGETS/orrery/turn/"
   fi
 elif [ -e "$M" ]; then record_file "$M"; run rm -f "$M"; fi
 put_raw_text() { record_file "$2"; run mkdir -p "$(dirname "$2")"; if [ "$DRY" = 1 ]; then echo "  DRY  write $2"; else printf '%s\n' "$1" > "$2"; fi; }
@@ -361,7 +372,7 @@ else
   if [ "$MOVING" = 1 ]; then
     gdest="$STATE/wallpaper-ground-$PALETTE.png"; record_file "$gdest"; run cp "$ground" "$gdest"
     wall_set "$dest" "$gdest"
-    ok "wallpaper: $WALL, moving on the main screen ($( [ "$WALL" = engine ] && echo '3D' || echo '2D')), the ground on other screens"
+    ok "wallpaper: $WALL, moving on the main screen ($(case "$WALL" in engine) echo '3D orrery' ;; mark) echo 'the mark turning' ;; *) echo '2D orrery' ;; esac)), the ground on other screens"
   else
     wall_set "$dest"
     ok "wallpaper: $WALL ($(basename "$img")) on every screen (current Space)"

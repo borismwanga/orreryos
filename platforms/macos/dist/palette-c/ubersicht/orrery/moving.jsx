@@ -4,12 +4,13 @@
 //           the planets, the Moon and Saturn's ring through the engine camera's projection, like the Windows skin
 //           Moving3D and the Plasma plugin. Re-rendered 10 times a second.
 //   orrery  the 2D orrery (the ORBIT panel's drawing at full size), turned by CSS animation.
+//   mark    the 3D ARM mark turning slowly (48 Engine renders in turn/, engine/turntable.mjs), 6 frames a second.
 // Both start from today's real positions (mean longitudes) and run as a time-lapse, 1 year = 4 min; the caption
 // shows the simulated date, so it never passes for live data. Earth carries the accent (D13).
 const MODE = '__MODE__';
 
 export const command = dispatch => dispatch({ type: 'TICK', now: Date.now() });
-export const refreshFrequency = MODE === 'engine' ? 100 : 1000;
+export const refreshFrequency = MODE === 'engine' ? 100 : MODE === 'mark' ? 160 : 1000;
 export const className = `top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1;
   font-family: 'JetBrains Mono', ui-monospace, monospace;`;
 
@@ -119,11 +120,25 @@ function flatScene(W, H) {
   ];
 }
 
-export const initialState = { now: T0 };
-export const updateState = (e, s) => (e.type === 'TICK' ? { now: e.now } : s);
+export const initialState = { now: T0, frame: 0 };
+export const updateState = (e, s) => (e.type === 'TICK' ? { now: e.now, frame: (s.frame + 1) % 48 } : s);
 
-export const render = ({ now }) => {
+// the turning mark: all 48 frames stacked (loaded once), only the current one shown
+function markScene(W, H, frame) {
+  const side = Math.min(W, H) * 0.55, y = H * (H > W ? 0.6 : 0.56) - side / 2;
+  return (
+    <div style={ { position: 'absolute', left: (W - side) / 2, top: y, width: side, height: side } }>
+      {Array.from({ length: 48 }, (_, i) => (
+        <img key={i} src={`orrery/turn/frame-${String(i).padStart(2, '0')}.png`}
+             style={ { position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: i === frame ? 1 : 0 } } />
+      ))}
+    </div>
+  );
+}
+
+export const render = ({ now, frame }) => {
   const W = window.innerWidth, H = window.innerHeight, days = daysAt(now);
+  if (MODE === 'mark') return markScene(W, H, frame);   // the logo is not data: no time-lapse caption
   const u = Math.min(W, H) / 1440, m = 40 * u * (MODE === 'engine' ? 1 : 1.4);
   const date = new Date(J2000 + days * 86400000).toISOString().slice(0, 10);
   return (

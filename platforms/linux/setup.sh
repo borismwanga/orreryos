@@ -10,7 +10,8 @@
 #
 # Wallpaper: flat (palette ground) · orrery (2D, real planet positions) · engine (3D orrery) · mark (3D ARM logo) · keep.
 # --moving makes it move (a Plasma wallpaper plugin): engine → the planets travel along the 3D orbits; orrery or
-# flat → the 2D orrery turns. The ORBIT panel is then left out (it shows the same thing); --keep-orbit keeps it.
+# flat → the 2D orrery turns; mark → the 3D mark turns. With a moving orrery the ORBIT panel is left out (it shows
+# the same thing); --keep-orbit keeps it.
 # (--wallpaper moving is short for --wallpaper flat --moving.)
 # State and backups: ~/.config/orrery/ (manifest of every file written, previous settings, backups).
 set -euo pipefail
@@ -237,17 +238,20 @@ if (( ! YES )) && [[ -t 0 ]]; then
   echo "  Wallpaper: flat (palette ground) · orrery (2D, today's planet positions) · engine (3D orrery) ·"
   echo "             mark (3D ARM logo) · keep"
   ask WALL "Wallpaper?" "flat|orrery|engine|mark|keep"
-  if [[ "$WALL" =~ ^(flat|orrery|engine)$ ]]; then
-    echo "  It can move: $( [[ "$WALL" == engine ]] && echo 'the planets travel along the 3D orbits' || echo 'the 2D orrery turns') (time-lapse, 1 year = 4 min)."
-    echo "  The ORBIT panel is then left out (it shows the same thing)."
+  if [[ "$WALL" =~ ^(flat|orrery|engine|mark)$ ]]; then
+    case "$WALL" in
+      engine) echo "  It can move: the planets travel along the 3D orbits (time-lapse, 1 year = 4 min). The ORBIT panel is then left out." ;;
+      mark)   echo "  It can move: the 3D mark turns slowly." ;;
+      *)      echo "  It can move: the 2D orrery turns (time-lapse, 1 year = 4 min). The ORBIT panel is then left out." ;;
+    esac
     MV=$( (( MOVING )) && echo y || echo n ); ask MV "Make it move? (y/n)" "y|n"; [[ "$MV" == y ]] && MOVING=1 || MOVING=0
   fi
 fi
 [[ "$PALETTE" =~ ^(a|b|c)$ ]] || die "palette must be a, b or c"
 [[ "$WALL" =~ ^(flat|orrery|engine|mark|keep)$ ]] || die "wallpaper must be flat, orrery, engine, mark or keep"
-if (( MOVING )) && [[ ! "$WALL" =~ ^(flat|orrery|engine)$ ]]; then info "--moving works with flat, orrery or engine: $WALL stays still"; MOVING=0; fi
-# the moving wallpaper already shows the ORBIT panel's orrery
-ORBIT=1; if (( MOVING && ! KEEP_ORBIT )); then ORBIT=0; fi
+if (( MOVING )) && [[ "$WALL" == keep ]]; then info "--moving needs an Orrery wallpaper: keep stays as it is"; MOVING=0; fi
+# a moving orrery already shows the ORBIT panel's orrery; the turning mark doesn't, so ORBIT stays with it
+ORBIT=1; if (( MOVING && ! KEEP_ORBIT )) && [[ "$WALL" != mark ]]; then ORBIT=0; fi
 RICE="$HERE/dist/palette-$PALETTE/rice"
 [[ -d "$RICE" ]] || die "missing $RICE (run: node design-system/build/build.mjs)"
 
@@ -432,8 +436,14 @@ else
     # a Plasma wallpaper plugin (QML): also listed in System Settings → Wallpaper as "Orrery X (moving)"
     W="$HOME/.local/share/plasma/wallpapers/org.orreryos.orrery"
     put_dir "$HERE/dist/palette-$PALETTE/plasma-wallpaper" "$W"
-    mode=$( [[ "$WALL" == engine ]] && echo engine || echo orrery )
+    case "$WALL" in engine) mode=engine ;; mark) mode=mark ;; *) mode=orrery ;; esac
     run sed -i "s/__MODE__/$mode/" "$W/contents/ui/main.qml"
+    if [[ "$mode" == mark ]]; then
+      T="$REPO/assets/wallpapers/engine/mark-turn/$PALETTE"
+      [[ -f "$T/frame-47.png" ]] || die "missing $T (node engine/turntable.mjs)"
+      run mkdir -p "$W/contents/images/turn"
+      run cp "$T"/frame-*.png "$W/contents/images/turn/"
+    fi
     if [[ "$mode" == engine ]]; then
       # the still layer (orbits and the Sun) and the projection data, for landscape and portrait screens
       E="$REPO/assets/wallpapers/engine"

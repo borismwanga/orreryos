@@ -26,6 +26,7 @@ param(
   [ValidateSet('flat', 'orrery', 'engine', 'mark', 'keep')] [string] $Wallpaper = 'flat',
   # the wallpaper itself moves, on the main screen (the other screens get the palette ground):
   #   engine → the 3D orrery, its planets drawn live on the engine's orbits (Rainmeter skin Orrery\Moving3D)
+  #   mark → the 3D ARM mark turning slowly (Orrery\MarkTurn, frames from engine/turntable.mjs)
   #   orrery or flat → the 2D orrery (Orrery\Backdrop). The ORBIT panel is left out (it shows the same thing).
   [switch] $Moving,
   [switch] $Backdrop,    # older name for -Moving
@@ -49,9 +50,9 @@ param(
 )
 if ($NoWallpaper) { $Wallpaper = 'keep' }
 if ($Backdrop) { $Moving = $true }
-if ($Moving -and $Wallpaper -in 'mark', 'keep') { Write-Host "  ──  -Moving works with engine, orrery or flat: $Wallpaper stays still" -ForegroundColor Gray; $Moving = $false }
+if ($Moving -and $Wallpaper -eq 'keep') { Write-Host "  ──  -Moving needs an Orrery wallpaper: keep stays as it is" -ForegroundColor Gray; $Moving = $false }
 # which skin moves: the 3D live layer for engine, the 2D Backdrop otherwise
-$MovingSkin = if (-not $Moving) { $null } elseif ($Wallpaper -eq 'engine') { 'Orrery\Moving3D' } else { 'Orrery\Backdrop' }
+$MovingSkin = if (-not $Moving) { $null } elseif ($Wallpaper -eq 'engine') { 'Orrery\Moving3D' } elseif ($Wallpaper -eq 'mark') { 'Orrery\MarkTurn' } else { 'Orrery\Backdrop' }
 $ErrorActionPreference = 'Stop'
 
 # ── output in the Orrery grammar ─────────────────────────────────────────────
@@ -241,7 +242,8 @@ $pos = [ordered]@{
   'Orrery\Chrono' = @{ X = $left.Left + 30;     Y = $left.Bottom - 40;   AX = '0%';   AY = '100%' }
   'Orrery\Orbit'  = @{ X = $right.Right - 20;   Y = $right.Bottom - 20;  AX = '100%'; AY = '100%' }
 }
-if ($Moving -and -not $KeepOrbit) { $pos.Remove('Orrery\Orbit') }   # the moving wallpaper shows the same thing
+# the moving orrery shows what ORBIT shows; the turning mark doesn't, so ORBIT stays with it
+if ($Moving -and $Wallpaper -ne 'mark' -and -not $KeepOrbit) { $pos.Remove('Orrery\Orbit') }
 $b = $primary.Bounds
 if ($MovingSkin -eq 'Orrery\Moving3D') {
   # the engine data closest to the main screen (exact size if there is one); the image fills the screen like Windows'
@@ -265,6 +267,18 @@ if ($MovingSkin -eq 'Orrery\Moving3D') {
   $lua = 'return ' + ($json -replace '\[', '{' -replace '\]', '}' -replace '"(\w+)":', '$1=')
   [IO.File]::WriteAllText((Join-Path $skins '@Resources\Moving3D-data.lua'), $lua, (New-Object Text.UTF8Encoding($false)))
   $pos['Orrery\Moving3D'] = @{ X = $b.Left; Y = $b.Top; AX = '0%'; AY = '0%'; Order = -10 }
+}
+if ($MovingSkin -eq 'Orrery\MarkTurn') {
+  # the palette's 48 frames as Turn .png … 47.png; a square of 55 % of the short side, centred like the still mark
+  $turn = Join-Path $skins '@Resources\Turn'
+  New-Item -ItemType Directory -Force $turn | Out-Null
+  $frames = Get-ChildItem (Join-Path $Repo "assets\wallpapers\engine\mark-turn\$Palette") -Filter 'frame-*.png' | Sort-Object Name
+  if ($frames.Count -ne 48) { Fail "missing mark-turn frames for palette $Palette (node engine/turntable.mjs)" }
+  for ($i = 0; $i -lt 48; $i++) { Copy-Item $frames[$i].FullName (Join-Path $turn "$i.png") }
+  $side = [int]([Math]::Min($b.Width, $b.Height) * 0.55)
+  [IO.File]::WriteAllText((Join-Path $skins '@Resources\MarkTurn.inc'), "[Variables]`r`nSize=$side`r`n", [Text.Encoding]::Unicode)
+  $cyShare = if ($b.Height -gt $b.Width) { 0.6 } else { 0.56 }
+  $pos['Orrery\MarkTurn'] = @{ X = $b.Left + [int]($b.Width / 2); Y = $b.Top + [int]($b.Height * $cyShare); AX = '50%'; AY = '50%'; Order = -10 }
 }
 if ($MovingSkin -eq 'Orrery\Backdrop') {
   # centred on the main screen, 92% of its height, drawn behind the panels (lowest LoadOrder)
@@ -301,7 +315,7 @@ $layoutDir = Join-Path $rmData 'Layouts\Orrery'
 New-Item -ItemType Directory -Force $layoutDir | Out-Null
 [IO.File]::WriteAllText((Join-Path $layoutDir 'Rainmeter.ini'), ($ini -join "`r`n"), [Text.Encoding]::Unicode)
 Start-Process $Rainmeter -ArgumentList '!LoadLayout', 'Orrery'
-Ok "rainmeter layout '$Layout' loaded$(if ($MovingSkin) { " + $MovingSkin" })$(if ($Moving -and -not $KeepOrbit) { ' (ORBIT panel left out)' })"
+Ok "rainmeter layout '$Layout' loaded$(if ($MovingSkin) { " + $MovingSkin" })$(if ($Moving -and $Wallpaper -ne 'mark' -and -not $KeepOrbit) { ' (ORBIT panel left out)' })"
 
 # ── wallpaper: the palette's ground, or an Orrery image per screen ──────────
 if ($Wallpaper -ne 'keep') {
