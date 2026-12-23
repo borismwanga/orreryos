@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orrery V10 — Terminal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;600&amp;family=Geist+Mono:wght@300;400;600&amp;family=IBM+Plex+Mono:wght@300;400;600&amp;family=Martian+Mono:wght@300;400;600&amp;family=Space+Mono:wght@400;700&amp;display=swap">
+<style>
+@font-face { font-family: 'OpenMono V1'; src: url(/_blob/45ac495c6b038795c29b68042fac06ed) format('woff2'); }
+body { margin: 0; }
+a { text-decoration: none; }
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; box-sizing: border-box; background: {{ c.bg }}; color: {{ c.fg }}; font-family: {{ font }}; font-size: 12px; letter-spacing: 0.02em; display: flex; flex-direction: column; overflow: hidden; border: 1px solid {{ acc.a }}">
+
+  <!-- tabs -->
+  <div style="height: 44px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid {{ c.line2 }}">
+    <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="3">
+      <button type="button" onClick="{{ tb.pick }}" aria-pressed="{{ tb.on }}" style="min-width: 170px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: {{ tb.bg }}; color: {{ tb.fg }}; border: 0; border-right: 1px solid {{ c.line2 }}; border-top: 2px solid {{ tb.top }}; font: inherit; letter-spacing: inherit; cursor: pointer">
+        <span style="color: {{ tb.numcol }}">{{ tb.n }}</span><span>{{ tb.name }}</span><span style="color: {{ c.mute }}">{{ tb.kind }}</span>
+      </button>
+    </sc-for>
+    <button type="button" aria-label="New tab" style="width: 44px; background: none; border: 0; border-right: 1px solid {{ c.line2 }}; color: {{ c.key }}; font: inherit; font-size: 16px">+</button>
+    <div style="flex: 1"></div>
+    <span style="display: flex; align-items: center; gap: 14px; padding: 0 14px; color: {{ c.mute }}">
+      <span>ORRERY · 0xD01</span>
+      <button type="button" onClick="{{ toggleTheme }}" aria-label="Switch dark or light" style="min-height: 32px; padding: 0 10px; background: none; border: 1px solid {{ c.line }}; color: {{ c.fg }}; font: inherit">{{ themeLabel }}</button>
+    </span>
+  </div>
+
+  <div style="flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 0">
+    <!-- the session -->
+    <div style="display: flex; flex-direction: column; justify-content: flex-end; padding: 18px 22px 14px; min-width: 0; overflow: hidden; line-height: 1.7">
+      <sc-for list="{{ lines }}" as="ln" hint-placeholder-count="14">
+        <div style="white-space: pre; overflow: hidden; text-overflow: ellipsis"><sc-for list="{{ ln.parts }}" as="pt" hint-placeholder-count="3"><span style="color: {{ pt.col }}; font-weight: {{ pt.w }}">{{ pt.t }}</span></sc-for></div>
+      </sc-for>
+      <!-- the live prompt -->
+      <div style="white-space: pre; margin-top: 2px"><span style="color: {{ c.mute }}">╭─ </span><span style="color: {{ c.hi }}">boris</span><span style="color: {{ c.mute }}"> @ </span><span style="color: {{ c.hi }}">earth</span><span style="color: {{ c.mute }}">  </span><span style="color: {{ acc.b }}">{{ cwd }}</span><span style="color: {{ c.mute }}">  ⎇ </span><span style="color: {{ c.key }}">master ✓</span><span style="color: {{ c.mute }}">  ·  {{ hm }}</span></div>
+      <div style="display: flex; align-items: center; white-space: pre">
+        <span style="color: {{ c.mute }}">╰─</span><span style="color: {{ acc.a }}">▸ </span>
+        <label for="term-in" style="position: absolute; left: -9999px">Command</label>
+        <input id="term-in" onKeyDown="{{ onKey }}" placeholder="type help, sol, orrery, ? ask ariel, or clear — then Enter" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: {{ c.hi }}; caret-color: {{ acc.a }}; font: inherit; letter-spacing: inherit; padding: 0">
+      </div>
+    </div>
+
+    <!-- context -->
+    <aside style="border-left: 1px solid {{ c.line2 }}; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="color: {{ c.mute }}">// GIT — ~/orreryos</div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr); row-gap: 4px">
+          <span style="color: {{ c.mute }}">BRANCH</span><span>master</span>
+          <span style="color: {{ c.mute }}">STATE</span><span style="color: {{ acc.b }}">CLEAN · 0 ↑ 0 ↓</span>
+          <span style="color: {{ c.mute }}">LAST</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">247e899 V10 direction</span>
+        </div>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="color: {{ c.mute }}">// MACHINE</div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <sc-for list="{{ sys }}" as="m" hint-placeholder-count="3">
+          <div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px; gap: 8px; align-items: center">
+            <span style="color: {{ c.key }}">{{ m.k }}</span>
+            <span style="height: 4px; background: {{ c.line2 }}; position: relative; display: block"><span style="position: absolute; left: 0; top: 0; height: 4px; width: {{ m.w }}; background: {{ acc.a }}"></span></span>
+            <span style="text-align: right">{{ m.v }}</span>
+          </div>
+        </sc-for>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 6px">
+        <div style="color: {{ c.mute }}">// RECENT</div>
+        <div style="height: 1px; background: linear-gradient(90deg, {{ acc.a }} 0 40px, {{ c.line2 }} 40px)"></div>
+        <sc-for list="{{ recent }}" as="r" hint-placeholder-count="5">
+          <div style="display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px"><span style="color: {{ c.mute }}">{{ r.n }}</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.cmd }}</span></div>
+        </sc-for>
+      </section>
+      <div style="flex: 1"></div>
+      <section style="display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px; border: 1px solid {{ c.line2 }}; background: {{ c.panel }}">
+        <svg viewBox="0 0 96 96" width="44" height="44" aria-hidden="true"><circle cx="48" cy="48" r="24" fill="#000000"></circle><path d="{{ mini }}" stroke="{{ acc.a }}" stroke-width="2"></path></svg>
+        <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0">
+          <span style="color: {{ acc.a }}">ARIEL · SUGGESTS</span>
+          <span style="line-height: 1.5; color: {{ c.fg2 }}">The build is writing wallpapers. Add <span style="color: {{ c.hi }}">--check</span> next time to compare without writing.</span>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- status line -->
+  <div style="height: 30px; flex: none; display: flex; align-items: center; gap: 0; border-top: 1px solid {{ c.line2 }}; color: {{ c.mute }}">
+    <span style="height: 100%; display: flex; align-items: center; padding: 0 12px; background: {{ acc.a }}; color: {{ c.onAcc }}; font-weight: 600">ZSH</span>
+    <span style="padding: 0 12px">{{ cwd }}</span><span style="padding: 0 12px; border-left: 1px solid {{ c.line2 }}">⎇ master</span><span style="padding: 0 12px; border-left: 1px solid {{ c.line2 }}">EXIT {{ exit }}</span><span style="padding: 0 12px; border-left: 1px solid {{ c.line2 }}">UTF-8</span>
+    <span style="flex: 1"></span>
+    <span style="padding: 0 12px">? ASK ARIEL · ⌃T NEW TAB · ⌃⇧D SPLIT · ⌃L CLEAR</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["signal","mesa","belter","tesseract","pulse"],"default":"signal","section":"Look"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Look"},"font":{"editor":"enum","options":["martian","space","geist","azeret","plex","openmono"],"default":"martian","section":"Look"},"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this.t0 = Date.now();
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const run = () => { clearInterval(this.timer); if (!mq.matches) this.timer = setInterval(() => this.setState({ t: (Date.now() - this.t0) / 1000 }), 83); this.setState({ t: (Date.now() - this.t0) / 1000 }); };
+    this.mq = mq; this.onMq = run; mq.addEventListener('change', run); run();
+  }
+  componentWillUnmount() { clearInterval(this.timer); if (this.mq) this.mq.removeEventListener('change', this.onMq); }
+
+  renderVals() {
+    const s = this.state || {};
+    const theme = s.theme || this.props.theme || 'dark', L = theme === 'light';
+    const C = L
+      ? { bg: '#F1F1EE', fg: '#161616', hi: '#000000', fg2: '#2A2A2A', key: '#3D3D3D', mute: '#5C5C5A', faint: '#8E8E8B', line: '#BDBDB8', line2: '#D8D8D4', panel: '#FAFAF8', onAcc: '#FFFFFF', warn: '#8A6100', danger: '#C42B2B' }
+      : { bg: '#050505', fg: '#e8e8e8', hi: '#ffffff', fg2: '#c8c8c8', key: '#a8a8a8', mute: '#8a8a8a', faint: '#555555', line: '#333333', line2: '#1e1e1e', panel: '#0b0b0b', onAcc: '#000000', warn: '#E6C97A', danger: '#FF5A4E' };
+    const ACC = { signal: { a: '#7DABCA', b: '#E6C97A' }, mesa: { a: '#FF5A4E', b: '#EDE6D8' }, belter: { a: '#FFB547', b: '#4FD1E0' }, tesseract: { a: '#A58BFF', b: '#FF6FB5' }, pulse: { a: '#4FE3A1', b: '#FF8A65' } };
+    const ACC_L = { signal: { a: '#2C6690', b: '#8A6100' }, mesa: { a: '#C42B2B', b: '#5E5546' }, belter: { a: '#9A5800', b: '#00727F' }, tesseract: { a: '#6248D0', b: '#B0246F' }, pulse: { a: '#11744D', b: '#B4461F' } };
+    const FONTS = { martian: "'Martian Mono', monospace", space: "'Space Mono', monospace", geist: "'Geist Mono', monospace", azeret: "'Azeret Mono', monospace", plex: "'IBM Plex Mono', monospace", openmono: "'OpenMono V1', monospace" };
+    const key = this.props.accent ?? 'signal', acc = (L ? ACC_L : ACC)[key] || ACC.signal;
+    const t = s.t || 0, f1 = (n) => n.toFixed(1);
+    const tab = s.tab || 0, cwd = ['~/orreryos', 'root@jupiter:/opt/orrery', '~/ariel/logs'][tab];
+
+    // a line is a list of [text, colour, bold]
+    const P = (t2, col = C.fg, bold) => ({ t: t2, col, w: bold ? 600 : 400 });
+    const prompt = (time) => [P('╭─ ', C.mute), P('boris', C.hi), P(' @ ', C.mute), P('earth', C.hi), P('  '), P('~/orreryos', acc.b), P('  ⎇ ', C.mute), P('master ✓', C.key), P('  ·  ' + time, C.mute)];
+    const cmd = (c) => [P('╰─', C.mute), P('▸ ', acc.a), P(c, C.hi)];
+    const SP = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+    const pct = Math.min(99, Math.floor((t * 6) % 100)), n = Math.round(pct / 100 * 18);
+    const session = [
+      [P('// ORRERY OS V10 · TERMINAL · 0xD01 · ZSH 5.9 · ', C.mute), P('SAMPLE SESSION', acc.b)],
+      [],
+      prompt('21:52'), cmd('git pull'),
+      [P('   Updating 708f294..247e899  ', C.key), P('Fast-forward', acc.b)],
+      [P('   docs/v10/README.md           | ', C.key), P('98 ', C.fg), P('++++++++++++', acc.b)],
+      [P('   docs/v10/mockup/Main.dc.html | ', C.key), P('412 ', C.fg), P('++++++++++++++++', acc.b)],
+      [P('   11 files changed, 1980 insertions(+)', C.mute)],
+      [],
+      prompt('21:53'), cmd('node design-system/build/build.mjs'),
+      [P('   contrast: ', C.key), P('6 palettes', C.hi), P(', every text role ≥ 4.5:1 on bg and surface', C.key)],
+      [P('   ✓ ', acc.b), P('tokens.css · tokens.json · 18 platform trees', C.fg)],
+      [P('   ' + SP[Math.floor(t * 10) % 10] + ' ', acc.a), P('rendering wallpapers  ', C.fg), P('▰'.repeat(n) + '▱'.repeat(18 - n), acc.a), P('  ' + String(pct).padStart(2, '0') + '%', C.hi), P('  · engine/orrery3d-c-light', C.mute)],
+    ];
+    // what was typed into the mockup (help, sol, orrery, ? …, clear)
+    const typed = (s.hist || []).flatMap((h) => [[], prompt(h.time), cmd(h.cmd), ...h.out.map((o) => o.map(([a, b, c]) => P(a, C[b] || (b === 'acc' ? acc.a : b === 'acc2' ? acc.b : C.fg), c)))]);
+    const lines = (s.cleared ? [] : session).concat(typed).slice(-22).map((parts) => ({ parts: parts.length ? parts : [P(' ')] }));
+
+    const reply = (c) => {
+      const w = c.trim();
+      if (w === 'help') return [[['   help', 'hi'], ['   this list', 'mute']], [['   sol', 'hi'], ['    the home server', 'mute']], [['   orrery', 'hi'], ['  where the planets are', 'mute']], [['   ? …', 'hi'], ['     ask Ariel', 'mute']], [['   clear', 'hi'], ['   clear the screen', 'mute']]];
+      if (w === 'sol') return [[['   SOL.0xS01 ', 'key'], ['● ', 'acc2'], ['8 / 8 UP', 'hi'], ['  ·  PROXMOX · PORTAINER · ADGUARD · NPM · UPTIME · NTFY · DOZZLE · HOME', 'mute']]];
+      if (w === 'orrery') return [[['   MERCURY 252° · VENUS 182° · ', 'key'], ['EARTH 091°', 'acc'], [' · MARS 315° · JUPITER 104°', 'key']], [['   sample positions · the real ones come from the ephemeris', 'mute']]];
+      if (w.startsWith('?') || w.startsWith('ariel ')) return [[['   ariel ', 'acc'], ['⠼ thinking ', 'key'], ['▰▰▰▰▰▰▰▰', 'acc']], [['   ariel ', 'acc'], ['In the real terminal I’d answer here, and ask before I run anything.', 'fg2']]];
+      return [[['   zsh: ', 'mute'], [w, 'hi'], [': nothing runs in the mockup — try ', 'mute'], ['help', 'hi']]];
+    };
+    const onKey = (e) => {
+      if (e.key !== 'Enter') return;
+      const v = e.target.value; e.target.value = '';
+      if (!v.trim()) return;
+      if (v.trim() === 'clear') { this.setState({ cleared: true, hist: [] }); return; }
+      const now = new Date(), p2 = (x) => String(x).padStart(2, '0');
+      this.setState({ hist: [...(s.hist || []), { cmd: v, time: p2(now.getHours()) + ':' + p2(now.getMinutes()), out: reply(v) }], exit: v.trim() === 'help' || v.trim() === 'sol' || v.trim() === 'orrery' || v.trim().startsWith('?') ? 0 : 127 });
+    };
+
+    const TABS = [['1', 'orreryos', 'zsh'], ['2', 'jupiter', 'ssh'], ['3', 'ariel', 'logs']];
+    const tabs = TABS.map(([n2, name, kind], i) => ({ n: n2, name, kind, on: i === tab ? 'true' : 'false', pick: () => this.setState({ tab: i }), bg: i === tab ? C.bg : C.panel, fg: i === tab ? C.hi : C.key, top: i === tab ? acc.a : 'transparent', numcol: i === tab ? acc.a : C.mute }));
+    const w = (b, a, sp) => Math.max(0.05, Math.min(0.95, b + Math.sin(t * sp) * a));
+    const cpu = w(0.42, 0.12, 0.8), sys = [{ k: 'CPU', w: f1(cpu * 100) + '%', v: Math.round(cpu * 100) + '%' }, { k: 'MEM', w: '31%', v: '9.8G' }, { k: 'GPU', w: f1(w(0.2, 0.06, 0.5) * 100) + '%', v: Math.round(w(0.2, 0.06, 0.5) * 100) + '%' }];
+    const recent = ['node design-system/build/build.mjs', 'git pull', 'ssh root@192.168.1.41', 'bash platforms/macos/setup.sh --dry-run', 'git log --oneline -5'].map((c2, i) => ({ n: String(i + 1), cmd: c2 }));
+    let mini = '';
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 2 * Math.PI, l = 4 + 8 * Math.abs(Math.sin(a * 3 + t * 1.3) * Math.sin(a * 5 - t * 0.7)); mini += 'M' + f1(48 + Math.cos(a) * 28) + ' ' + f1(48 + Math.sin(a) * 28) + 'L' + f1(48 + Math.cos(a) * (28 + l)) + ' ' + f1(48 + Math.sin(a) * (28 + l)); }
+    const now = new Date(), p2 = (x) => String(x).padStart(2, '0');
+
+    return { c: C, acc, font: FONTS[this.props.font ?? 'martian'] || FONTS.martian, tabs, lines, cwd, onKey, sys, recent, mini, exit: s.exit ?? 0,
+      hm: p2(now.getHours()) + ':' + p2(now.getMinutes()), themeLabel: L ? 'LIGHT ◐' : 'DARK ◑', toggleTheme: () => this.setState({ theme: L ? 'dark' : 'light' }) };
+  }
+}
+</script>
+</body>
+</html>

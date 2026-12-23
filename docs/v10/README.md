@@ -18,8 +18,8 @@ them is a sample.
 - Black and white stay the base, with **more palettes and accent colours** and **more 3D marks**.
 - A monospace like "Inky Mono" (not identified; the candidates below are on the table).
 - Keep every palette, typeface and component in the mockup as an **option**.
-- The HOME desktop design already serves the **terminal, the web Home and Control, and NOMAD**: keep it as it is
-  for those; no separate designs.
+- The HOME desktop design already serves the **web Home and Control, and NOMAD**: keep it as it is for those. The
+  **terminal** gets its own design (the window you open for something): the TERMINAL board.
 
 ## The boards
 
@@ -29,6 +29,7 @@ them is a sample.
 | ARIEL — voice call | Owner: "perfect". A black sphere with a faint turning grid inside a ring of 360 radial lines that move with her voice (Rehoboam), peaks in the accent; loose contour rings in the second accent (the *Altered State* layer); states IDLE / LISTENING / THINKING (a sweep arc) / SPEAKING; captions lit word by word; transcript; call details; END CALL. |
 | HEALTH — vitals | A **heart** (beating, sliced wireframe) or a **body** (standing wireframe figure, heart marked) inside a circular heart-rate trace — a switch on the board. Vitals with sparklines (a night without SpO2 shows NO.SIGNAL, never 0), sleep hypnogram, activity gauges, training week, diet routine. Made-up data (`server/health/examples`). |
 | SYSTEM — design language | 01 accent families (click to try) with their contrast; 02 type (click to try); 03 controls (buttons, toggle, the working AUTO · DARK · LIGHT control, status pills LIVE / STALE / OFF / NO.SIGNAL / WARN / FAULT); 04 progress (terminal blocks, thinking dots, segmented, hairline, radial); 05 3D marks; 06 HUD frame; **07 HOME centrepiece options**. |
+| TERMINAL — when you open one | Tabs per session (local zsh, ssh to jupiter, Ariel's logs); the two-line V10 prompt (`╭─ boris @ earth ~/orreryos ⎇ master ✓ · 21:53` / `╰─▸`); coloured output; a live progress line (`⠼ rendering wallpapers ▰▰▰▱▱ 62%`); a context pane (git, machine load, recent commands, an Ariel suggestion); a status line (ZSH · path · branch · exit code · key hints: ? ask Ariel, ⌃T, ⌃⇧D split, ⌃L). In the mockup you can type `help`, `sol`, `orrery`, `? question` or `clear`. |
 | iPhone — lock screen | Live 3D orrery wallpaper in the lower half, clock, lock-screen widgets (SOL gauge, NEXT), an Ariel notification, HOLD TO TALK TO ARIEL. |
 | iPhone — Ariel call | The Ariel call at phone size: sphere and ring, captions, the four states, mute / end / type. |
 | Apple Watch | Two 46 mm faces: the orrery with time, heart rate and SOL; Ariel listening with her caption. |

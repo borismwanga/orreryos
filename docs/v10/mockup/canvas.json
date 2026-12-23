@@ -68,6 +68,14 @@
       "w": 520,
       "x": 940,
       "y": 2900
+    },
+    "Terminal.dc.html": {
+      "x": 3040,
+      "y": 1020,
+      "w": 1200,
+      "h": 760,
+      "title": "TERMINAL — when you open one",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
@@ -117,7 +125,8 @@
     "PhoneLock.dc.html",
     "PhoneAriel.dc.html",
     "Watch.dc.html",
-    "Tablet.dc.html"
+    "Tablet.dc.html",
+    "Terminal.dc.html"
   ],
   "pages": [],
   "title": "Orrery OS V10 — live mockup"
