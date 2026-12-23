@@ -225,12 +225,12 @@ $fontKey = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
 New-Item -ItemType Directory -Force $fontDir | Out-Null
 if (-not (Test-Path $fontKey)) { New-Item $fontKey -Force | Out-Null }
 Add-Type -Namespace Orrery -Name Font -MemberDefinition '[DllImport("gdi32.dll", CharSet=CharSet.Unicode)] public static extern int AddFontResource(string f); [DllImport("user32.dll")] public static extern int SendMessageTimeout(IntPtr h, int m, IntPtr w, IntPtr l, int f, int t, out IntPtr r);'
-$installed = @()
+$installed = @(); $fontsNew = $false
 foreach ($w in 'Regular', 'Bold') {
   $src = Join-Path $Repo "design-system\fonts\OpenMonoNerd-$w.ttf"
   $dst = Join-Path $fontDir "OpenMonoNerd-$w.ttf"
   if (-not (Test-Path $dst) -or (Get-Item $dst).Length -ne (Get-Item $src).Length) {
-    try { Copy-Item $src $dst -Force } catch { Say "OpenMono Nerd $w is in use: kept the installed copy" }
+    try { Copy-Item $src $dst -Force; $fontsNew = $true } catch { Say "OpenMono Nerd $w is in use: kept the installed copy" }
   }
   Set-ItemProperty $fontKey -Name "OpenMono Nerd $w (TrueType)" -Value $dst
   [void][Orrery.Font]::AddFontResource($dst)
@@ -240,6 +240,12 @@ $r = [IntPtr]::Zero
 [void][Orrery.Font]::SendMessageTimeout([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 1000, [ref]$r)   # WM_FONTCHANGE to every window
 $rec['fonts'] = $installed
 Ok "font OpenMono Nerd installed for $env:USERNAME (Regular, Bold)"
+# apps read the installed fonts when they start: a Rainmeter already running would keep drawing the panels in a
+# fallback font, so it is restarted below (the layout step starts it again). Windows Terminal needs a restart too.
+if ($fontsNew) {
+  if (Get-Process Rainmeter -ErrorAction SilentlyContinue) { Stop-Process -Name Rainmeter -Force; Start-Sleep -Milliseconds 800 }
+  if (Get-Process WindowsTerminal -ErrorAction SilentlyContinue) { Say "close and reopen Windows Terminal to see OpenMono there" }
+}
 
 # ── layout: measure the screens in physical pixels, like Rainmeter does ──────
 Add-Type -Namespace Orrery -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
