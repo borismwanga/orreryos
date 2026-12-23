@@ -106,8 +106,10 @@ Phase 8 — Integration & polish (V1.1):
   OpenMono draws 17 of them, ▸ → — … ●, two cells wide); full fonts installed per user by every setup, a subset
   (~70 KB woff2) for the web, the Control Center and the image builders. ♪ isn't in the font (Control Center: ∿).
 - **Light mode** (owner: "V1.1 will add a light mode"): to design and propose (previews first).
-- **NOMAD** (`0xU01`): the stick and `Documents\NOMAD-Backup` still carry the 2026-11-16 Control Center, from before
-  Orrery: build the current one (Orrery tokens, OpenMono) and put it on both.
+- ~~**NOMAD** (`0xU01`)~~ done 2026-12-23: the Control Center rebuilt with the Orrery tokens and OpenMono (Windows:
+  Go 1.27.4 + gcc 16.2; Linux x64 in WSL; vet and tests pass), put on the stick with its source, the stick's
+  CHANGELOG and DEVELOPER_GUIDE updated, and a new backup snapshot `NOMAD-Backup\2026-12-23_1913` taken with
+  `Scripts\nomad-backup.ps1` (verified against the stick). Still the owner's: a look at it on the stick.
 - **Orrery Health** (D18, proposed, documentation only): a private health dashboard in the Orrery style
   (`health.sol.lan`, behind a login): vitals, sleep, activity, the weekly workout plan and the diet routine, from
   the Fitbit Air through the Google Health API v4, plans from a local `plan.json`. Waiting for the inputs below.

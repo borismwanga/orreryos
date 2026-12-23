@@ -55,7 +55,7 @@ Keep Go's build cache on the PC (the default location), not on the stick.
 ## Status
 - [x] Manifest format + generator (19 apps, 31 targets, all hashed)
 - [x] First Windows build: Go 1.27.4, Fyne 2.8.2, `NOMAD-ControlCenter.exe` 23.8 MB (2026-11-15). Finds the root, loads the manifest and renders the theme.
-- [x] orreryOS visual language (palette sampled from orreryOS, JetBrains Mono embedded, `// NAME.0x001` panels)
+- [x] orreryOS visual language (Orrery tokens, palettes A/B/C, OpenMono Nerd embedded, `// NAME.0x001` panels; V1.1, 2026-12-23)
 - [x] Media library (`Media/`) with preview panel; audio/video play through the verified VLC
 - [ ] Launch test of each app from the UI
 - [x] Linux x86-64 build (WSL Ubuntu 24.04, 2026-11-16): `NOMAD-ControlCenter-linux-x64`, runs under WSLg; apps
