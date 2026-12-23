@@ -11,6 +11,10 @@
 // Home counts it: services with a probe, up / checked. Off the home network SOL can't be reached: the widget says
 // NO SIGNAL (with when it was last seen), never an old number as if it were current. Planet positions are the mean
 // longitudes used by every Orrery surface (web/packages/ui/src/ephemeris.ts).
+//
+// Light mode (V1.1, D19): every colour is a Color.dynamic pair (light, dark), so the widget follows the phone's
+// appearance by itself. Scriptable can't tell a widget which appearance it's in, so the orrery is drawn white and
+// tinted by iOS with the dynamic orbit colour; Earth carries a ring instead of the accent colour.
 
 const PALETTES = /*PALETTES*/{};
 const VERSION = '/*VERSION*/';
@@ -36,6 +40,8 @@ async function sharedPalette() {
   return 'a';
 }
 const C = (hex, a = 1) => new Color(hex, a);
+// a palette colour by name, in the phone's appearance: P.light[k] in light mode, P[k] in dark
+const Y = (k, a = 1) => Color.dynamic(C(P.light[k], a), C(P[k], a));
 const family = config.widgetFamily || 'medium';
 const mono = (size, weight = 'regular') => weight === 'medium' ? Font.mediumMonospacedSystemFont(size) : Font.regularMonospacedSystemFont(size);
 
@@ -66,7 +72,7 @@ async function sol() {
 
 const hhmm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const solText = s => s.ok ? `${s.up} / ${s.total} UP` : 'NO SIGNAL';
-const solTone = s => !s.ok ? P.muted : s.nominal ? P.value2 : P.warn;
+const solTone = s => !s.ok ? 'muted' : s.nominal ? 'value2' : 'warn';
 
 // ── the orrery: today's mean longitudes, Earth in the accent ────────────────
 // name, mean longitude at J2000 (deg), period (days), ring (share of the radius)
@@ -75,7 +81,8 @@ const PLANETS = [
   ['MARS', 355.43, 686.98, 0.70], ['JUPITER', 34.40, 4332.59, 0.92],
 ];
 
-function orrery(size, { labels = false, mono: lineOnly = false } = {}) {
+// drawn in white with the palette's opacities: the widget tints it (WidgetImage.tintColor) with the dynamic orbit colour
+function orrery(size, { labels = false } = {}) {
   const dc = new DrawContext();
   dc.size = new Size(size, size);
   dc.opaque = false;
@@ -83,8 +90,7 @@ function orrery(size, { labels = false, mono: lineOnly = false } = {}) {
   const c = size / 2, R = size / 2 - 2, u = size / 120;
   const days = (Date.now() - Date.UTC(2000, 0, 1, 12)) / 86400000;
   const dot = (x, y, r, col) => { dc.setFillColor(col); dc.fillEllipse(new Rect(x - r, y - r, 2 * r, 2 * r)); };
-  const orbit = lineOnly ? C('#ffffff', 0.35) : C(P.orbit, P.orbitAlpha.mid);
-  const body = lineOnly ? C('#ffffff') : C(P.orbit, P.orbitAlpha.hi);
+  const orbit = C('#ffffff', P.orbitAlpha.mid), body = C('#ffffff', P.orbitAlpha.hi), label = C('#ffffff', 0.7);
   // dotted orbits (DrawContext has no dashes): a dot every ~4.5 px
   for (const [, , , ring] of PLANETS) {
     const r = R * ring, n = Math.max(24, Math.round(2 * Math.PI * r / (4.5 * u)));
@@ -92,15 +98,16 @@ function orrery(size, { labels = false, mono: lineOnly = false } = {}) {
   }
   dot(c, c, 2.6 * u, body);
   dc.setStrokeColor(orbit); dc.setLineWidth(0.6 * u); dc.strokeEllipse(new Rect(c - 5 * u, c - 5 * u, 10 * u, 10 * u));
-  if (labels) { dc.setFont(mono(5 * u)); dc.setTextColor(C(P.orbitLabel)); }
+  if (labels) { dc.setFont(mono(5 * u)); dc.setTextColor(label); }
   for (const [name, L0, T, ring] of PLANETS) {
     const L = (((L0 + 360 / T * days) % 360) + 360) % 360 * Math.PI / 180;
     const x = c + Math.cos(L) * R * ring, y = c - Math.sin(L) * R * ring;
     const earth = name === 'EARTH';
-    dot(x, y, (earth ? 3 : name === 'JUPITER' ? 3.4 : 2.2) * u, earth && !lineOnly ? C(P.accent) : body);
+    dot(x, y, (earth ? 3 : name === 'JUPITER' ? 3.4 : 2.2) * u, body);
+    if (earth) { dc.setStrokeColor(body); dc.setLineWidth(0.7 * u); dc.strokeEllipse(new Rect(x - 5.5 * u, y - 5.5 * u, 11 * u, 11 * u)); }   // you are here
     if (labels) {
-      dc.setTextColor(earth ? C(P.accent) : C(P.orbitLabel));
-      dc.drawTextInRect(name, new Rect(x + 4 * u, y - 9 * u, 40 * u, 8 * u));
+      dc.setTextColor(earth ? body : label);
+      dc.drawTextInRect(name, new Rect(x + 6.5 * u, y - 11 * u, 40 * u, 8 * u));
     }
   }
   return dc.getImage();
@@ -111,10 +118,10 @@ const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const today = () => { const d = new Date(); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
 
-function text(stack, str, size, color, weight) {
+function text(stack, str, size, key, weight) {   // key: a palette colour name
   const t = stack.addText(str);
   t.font = mono(size, weight);
-  t.textColor = C(color);
+  t.textColor = Y(key);
   t.lineLimit = 1;
   t.minimumScaleFactor = 0.6;
   return t;
@@ -123,14 +130,14 @@ function text(stack, str, size, color, weight) {
 function solLine(stack, s, size) {
   const row = stack.addStack();
   row.centerAlignContent();
-  text(row, 'SOL ', size, P.key);
+  text(row, 'SOL ', size, 'key');
   text(row, '●', size * 0.8, solTone(s));
-  text(row, ' ' + solText(s), size, s.ok ? P.text : P.muted);
+  text(row, ' ' + solText(s), size, s.ok ? 'text' : 'muted');
   return row;
 }
 
 function footer(stack, s, size) {
-  text(stack, s.ok ? `UPDATED ${hhmm(s.at)}` : s.last ? `LAST SEEN ${hhmm(s.last)}` : 'HOME NETWORK ONLY', size, P.muted);
+  text(stack, s.ok ? `UPDATED ${hhmm(s.at)}` : s.last ? `LAST SEEN ${hhmm(s.last)}` : 'HOME NETWORK ONLY', size, 'muted');
 }
 
 async function nextEvent() {
@@ -184,33 +191,34 @@ async function build() {
   }
 
   // home screen
-  w.backgroundColor = C(P.surface);
+  w.backgroundColor = Y('surface');
+  const tinted = img => { img.tintColor = Y('orbit'); return img; };
   const s = await sol();
   if (family === 'small') {
     w.setPadding(12, 12, 12, 12);
-    text(w, `// ORRERY · ${opt.host}`, 9, P.header);
+    text(w, `// ORRERY · ${opt.host}`, 9, 'header');
     w.addSpacer();
     const row = w.addStack();
     row.addSpacer();
-    const img = row.addImage(orrery(84));
+    const img = tinted(row.addImage(orrery(84)));
     img.imageSize = new Size(84, 84);
     row.addSpacer();
     w.addSpacer();
-    text(w, today(), 14, P.bright, 'medium');
+    text(w, today(), 14, 'bright', 'medium');
     solLine(w, s, 10);
     return w;
   }
   if (family === 'large') {
     w.setPadding(16, 16, 16, 16);
-    text(w, `// ORRERY · ${opt.host}`, 11, P.header);
+    text(w, `// ORRERY · ${opt.host}`, 11, 'header');
     w.addSpacer(6);
     const row = w.addStack();
     row.addSpacer();
-    const img = row.addImage(orrery(220, { labels: true }));
+    const img = tinted(row.addImage(orrery(220, { labels: true })));
     img.imageSize = new Size(220, 220);
     row.addSpacer();
     w.addSpacer();
-    text(w, today(), 22, P.bright, 'medium');
+    text(w, today(), 22, 'bright', 'medium');
     w.addSpacer(2);
     solLine(w, s, 13);
     w.addSpacer(2);
@@ -221,14 +229,14 @@ async function build() {
   w.setPadding(14, 14, 14, 16);
   const row = w.addStack();
   row.centerAlignContent();
-  const img = row.addImage(orrery(118));
+  const img = tinted(row.addImage(orrery(118)));
   img.imageSize = new Size(118, 118);
   row.addSpacer(16);
   const col = row.addStack();
   col.layoutVertically();
-  text(col, `// ORRERY · ${opt.host}`, 10, P.header);
+  text(col, `// ORRERY · ${opt.host}`, 10, 'header');
   col.addSpacer(6);
-  text(col, today(), 24, P.bright, 'medium');
+  text(col, today(), 24, 'bright', 'medium');
   col.addSpacer(6);
   solLine(col, s, 12);
   col.addSpacer(6);

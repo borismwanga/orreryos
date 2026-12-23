@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Preview the Scriptable widget on a PC: runs Orrery.js against stand-ins for Scriptable's API (widget tree → HTML,
-// DrawContext → SVG) and writes docs/design-system/previews/mobile/widgets-<palette>.html (+ .png with --png).
+// DrawContext → SVG) and writes docs/design-system/previews/mobile/widgets-<palette>(-light).html (+ .png with --png):
+// each palette in the phone's dark and light appearance (Color.dynamic resolves to the one being previewed).
 // SOL data is fetched live from Orrery Home (--url, default http://192.168.1.41:3012); the calendar event and the
 // battery level are SAMPLES, marked as such on the sheet.
 //   node platforms/apple/scriptable/preview.mjs [--url http://…] [--offline] [--png]
@@ -21,7 +22,12 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orrery-scriptable-'));
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 // ── stand-ins ───────────────────────────────────────────────────────────────
-class Color { constructor(hex, a = 1) { this.hex = hex; this.alpha = a; } css() { return this.alpha === 1 ? this.hex : `${this.hex}${Math.round(this.alpha * 255).toString(16).padStart(2, '0')}`; } }
+let APPEARANCE = 'dark';   // the appearance being previewed
+class Color {
+  constructor(hex, a = 1) { this.hex = hex; this.alpha = a; }
+  css() { return this.alpha === 1 ? this.hex : `${this.hex}${Math.round(this.alpha * 255).toString(16).padStart(2, '0')}`; }
+  static dynamic(light, dark) { return { css: () => (APPEARANCE === 'light' ? light : dark).css() }; }
+}
 class Size { constructor(w, h) { this.width = w; this.height = h; } }
 class Rect { constructor(x, y, w, h) { Object.assign(this, { x, y, width: w, height: h }); } }
 class Point { constructor(x, y) { this.x = x; this.y = y; } }
@@ -48,12 +54,14 @@ class Stack {
   addStack() { const s = new Stack('row'); this.items.push(s); return s; }
   addSpacer(n) { this.items.push({ spacer: n ?? null }); }
   addText(t) { const x = { text: t, font: { size: 15, weight: 400 }, textColor: null }; this.items.push(x); return x; }
-  addImage(img) { const x = { img, imageSize: img.size, centerAlignImage() {} }; this.items.push(x); return x; }
+  addImage(img) { const x = { img, imageSize: img.size, tintColor: null, centerAlignImage() {} }; this.items.push(x); return x; }
   html() {
     const kids = this.items.map(i => i instanceof Stack ? i.html()
       : 'spacer' in i ? `<div style="${i.spacer == null ? 'flex:1' : `flex:0 0 ${i.spacer}px`}"></div>`
       : 'text' in i ? `<div style="font:${i.font.weight} ${i.font.size}px 'SF Mono','OpenMono Nerd',monospace;color:${i.textColor ? i.textColor.css() : '#fff'};white-space:pre;letter-spacing:.02em">${esc(i.text)}</div>`
-      : `<img style="width:${i.imageSize.width}px;height:${i.imageSize.height}px" src="data:image/svg+xml;base64,${Buffer.from(i.img.svg).toString('base64')}">`).join('');
+      : i.tintColor   // a tinted image: its alpha as a mask over the tint colour, as iOS draws a template image
+        ? `<div style="width:${i.imageSize.width}px;height:${i.imageSize.height}px;flex:none;background:${i.tintColor.css()};-webkit-mask:url(data:image/svg+xml;base64,${Buffer.from(i.img.svg).toString('base64')}) center/contain no-repeat;mask:url(data:image/svg+xml;base64,${Buffer.from(i.img.svg).toString('base64')}) center/contain no-repeat"></div>`
+        : `<img style="width:${i.imageSize.width}px;height:${i.imageSize.height}px" src="data:image/svg+xml;base64,${Buffer.from(i.img.svg).toString('base64')}">`).join('');
     return `<div style="display:flex;flex-direction:${this.dir};${this.align ? 'align-items:center;' : ''}padding:${this.pad.map(p => p + 'px').join(' ')};min-width:0">${kids}</div>`;
   }
 }
@@ -82,24 +90,26 @@ const SIZES = { small: [170, 170], medium: [364, 170], large: [364, 382], access
 const LOCK = new Set(['accessoryCircular', 'accessoryRectangular', 'accessoryInline']);
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
 const files = [];
-for (const pal of Object.keys(tokens.palettes)) {
-  const t = tokens.palettes[pal];
+for (const [pal, appearance] of Object.keys(tokens.palettes).flatMap(p => [[p, 'dark'], [p, 'light']])) {
+  APPEARANCE = appearance;
+  const page = appearance === 'light' ? '#e9e9ec' : '#1b1b1d', ink = appearance === 'light' ? '#333' : '#aaa';
   const cells = [];
   for (const [fam, param] of [['small', ''], ['medium', ''], ['large', ''], ['accessoryCircular', 'show=sol'], ['accessoryCircular', 'show=bat'], ['accessoryRectangular', 'show=next'], ['accessoryRectangular', 'show=sol'], ['accessoryInline', '']]) {
     const w = await render(fam, `palette=${pal} ${param}`.trim());
     const [W, H] = SIZES[fam];
     const lock = LOCK.has(fam);
-    const bg = lock ? 'rgba(255,255,255,.12)' : w.backgroundColor ? w.backgroundColor.css() : '#222';
+    // lock-screen widgets: iOS tints them over the wallpaper in either appearance; a dark wallpaper stands in
+    const bg = lock ? (appearance === 'light' ? 'rgba(40,44,48,.85)' : 'rgba(255,255,255,.12)') : w.backgroundColor ? w.backgroundColor.css() : '#222';
     const radius = fam === 'accessoryCircular' ? '50%' : lock ? '12px' : '22px';
     cells.push(`<figure><div style="width:${W}px;height:${H}px;border-radius:${radius};background:${bg};overflow:hidden;display:flex;${fam === 'accessoryCircular' ? 'align-items:center;justify-content:center' : ''}">${w.html().replace('min-width:0', `min-width:0;flex:1`)}</div><figcaption>${fam.replace('accessory', 'LOCK ').toUpperCase()}${param ? ' · ' + param : ''}</figcaption></figure>`);
   }
-  const html = `<!doctype html><meta charset="utf-8"><title>Orrery widgets ${pal.toUpperCase()}</title>
-<body style="margin:0;padding:28px;background:#1b1b1d;color:#aaa;font:11px 'OpenMono Nerd',monospace">
-<div style="color:#ddd;margin-bottom:4px">// ORRERY OS — SCRIPTABLE WIDGETS · PALETTE ${pal.toUpperCase()}</div>
+  const html = `<!doctype html><meta charset="utf-8"><title>Orrery widgets ${pal.toUpperCase()} ${appearance}</title>
+<body style="margin:0;padding:28px;background:${page};color:${ink};font:11px 'OpenMono Nerd',monospace">
+<div style="margin-bottom:4px">// ORRERY OS — SCRIPTABLE WIDGETS · PALETTE ${pal.toUpperCase()} · ${appearance.toUpperCase()} APPEARANCE</div>
 <div style="margin-bottom:22px">PREVIEW ON A PC · SOL ${OFFLINE ? 'OFFLINE (NO SIGNAL STATE)' : 'LIVE FROM ORRERY HOME'} · CALENDAR EVENT AND BATTERY ARE SAMPLES · iOS DRAWS SF MONO</div>
 <div style="display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start">${cells.join('')}</div>
 <style>figure{margin:0}figcaption{margin-top:8px;font-size:10px;letter-spacing:.06em}</style></body>`;
-  const f = path.join(OUT, `widgets-${pal}${OFFLINE ? '-offline' : ''}.html`);
+  const f = path.join(OUT, `widgets-${pal}${appearance === 'light' ? '-light' : ''}${OFFLINE ? '-offline' : ''}.html`);
   fs.writeFileSync(f, html);
   files.push(f);
   console.log(`wrote  ${path.relative(ROOT, f)}`);

@@ -130,7 +130,11 @@ Phase 8 — Integration & polish (V1.1):
     admin-only drive icons stay dark); Linux icon theme (WSL test); macOS folder icons (tested from a terminal).
     On macOS, Desktop/Documents/Downloads are protected: Übersicht (the watcher) needs the owner's one-time "Allow"
     for folder icons to follow automatically; until then they stay as set and the rest still switches (10 s guard).
-  - Next: stage 4, Ariel and the phone widgets.
+  - ~~Stage 4~~: Ariel (its own repo, 1abe321): tokens with the light blocks, OpenMono replaces JetBrains Mono, the
+    theme colour and 3D Uranus follow the system; deployed on 0xM13. Phone widgets: every colour a Color.dynamic
+    pair (iOS switches them); the orrery drawn white and tinted with the dynamic orbit colour (Scriptable can't
+    tell a widget its appearance), Earth ringed instead of the accent; previews per palette in both appearances.
+    Phone wallpapers: `assets/wallpapers/mobile/orrery-<palette>-light-*` (set by hand, as before).
 - ~~**NOMAD** (`0xU01`)~~ done 2026-12-23: the Control Center rebuilt with the Orrery tokens and OpenMono (Windows:
   Go 1.27.4 + gcc 16.2; Linux x64 in WSL; vet and tests pass), put on the stick with its source, the stick's
   CHANGELOG and DEVELOPER_GUIDE updated, and a new backup snapshot `NOMAD-Backup\2026-12-23_1913` taken with

@@ -14,6 +14,8 @@ const palettes = {};
 for (const [name, t] of Object.entries(tokens.palettes)) {
   palettes[name] = Object.fromEntries(KEYS.map(k => [k, t[k]]));
   palettes[name].orbitAlpha = { faint: t['orbitAlpha.faint'], dim: t['orbitAlpha.dim'], mid: t['orbitAlpha.mid'], hi: t['orbitAlpha.hi'] };
+  // light mode (D19): the widget gives iOS both colours (Color.dynamic) and iOS picks by the phone's appearance
+  palettes[name].light = Object.fromEntries(KEYS.map(k => [k, tokens.palettesLight[name][k]]));
 }
 const src = fs.readFileSync(path.join(HERE, 'src/Orrery.js'), 'utf8');
 const out = src.replace('/*PALETTES*/{}', JSON.stringify(palettes, null, 2).replace(/\n/g, '\n'))
