@@ -96,8 +96,11 @@ Still to build:
 7. Next version: fix Earth's Wake-on-LAN (see Known issues).
 
 Phase 8 — Integration & polish (V1.1):
-- Shared settings on SOL (D17): served by Home, edited in Control (step 1, live). Read by the Linux and Windows
-  CHRONO panels (step 2); still to do: macOS, the homepage, the widgets, the setups' default palette.
+- ~~Shared settings on SOL (D17)~~ steps 1–2 done: served by Home, edited in Control; read by the CHRONO panels on
+  Windows, Linux and macOS (weather place and units, 12/24 h with AM/PM), the homepage (also shared bookmarks and
+  the palette fallback), the phone widgets (palette) and the guided setups (default palette). Deployed on Earth
+  and 0xM13; 0xL13 picks it up at its next setup run. Next: step 3 installers, step 4 accessibility, step 5
+  performance, then V1.1.
 - **Orrery Health** (D18, proposed, documentation only): a private health dashboard in the Orrery style
   (`health.sol.lan`, behind a login): vitals, sleep, activity, the weekly workout plan and the diet routine, from
   the Fitbit Air through the Google Health API v4, plans from a local `plan.json`. Waiting for the inputs below.

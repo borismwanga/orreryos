@@ -6,6 +6,7 @@
 //
 // Widget parameter (long-press the widget → Edit Widget → Parameter), all optional, separated by spaces:
 //   palette=a|b|c   host=0xP61   url=http://home.sol.lan   show=sol|bat|next   (show: lock-screen widgets)
+//   settings=http://192.168.1.41:3012/api/settings   (no palette= given: the shared palette on SOL, else A)
 // Sizes: home screen small / medium / large · lock screen circular (SOL or battery gauge), rectangular (next event
 // or SOL), inline (SOL).
 //
@@ -85,12 +86,25 @@ const PALETTES = {
 const VERSION = 'V1';
 
 // ── parameter ───────────────────────────────────────────────────────────────
-const opt = { palette: 'a', host: '0xP61', url: 'http://home.sol.lan', show: '' };
+const opt = { palette: '', host: '0xP61', url: 'http://home.sol.lan', show: '', settings: 'http://192.168.1.41:3012/api/settings' };
 for (const kv of String(args.widgetParameter || '').trim().split(/\s+/)) {
   const [k, v] = kv.split('=');
   if (k && v && k in opt) opt[k] = v;
 }
-const P = PALETTES[opt.palette.toLowerCase()] || PALETTES.a;
+let P = PALETTES[opt.palette.toLowerCase()] || PALETTES.a;
+
+// no palette in the parameter: the shared one (D17), remembered for when SOL can't be reached
+async function sharedPalette() {
+  const fm = FileManager.local(), path = fm.joinPath(fm.documentsDirectory(), 'orrery-palette.txt');
+  try {
+    const r = new Request(opt.settings);
+    r.timeoutInterval = 4;
+    const s = await r.loadJSON();
+    if (s && PALETTES[s.palette]) { fm.writeString(path, s.palette); return s.palette; }
+  } catch (e) { /* SOL away */ }
+  try { if (fm.fileExists(path)) return fm.readString(path).trim(); } catch (e) {}
+  return 'a';
+}
 const C = (hex, a = 1) => new Color(hex, a);
 const family = config.widgetFamily || 'medium';
 const mono = (size, weight = 'regular') => weight === 'medium' ? Font.mediumMonospacedSystemFont(size) : Font.regularMonospacedSystemFont(size);
@@ -199,6 +213,7 @@ async function nextEvent() {
 }
 
 async function build() {
+  if (!opt.palette) P = PALETTES[await sharedPalette()] || PALETTES.a;
   const w = new ListWidget();
   w.url = opt.url;
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);

@@ -101,7 +101,10 @@ if (-not $Palette) {
     $sw = ($p.bg, $p.muted, $p.key, $p.bright, $p.accent | ForEach-Object { "$E[38;2;$(Rgb $_)m■$E[0m" }) -join ' '
     Write-Host "  $($id.ToUpper())  $sw   $($names[$id])"
   }
-  do { $Palette = (Ask 'Palette A, B or C' 'A').ToLower() } until ($Palette -in 'a', 'b', 'c')
+  # default: the shared palette on SOL (D17), else A
+  $def = 'A'
+  try { $sp = (Invoke-RestMethod 'http://192.168.1.41:3012/api/settings' -TimeoutSec 3).palette; if ($sp -in 'a', 'b', 'c') { $def = $sp.ToUpper() } } catch {}
+  do { $Palette = (Ask 'Palette A, B or C' $def).ToLower() } until ($Palette -in 'a', 'b', 'c')
 }
 Line ' OK ' 'PALETTE' $Palette.ToUpper()
 

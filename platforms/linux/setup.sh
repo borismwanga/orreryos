@@ -215,7 +215,9 @@ fi
 
 # previous choices are the defaults
 [[ -f "$CHOICES" ]] && . "$CHOICES"
-PALETTE="${PALETTE:-${prev_palette:-a}}"
+# default palette: this machine's earlier choice, else the shared one on SOL (D17), else A
+shared_palette=$(curl -s --max-time 3 "${ORRERY_SETTINGS_URL:-http://192.168.1.41:3012/api/settings}" 2>/dev/null | grep -o '"palette":"[abc]"' | cut -d'"' -f4)
+PALETTE="${PALETTE:-${prev_palette:-${shared_palette:-a}}}"
 HOST="${HOST:-${prev_host:-0xL13}}"
 WALL="${WALL:-${prev_wall:-flat}}"
 [[ "$WALL" == moving ]] && { WALL=flat; MOVING=1; }
