@@ -282,7 +282,7 @@ if (( HYPR )); then   # not part of V1 (Plasma); kept for a later Wayland sessio
   put "$RICE/hypr/hyprland.conf" "$HOME/.config/hypr/hyprland.conf"
 fi
 put "$RICE/plank/dock.theme" "$HOME/.local/share/plank/themes/Orrery/dock.theme"
-for s in conky-launch plank-launch rice-status orrery-weather; do put "$RICE/bin/$s" "$HOME/.local/bin/$s" 755; done
+for s in conky-launch plank-launch rice-status orrery-weather orrery-settings; do put "$RICE/bin/$s" "$HOME/.local/bin/$s" 755; done
 for d in Plank.desktop Kitty.desktop Conky.desktop Conky-Procs.desktop Conky-Clock.desktop; do
   put "$RICE/autostart/$d" "$HOME/.config/autostart/$d"
 done

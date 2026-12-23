@@ -6,6 +6,26 @@ local CORES = tonumber(os.getenv('NUMBER_OF_PROCESSORS')) or 1
 
 function Initialize() end
 
+-- CHRONO: apply the shared settings (D17) read by [mSettings]: wttr.in location and units, 12/24 h clock.
+-- wttr.in flags: m = °C and km/h, u = °F and mph, M = wind in m/s. A changed request is fetched at once.
+function applySettings()
+  local function v(m) local x = SKIN:GetMeasure(m); return x and x:GetStringValue() or '' end
+  local name, lat, lon = v('mSetName'), v('mSetLat'), v('mSetLon')
+  local where = ''
+  if lat ~= '' and lat ~= 'null' and lon ~= '' and lon ~= 'null' then where = lat .. ',' .. lon
+  elseif name ~= '' then where = name:gsub('[^%w%-%._~]', function(c) return string.format('%%%02X', c:byte()) end) end
+  local flags = (v('mSetTemp') == 'F' and 'u' or 'm') .. (v('mSetWind') == 'm/s' and 'M' or '')
+  local url = 'https://wttr.in/' .. where .. '?format=%l|%C|%t|%w|%h&' .. flags
+  if url ~= lastWx then
+    lastWx = url
+    print('CHRONO weather: ' .. url .. ' / clock ' .. (v('mSetClock') ~= '' and v('mSetClock') or '24h'))
+    SKIN:Bang('!SetOption', 'mWx', 'URL', url)
+    SKIN:Bang('!CommandMeasure', 'mWx', 'Update')
+  end
+  SKIN:Bang('!SetOption', 'mHM', 'Format', v('mSetClock') == '12h' and '%I:%M' or '%H:%M')
+  SKIN:Bang('!UpdateMeasure', 'mHM')
+end
+
 -- 3205 -> "3.13KIB"; under 1 KiB -> "235B"
 function bytes(n, dec)
   n = tonumber(n) or 0

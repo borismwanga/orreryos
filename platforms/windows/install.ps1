@@ -46,6 +46,8 @@ param(
   [ValidateSet('all', 'orrery')] [string] $Terminal = 'all',
   # don't run fastfetch when the Orrery terminal opens
   [switch] $NoFastfetch,
+  # the shared settings on SOL (D17), read by the panels: plain HTTP on the LAN (the settings aren't secret)
+  [string] $SettingsUrl = 'http://192.168.1.41:3012/api/settings',
   [switch] $NoWallpaper   # same as -Wallpaper keep (kept for older commands)
 )
 if ($NoWallpaper) { $Wallpaper = 'keep' }
@@ -211,7 +213,7 @@ Get-ChildItem (Join-Path $Dist 'rainmeter\Orrery') -Recurse -File | ForEach-Obje
     [IO.File]::WriteAllText($dest, [IO.File]::ReadAllText($_.FullName, $Utf8), [Text.Encoding]::Unicode)
   } else { Copy-Item $_.FullName $dest }
 }
-[IO.File]::WriteAllText((Join-Path $skins '@Resources\Host.inc'), "[Variables]`r`nHost=$HostCode`r`n", [Text.Encoding]::Unicode)
+[IO.File]::WriteAllText((Join-Path $skins '@Resources\Host.inc'), "[Variables]`r`nHost=$HostCode`r`nSettingsURL=$SettingsUrl`r`n", [Text.Encoding]::Unicode)
 
 # JetBrains Mono: use the installed font, or ship the repo copy inside the skin (Rainmeter loads @Resources\Fonts)
 Add-Type -AssemblyName System.Drawing
