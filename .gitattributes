@@ -23,3 +23,6 @@ assets/illustrations/** text eol=lf
 *.sh text eol=lf
 platforms/linux/** text eol=lf
 platforms/linux/**/*.png binary
+# web fonts are binary (must come after web/** above, which would treat them as text)
+*.woff2 binary
+*.woff binary
