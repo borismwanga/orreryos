@@ -77,16 +77,31 @@ All decisions: `docs/architecture/decisions.md`.
   (engine 3D) as an Übersicht layer, ~3 % of a core. Awaiting the owner's look (screenshot).
 
 ## In progress / next
-1. Owner's visual review of Windows (Terminal tab icon, icons after sign-out, lock/sign-in screen).
-2. Owner tries the homepage as new tab (load `web/apps/homepage/dist` unpacked) and/or as a SOL stack.
-3. Orrery Control: owner adds an AdGuard login and an Uptime Kuma API key to the stack, then Pull and redeploy.
-4. Next version: fix Earth's Wake-on-LAN (see Known issues).
-5. Test the moving wallpaper plugin on 0xL13 (`setup.sh --wallpaper moving`), then Phase 7 Apple.
+Phase 7 (Apple) is built except the watch; Phase 8 (Integration & polish, then V10) is next.
+
+Loose ends, on the devices (owner):
+1. Re-run the setups so they get the latest changes: Earth (`install.ps1 … -Wallpaper engine -Moving`: caption
+   bottom right) and 0xL13 (`setup.sh … --wallpaper engine --moving`: 10 fps, caption bottom right).
+2. Look and confirm: the Mac's folder icons; the iPhone / iPad Scriptable widgets (not installed yet).
+3. Screenshots for the README: Earth's desktop, the Mac's desktop.
+4. Orrery Control: an AdGuard login and an Uptime Kuma API key in the stack (also gives Ariel's monitor a place).
+   In Kuma: an HTTP monitor for Ariel (`http://192.168.1.46:8740/health`).
+
+Still to build:
+5. `mark` as a moving wallpaper: the 3D ARM logo turning (the boot splash's turntable frames), all desktops.
+6. Apple Watch: complications need a watch app (Xcode on the Mac); the watch face stays a Photos face for now.
+7. Next version: fix Earth's Wake-on-LAN (see Known issues).
+
+Phase 8 — Integration & polish (V10):
+- One shared settings file (host code, palette, location, units, bookmarks) read by every surface: Windows,
+  Linux, macOS, the homepage, the widgets, Ariel.
+- Installers: one entry point per OS, the same questions everywhere.
+- Accessibility: text contrast ≥ 4.5:1 in all palettes (a checker in the build), reduced motion everywhere.
+- Performance pass (panels, moving wallpapers), then release V10.
 
 ## Inputs needed from owner
-- Still missing from the rice: fastfetch config, Plank launchers, dock icon theme name, SDDM theme.
-- More reference images (apps, file manager, homepage, server dashboard, icons), if any.
-- ~~Real local URLs~~ found in SOL's gethomepage (`*.sol.lan`). For Orrery Control: read-only API tokens (Proxmox PVEAuditor, Portainer).
+- The device checks and screenshots above.
+- Kuma API key and AdGuard login for Orrery Control (Portainer stack variables, never committed).
 
 ## Known issues / risks
 - **Earth doesn't wake from the network (deferred to the next version).** Found so far (2026-12-12):
