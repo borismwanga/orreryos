@@ -287,7 +287,7 @@ if ($MovingSkin -eq 'Orrery\Moving3D') {
   $pos['Orrery\Moving3D'] = @{ X = $b.Left; Y = $b.Top; AX = '0%'; AY = '0%'; Order = -10 }
 }
 if ($MovingSkin -eq 'Orrery\MarkTurn') {
-  # the palette's 48 frames as Turn .png … 47.png; a square of 55 % of the short side, centred like the still mark
+  # the palette's 48 frames as Turn\0.png … 47.png; a square of 55 % of the short side, centred like the still mark
   $turn = Join-Path $skins '@Resources\Turn'
   New-Item -ItemType Directory -Force $turn | Out-Null
   $turnFrames = Get-ChildItem (Join-Path $Repo "assets\wallpapers\engine\mark-turn\$Palette") -Filter 'frame-*.png' | Sort-Object Name
