@@ -61,6 +61,7 @@ Hyprland/Waybar kept out of V1 (`--hyprland`).
 macOS (terminal, Starship, Übersicht widgets, wallpapers, icons) · iOS / iPadOS (widgets, wallpapers, tinted icons,
 lock-screen clock style) · watchOS (Orrery watch app + complications).
 
-## Phase 8 — Integration & polish
-Shared settings file (host code, location, units, bookmarks) across surfaces; installers; performance;
-accessibility (text contrast ≥ 4.5:1, reduced motion); release V10.
+## Phase 8 — Integration & polish → V1.1
+Shared settings on SOL (D17: palette, type, location, units, bookmarks; host code stays per machine), read by every
+surface; installers asking the same questions; performance; accessibility (text contrast ≥ 4.5:1, reduced motion);
+release **V1.1** (D16: V10 is the next redesign).

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Panel, KV, Bar, StatusDot, EngineDraw, useNow, useTimeLapse, type State } from '@orrery/ui';
 import type { Snapshot, Source, SrcState, Service, VM, Session } from './types';
 import { useSession, Login, ActProvider, Acts, Stacks, Actions } from './control';
+import { SettingsPanel } from './settings';
 import { HomeBoard } from './home';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
@@ -89,6 +90,7 @@ function Dashboard({ session, recheck }: { session: Session; recheck: () => void
           <Containers snap={snap} />
           {control && <Stacks snap={snap} />}
           {control && <Actions snap={snap} onLogout={recheck} />}
+          {control && <SettingsPanel host={h} />}
           <Monitors snap={snap} />
           <Alerts snap={snap} />
         </div>

@@ -17,10 +17,13 @@ services:
       - "3012:8080"
     volumes:
       - /opt/orrery:/app/config:ro
+      # the shared settings (V1.1): Control writes them, Home only serves them
+      - /opt/orrery/settings:/app/settings:ro
     restart: unless-stopped
     environment:
       ORRERY_MODE: home
       INVENTORY_FILE: /app/config/inventory.json
+      SETTINGS_FILE: /app/settings/settings.json
       # extra trusted CAs (e.g. a mkcert root for *.sol.lan behind NPM's Force SSL): put the public rootCA.pem in
       # /opt/orrery/ca on jupiter. The system store stays trusted too.
       SSL_CERT_DIR: ${SSL_CERT_DIR:-/etc/ssl/certs:/app/config/ca}

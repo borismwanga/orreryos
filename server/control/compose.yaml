@@ -19,6 +19,9 @@ services:
     # the inventory (inventory.json) lives on jupiter, outside the public repository
     volumes:
       - /opt/orrery:/app/config:ro
+      # the shared settings (V1.1), edited on the SETTINGS panel. On jupiter, once:
+      #   sudo mkdir -p /opt/orrery/settings && sudo chown 1000:1000 /opt/orrery/settings
+      - /opt/orrery/settings:/app/settings
       # PC power keys (<name>_power) + known_hosts, owned by uid 1000. Control only: Home must never mount this.
       - /opt/orrery-control/ssh:/run/orrery-ssh:ro
     restart: unless-stopped
@@ -28,6 +31,7 @@ services:
       CONTROL_PROTECTED: ${CONTROL_PROTECTED:-jupiter,portainer,adguard,npm,orrery-control,orrery-home}
       NTFY_AUDIT_TOPIC: ${NTFY_AUDIT_TOPIC:-}
       INVENTORY_FILE: /app/config/inventory.json
+      SETTINGS_FILE: /app/settings/settings.json
       # extra trusted CAs (e.g. a mkcert root for *.sol.lan behind NPM's Force SSL): put the public rootCA.pem in
       # /opt/orrery/ca on jupiter. The system store stays trusted too.
       SSL_CERT_DIR: ${SSL_CERT_DIR:-/etc/ssl/certs:/app/config/ca}

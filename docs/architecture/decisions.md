@@ -13,9 +13,11 @@ Accepted 2026-12-10 by the owner. Proposals and context: `proposal.md`.
 | D7 | Engine: Blender Freestyle → SVG → Python restyle → SVGO. | Phase 3 |
 | D8 | All three palettes ship on every device: A (strict mono) default, B and C optional. Type: mono default, mono + Inter optional. | Done in tokens |
 | D9 | Host code per machine: screen size for single built-in screen, index otherwise, Proxmox VMID for VMs. | Accepted |
-| D10 | Versions count in binary: V1, V10, V11, V100 … | Accepted |
+| D10 | Versions count in binary: V1, V10, V11, V100 … Each is a design overhaul; small updates are decimals: V1.1, V10.1, V10.2 … (owner, 2026-12-23). | Accepted |
 | D11 | Apple platforms: design first; scope limited to what Apple allows (widgets, fonts in widgets, icons, lock-screen clock style, complications, watch app). | Accepted |
 | D12 | Logo: the ARM mark (study option 04). Masters and exports in `assets/brand/`, built by `assets/brand/build.mjs`. | Done |
 | D13 | Palettes show on passive surfaces: the `accent` token also marks "live / you are here" (clock, Earth in the orbit, prompt `▸`, cursor, fastfetch `›`). Palette A output is unchanged (its accent is white). | Done |
-| D14 | Every platform gets a guided setup: check requirements (never install third-party software silently, say how), then ask host code, palette, layout, wallpaper and terminal options; every answer also works as a flag. | Windows done |
+| D14 | Every platform gets a guided setup: check requirements (never install third-party software silently, say how), then ask host code, palette, layout, wallpaper and terminal options; every answer also works as a flag. | Done: Windows, Linux, macOS |
 | D15 | Icons are 2D line glyphs drawn in code (`assets/icons/glyphs.mjs`), not engine output; the engine is for illustrations from 3D models. Each glyph has one accent "signal" element. | Done |
+| D16 | Phase 8 (integration & polish) ships as **V1.1**, not V10: it changes no design. V10 stays for the next redesign; light mode is a later V1.x. | Accepted 2026-12-23 |
+| D17 | Shared settings live on SOL (`/opt/orrery/settings/settings.json`): default palette and type, location, units, bookmarks. Home serves them to the network (`GET /api/settings`), Control edits them behind the login (`PUT`, audited). Each machine keeps only its host code and an optional palette override. | Server done |

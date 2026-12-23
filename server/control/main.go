@@ -37,6 +37,7 @@ type Config struct {
 	Protected                                []string // targets that need their name typed to confirm
 	AuditTopic                               string   // ntfy topic that receives every action
 	SSHDir                                   string   // control: <name>_power keys + known_hosts for PCs
+	SettingsFile                             string   // the shared settings (settings.go); writable in control mode
 }
 
 // loadDotEnv sets variables from a .env file (KEY=VALUE lines) without overriding the real environment.
@@ -92,7 +93,7 @@ func loadConfig() Config {
 		Mode: env("ORRERY_MODE", "home"), InventoryFile: env("INVENTORY_FILE", ""), PasswordHash: env("CONTROL_PASSWORD_HASH", ""),
 		Protected: protected, AuditTopic: env("NTFY_AUDIT_TOPIC", audit), SSHDir: env("ORRERY_SSH_DIR", "/run/orrery-ssh"),
 		Listen: env("ORRERY_LISTEN", ":8080"), HostCode: env("ORRERY_HOST", "0xS01"), Palette: env("ORRERY_PALETTE", "a"),
-		HomepageURL: env("HOMEPAGE_URL", ""),
+		HomepageURL: env("HOMEPAGE_URL", ""), SettingsFile: env("SETTINGS_FILE", ""),
 		PveURL:      env("PVE_URL", ""), PveTokenID: env("PVE_TOKEN_ID", ""), PveTokenSecret: env("PVE_TOKEN_SECRET", ""),
 		PveInsecureTLS: env("PVE_INSECURE_TLS", "1") == "1",
 		PortainerURL:   env("PORTAINER_URL", ""), PortainerKey: env("PORTAINER_API_KEY", ""), PortainerEndpoint: ep,
@@ -225,8 +226,11 @@ func main() {
 		}
 		json.NewEncoder(w).Encode(info)
 	}
+	settings := NewSettingsStore(cfg)
+	mux.HandleFunc("GET /api/settings", settings.get)
 	if cfg.Mode == "control" {
 		auth, acts := NewAuth(cfg.PasswordHash), NewActions(cfg, st)
+		mux.HandleFunc("PUT /api/settings", auth.require(settings.put(acts)))
 		mux.HandleFunc("GET /api/session", func(w http.ResponseWriter, r *http.Request) { session(w, auth.valid(r)) })
 		mux.HandleFunc("POST /api/login", auth.login)
 		mux.HandleFunc("POST /api/logout", auth.logout)
