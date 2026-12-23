@@ -102,13 +102,22 @@ Phase 8 — Integration & polish (V1.1):
   and 0xM13; 0xL13 picks it up at its next setup run.
 - ~~Step 3, installers~~ done: the same questions in the same order on every platform (host code, palette,
   wallpaper, moving, then the platform's own yes/no), the same summary before applying (README → Install).
-  Guided macOS run checked (dry run); Linux to check when 0xL13 is back. Next: step 4 accessibility, step 5
-  performance, light mode, then V1.1.
+  Guided macOS run checked (dry run); Linux to check when 0xL13 is back. Next: light mode (below), step 4
+  accessibility, step 5 performance, then V1.1.
 - **Typeface: OpenMono Nerd** (owner, 2026-12-23) replaces JetBrains Mono everywhere (SIL OFL 1.1, v1.002 from
   github.com/anomalyco/openmono). The Nerd build because every symbol Orrery uses is one cell wide there (plain
   OpenMono draws 17 of them, ▸ → — … ●, two cells wide); full fonts installed per user by every setup, a subset
   (~70 KB woff2) for the web, the Control Center and the image builders. ♪ isn't in the font (Control Center: ∿).
-- **Light mode** (owner: "V1.1 will add a light mode"): to design and propose (previews first).
+- **Light mode** (D19, approved 2026-12-23: "instrument paper", follows each device's light/dark setting; a machine
+  can fix one). Preview `docs/design-system/previews/light-mode-v1.1.png`.
+  - ~~Stage 1~~ tokens (`palette.<id>.light`, light warn/danger, orbit opacities), `palette-<id>-light` build
+    outputs, Terminal "Orrery A/B/C Light", web follows `prefers-color-scheme` (homepage checked both ways).
+  - Stage 2, Windows: light wallpapers, lock screens and turntable frames (`<palette>-light` in every image
+    builder); `install.ps1 -Mode auto|dark|light` (setup asks it after the palette); the Rainmeter skin
+    `Orrery\Mode` runs `orrery-mode.ps1` when Windows' app mode changes (palette, wallpapers, lock screen, refresh);
+    Terminal scheme pair + theme "system"; window frames repaint on the change; new terminals pick the light
+    starship/fastfetch. `-Colors` no longer forces dark mode unless `-Mode dark`.
+  - Next: stage 3 Linux (Plasma colour scheme) and macOS (Übersicht, kitty), stage 4 Ariel and the phone widgets.
 - ~~**NOMAD** (`0xU01`)~~ done 2026-12-23: the Control Center rebuilt with the Orrery tokens and OpenMono (Windows:
   Go 1.27.4 + gcc 16.2; Linux x64 in WSL; vet and tests pass), put on the stick with its source, the stick's
   CHANGELOG and DEVELOPER_GUIDE updated, and a new backup snapshot `NOMAD-Backup\2026-12-23_1913` taken with

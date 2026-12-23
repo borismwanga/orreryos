@@ -42,6 +42,9 @@ if (Test-Path $settings) {
       }
     }
     if ($rec -and $rec.wtDefaultProfile -and $cfg.defaultProfile -eq $orreryGuid) { $cfg.defaultProfile = $rec.wtDefaultProfile }
+    if ($rec -and $rec.wtTheme) {
+      if ($rec.wtTheme -eq '__absent__') { $cfg.psobject.Properties.Remove('theme') } else { $cfg | Add-Member -NotePropertyName theme -NotePropertyValue $rec.wtTheme -Force }
+    }
     [IO.File]::WriteAllText($settings, ($cfg | ConvertTo-Json -Depth 32), $Utf8)
   }
 }

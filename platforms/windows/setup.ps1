@@ -5,13 +5,14 @@
 
 .DESCRIPTION
   Any answer can be given as a parameter to skip its question:
-    setup.ps1 -HostCode 0xD01 -Palette b -Layout sides -Wallpaper engine -Moving yes -LockScreen yes -Icons yes -Colors yes -Admin no -Terminal all -Fastfetch yes
+    setup.ps1 -HostCode 0xD01 -Palette b -Mode auto -Layout sides -Wallpaper engine -Moving yes -LockScreen yes -Icons yes -Colors yes -Admin no -Terminal all -Fastfetch yes
   -DryRun prints the install command instead of running it.
 #>
 [CmdletBinding()]
 param(
   [string] $HostCode,
   [ValidateSet('a', 'b', 'c')] [string] $Palette,
+  [ValidateSet('auto', 'dark', 'light')] [string] $Mode,
   [ValidateSet('main', 'sides')] [string] $Layout,
   [ValidateSet('flat', 'orrery', 'engine', 'mark', 'keep')] [string] $Wallpaper,
   [ValidateSet('yes', 'no')] [string] $Moving,
@@ -107,6 +108,15 @@ if (-not $Palette) {
   do { $Palette = (Ask 'Palette A, B or C' $def).ToLower() } until ($Palette -in 'a', 'b', 'c')
 }
 Line ' OK ' 'PALETTE' $Palette.ToUpper()
+# light mode (V1.1, D19): the same palette on paper
+if (-not $Mode) {
+  Write-Host "  1  AUTO   dark or light as Windows is set (Settings > Personalisation > Colours)"
+  Write-Host "  2  DARK   always dark"
+  Write-Host "  3  LIGHT  always light"
+  do { $c = Ask 'Mode 1, 2 or 3' '1' } until ($c -in '1', '2', '3')
+  $Mode = @{ '1' = 'auto'; '2' = 'dark'; '3' = 'light' }[$c]
+}
+Line ' OK ' 'MODE' $(if ($Mode -eq 'auto') { 'AUTO (FOLLOWS WINDOWS)' } else { $Mode.ToUpper() })
 
 # ── 04 layout ────────────────────────────────────────────────────────────────
 Head 'LAYOUT'
@@ -199,7 +209,7 @@ if ($wt) {
 
 # ── run ──────────────────────────────────────────────────────────────────────
 $runArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Here 'install.ps1'),
-          '-HostCode', $HostCode, '-Palette', $Palette, '-Layout', $Layout, '-Wallpaper', $Wallpaper)
+          '-HostCode', $HostCode, '-Palette', $Palette, '-Mode', $Mode, '-Layout', $Layout, '-Wallpaper', $Wallpaper)
 if ($Terminal) { $runArgs += '-Terminal', $Terminal }
 if ($Fastfetch -eq 'no') { $runArgs += '-NoFastfetch' }
 if ($Moving -eq 'yes') { $runArgs += '-Moving' }

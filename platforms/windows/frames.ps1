@@ -18,6 +18,8 @@
 [CmdletBinding()]
 param(
   [ValidateSet('a', 'b', 'c')] [string] $Palette,
+  # light mode (D19): auto follows Windows' app mode; by default the mode install.ps1 recorded
+  [ValidateSet('', 'auto', 'dark', 'light')] [string] $Mode = '',
   [switch] $NoTerminal,      # leave Windows Terminal's size and position alone
   [switch] $NoAltSnap,       # leave AltSnap alone
   [switch] $Uninstall
@@ -108,14 +110,21 @@ if (-not $Palette) {
   $Palette = if (Test-Path $inst) { (Get-Content $inst -Raw | ConvertFrom-Json).palette } else { 'a' }
   if (-not $Palette) { $Palette = 'a' }
 }
-$tok = (Get-Content (Join-Path $Repo 'design-system\dist\tokens.json') -Raw | ConvertFrom-Json).palettes.$Palette
+$tokAll = Get-Content (Join-Path $Repo 'design-system\dist\tokens.json') -Raw | ConvertFrom-Json
+$tok = $tokAll.palettes.$Palette; $tokL = $tokAll.palettesLight.$Palette
+if (-not $Mode) {
+  $inst = Join-Path $env:USERPROFILE '.config\orrery\install.json'
+  $Mode = if (Test-Path $inst) { (Get-Content $inst -Raw | ConvertFrom-Json).mode } else { '' }
+  if (-not $Mode) { $Mode = 'auto' }
+}
 $hex = { param($c) $c.TrimStart('#').ToUpper() }
 Write-Host "`n// ORRERY.FRAMES — WINDOWS · PALETTE $($Palette.ToUpper())" -ForegroundColor White
 Write-Host "────────────────────────────────────────" -ForegroundColor DarkGray
 
 # 1. frames helper: copied, started now, and at every sign-in (hidden, through a tiny .vbs launcher)
 Copy-Item (Join-Path $Here 'frames\orrery-frames.ps1') $Helper -Force
-$args1 = "-Active $(& $hex $tok.accent) -Inactive $(& $hex $tok.line) -Caption $(& $hex $tok.bg) -Text $(& $hex $tok.text)"
+$args1 = "-Active $(& $hex $tok.accent) -Inactive $(& $hex $tok.line) -Caption $(& $hex $tok.bg) -Text $(& $hex $tok.text)" +
+         " -LightActive $(& $hex $tokL.accent) -LightInactive $(& $hex $tokL.line) -LightCaption $(& $hex $tokL.bg) -LightText $(& $hex $tokL.text) -Mode $Mode"
 $cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""$Helper"" $args1"
 # VBScript doubles the quotes inside a string; done apart, since PowerShell treats "" inside "…" as one quote
 $vbsCmd = $cmd.Replace([string][char]34, [string][char]34 + [char]34)
@@ -124,7 +133,7 @@ $vbs = "' Orrery frames (platforms\windows\frames.ps1): window borders in the pa
 [IO.File]::WriteAllText($Launch, $vbs, (New-Object System.Text.UnicodeEncoding($false, $true)))
 Stop-Helper
 Start-Process wscript.exe -ArgumentList "`"$Launch`""
-Ok "frames: 1 px, accent $($tok.accent) on the focused window, $($tok.line) on the others; starts at sign-in"
+Ok "frames: 1 px, accent $($tok.accent) on the focused window, $($tok.line) on the others$(if ($Mode -eq 'auto') { ' (light versions in light mode)' }); starts at sign-in"
 
 # 2. Windows Terminal: centred, ~62 % x 65 % of the main screen (OpenMono Nerd 10 pt: ~8 x 14.7 px per cell)
 if (-not $NoTerminal) {

@@ -13,10 +13,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rasterise, cleanup } from '../design-system/build/raster.mjs';
+import { withLight } from '../design-system/build/palettes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
+const PALETTES = withLight(tokens);
 const folder = process.argv[2] || 'orrery';
 const DIR = path.join(HERE, 'out', folder);
 const data = JSON.parse(fs.readFileSync(path.join(DIR, 'lines.json'), 'utf8'));
@@ -50,7 +52,7 @@ function labels(t, size = 12) {
 const CSS = { bg: 'none', bright: 'var(--o-bright)', accent: 'var(--o-accent)', key: 'var(--o-key)', muted: 'var(--o-muted)',
   line: 'var(--o-line)', header: 'var(--o-header)', orbitLabel: 'var(--o-orbit-label)' };
 function svg(preset, pal, { draw = false, font = '', ground = true, weight = 1 } = {}) {
-  const t = pal === 'css' ? CSS : tokens.palettes[pal], u0 = u;
+  const t = pal === 'css' ? CSS : PALETTES[pal], u0 = u;
   u = u0 * weight;
   const orb = a => (pal === 'css' ? 'var(--o-muted)' : `rgba(${rgb(t.orbit)},${t[`orbitAlpha.${a}`]})`);
   let body = '', extra = '';
@@ -92,11 +94,11 @@ ${ground ? `<rect width="${W}" height="${H}" fill="${t.bg}"/>` : ''}${extra}${bo
 
 const PRESETS = ['hidden-line', 'silhouette', 'wireframe', 'blueprint'];
 const PALS = Object.keys(tokens.palettes);
-for (const pal of PALS) {
+for (const pal of Object.keys(PALETTES)) {
   for (const p of PRESETS) fs.writeFileSync(path.join(DIR, `${p}-${pal}.svg`), svg(p, pal));
   fs.writeFileSync(path.join(DIR, `draw-${pal}.svg`), svg('hidden-line', pal, { draw: true }));
 }
-console.log(`wrote  out/${folder}/{${PRESETS.join(',')}}-{${PALS.join(',')}}.svg, draw-{${PALS.join(',')}}.svg`);
+console.log(`wrote  out/${folder}/{${PRESETS.join(',')}}-{${Object.keys(PALETTES).join(',')}}.svg, draw-*.svg`);
 
 // exports for the rest of the project
 const ASSETS = path.join(ROOT, 'assets');

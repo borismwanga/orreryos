@@ -13,10 +13,12 @@ import { fileURLToPath } from 'node:url';
 import { rasterise, cleanup } from '../design-system/build/raster.mjs';
 import { decode, crop, encode } from '../design-system/build/png.mjs';
 import { findBlender } from './blender.mjs';
+import { withLight } from '../design-system/build/palettes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
+const PALETTES = withLight(tokens);
 const OUT = path.join(ROOT, 'assets/wallpapers/engine/mark-turn');
 const S = 1024;                // frame size (px)
 const TURN = 48;               // one full turn, 7.5° per frame
@@ -43,7 +45,7 @@ function frame(L, t) {
 }
 
 // 3. frames per palette, 8 to a strip, cut apart
-for (const [pal, t] of Object.entries(tokens.palettes)) {
+for (const [pal, t] of Object.entries(PALETTES)) {
   const dir = path.join(OUT, pal);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });

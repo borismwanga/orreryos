@@ -21,3 +21,4 @@ OrbitHi={{orbit|rgbc}},{{orbitAlpha.hi|a255}}
 OrbitLabel={{orbitLabel|rgbc}}
 OrbitLabelBright={{orbitLabelBright|rgbc}}
 Version={{version}}
+Mode={{mode}}

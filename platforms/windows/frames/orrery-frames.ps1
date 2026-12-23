@@ -6,10 +6,14 @@
   by window events (focus change, window shown), so it idles between them. Started at sign-in by frames.ps1.
 
   orrery-frames.ps1 -Active 7DABCA -Inactive 2C3237 -Caption 121518 -Text E0E0E0
+  orrery-frames.ps1 ... -LightActive 2C6690 -LightInactive D0D5D9 -LightCaption F1F3F4 -LightText 1B1D1F -Mode auto
+      light mode (V1.1, D19): auto follows Windows' app mode and repaints every window when it changes
   orrery-frames.ps1 -Reset          give every window its default colours back (used by uninstall)
 #>
 param(
   [string] $Active = 'FFFFFF', [string] $Inactive = '2A2A2A', [string] $Caption = '', [string] $Text = '',
+  [string] $LightActive = '', [string] $LightInactive = '', [string] $LightCaption = '', [string] $LightText = '',
+  [ValidateSet('auto', 'dark', 'light')] [string] $Mode = 'dark',
   [switch] $Reset
 )
 
@@ -31,6 +35,8 @@ public static class OrreryFrames {
     const int BORDER = 34, CAPTION = 35, TEXT = 36;
     const int DEFAULT = unchecked((int)0xFFFFFFFF);   // DWMWA_COLOR_DEFAULT
     static int active, inactive, caption = -1, text = -1;
+    static int[] dark, light;                        // active, inactive, caption, text per mode
+    static string mode = "dark";
     static IntPtr last = IntPtr.Zero;
     static WinEventProc keep;                        // the hook's delegate must stay alive
 
@@ -49,11 +55,31 @@ public static class OrreryFrames {
         if (text >= 0) { int t = text; DwmSetWindowAttribute(h, TEXT, ref t, 4); }
     }
 
-    public static void Run(int a, int i, int c, int t) {
-        active = a; inactive = i; caption = c; text = t;
+    // the colours for the mode now: Windows' app mode when auto (no value = light, Windows' default)
+    static void Pick() {
+        bool isLight = mode == "light";
+        if (mode == "auto") {
+            object v = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1);
+            isLight = !(v is int) || (int)v != 0;
+        }
+        int[] s = isLight && light != null ? light : dark;
+        active = s[0]; inactive = s[1]; caption = s[2]; text = s[3];
+    }
+
+    static void PaintAll() {
         IntPtr fg = GetForegroundWindow();
         EnumWindows((h, l) => { if (Framed(h)) Paint(h, h == fg); return true; }, IntPtr.Zero);
         last = fg;
+    }
+
+    public static void Run(int[] d, int[] l, string m) {
+        dark = d; light = l; mode = m;
+        Pick();
+        PaintAll();
+        // Windows announces a change of app mode as a general preference change (WM_SETTINGCHANGE "ImmersiveColorSet")
+        if (mode == "auto") Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) => {
+            if (e.Category == Microsoft.Win32.UserPreferenceCategory.General) { Pick(); PaintAll(); }
+        };
         keep = (hook, ev, h, idObject, idChild, thread, time) => {
             if (idObject != 0) return;                                          // OBJID_WINDOW only
             h = GetAncestor(h, 2);
@@ -93,4 +119,6 @@ if ($Reset) { [OrreryFrames]::Reset(); return }
 $created = $false
 $mutex = New-Object System.Threading.Mutex($true, 'Local\OrreryFrames', [ref] $created)
 if (-not $created) { return }
-[OrreryFrames]::Run((ColorRef $Active), (ColorRef $Inactive), (ColorRef $Caption), (ColorRef $Text))
+$dark = [int[]]@((ColorRef $Active), (ColorRef $Inactive), (ColorRef $Caption), (ColorRef $Text))
+$light = if ($LightActive) { [int[]]@((ColorRef $LightActive), (ColorRef $LightInactive), (ColorRef $LightCaption), (ColorRef $LightText)) } else { $null }
+[OrreryFrames]::Run($dark, $light, $Mode)

@@ -9,10 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rasterise, cleanup } from '../../design-system/build/raster.mjs';
+import { withLight } from '../../design-system/build/palettes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
+const PALETTES = withLight(tokens);
 const argDate = process.argv.includes('--date') ? process.argv[process.argv.indexOf('--date') + 1] : null;
 const date = argDate ? new Date(`${argDate}T12:00:00Z`) : new Date();
 const iso = date.toISOString().slice(0, 10);
@@ -41,8 +43,8 @@ function scene(W, H, pal, o = {}) {
   const tu = u * (o.text ?? 1);                                // label scale (phones need larger labels)
   const labels = o.labels ?? true, footer = o.footer ?? true;
   const lu = u * (o.line ?? 1);                                // line weight (phones need heavier lines)
-  const a = k => tokens.palettes[pal][`orbitAlpha.${k}`];
-  const t = tokens.palettes[pal];
+  const a = k => PALETTES[pal][`orbitAlpha.${k}`];
+  const t = PALETTES[pal];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
   const orb = k => `rgba(${rgb(t.orbit)},${a(k)})`;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
@@ -88,7 +90,7 @@ export const MOBILE = [
   { W: 416, H: 496, o: { r: 0.46, cy: 0.6, labels: false, line: 2.2, footer: false } }, // Apple Watch 46 mm (Photos face)
 ];
 const mobileOnly = process.argv.includes('--mobile');
-for (const id of Object.keys(tokens.palettes)) {
+for (const id of Object.keys(PALETTES)) {
   if (!mobileOnly) {
     for (const [W, H] of DESKTOP) rasterise(scene(W, H, id), W, H, path.join(HERE, 'png', `orrery-${id}-${W}x${H}.png`));
     console.log(`wrote  png/orrery-${id}-{${DESKTOP.map(s => s.join('x')).join(',')}}.png`);

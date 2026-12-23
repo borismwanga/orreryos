@@ -14,10 +14,12 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { rasterise, cleanup } from '../design-system/build/raster.mjs';
+import { withLight } from '../design-system/build/palettes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design-system/dist/tokens.json'), 'utf8'));
+const PALETTES = withLight(tokens);
 const font = fs.readFileSync(path.join(ROOT, 'design-system/fonts/subset/OpenMonoNerd-Regular.ttf')).toString('base64');
 const dateArg = process.argv.includes('--date') ? ['--date', process.argv[process.argv.indexOf('--date') + 1]] : [];
 const MOVING = process.argv.includes('--moving');
@@ -53,8 +55,8 @@ for (const { W, H, s, cy, footer: withFooter } of SIZES) {
   const meta = JSON.parse(fs.readFileSync(path.join(HERE, 'out', name, 'lines.json'), 'utf8'));
   date = meta.meta?.date ?? date;
   const rh = meta.height;
-  for (const pal of Object.keys(tokens.palettes)) {
-    const t = tokens.palettes[pal];
+  for (const pal of Object.keys(PALETTES)) {
+    const t = PALETTES[pal];
     const inner = fs.readFileSync(path.join(HERE, 'out', name, `hidden-line-${pal}.svg`), 'utf8')
       .replace(/^[\s\S]*?<rect width="\d+" height="\d+" fill="[^"]+"\/>/, '').replace(/<\/svg>\s*$/, '');
     const tx = (W - rw * sc) / 2, ty = H * cyy - (rh * sc) / 2;
@@ -76,7 +78,7 @@ ${footer ? `<text x="${m}" y="${H - m - 18 * u}" font-size="${12 * u}" fill="${t
     delete live.check_px;
     fs.writeFileSync(path.join(OUT, `${file}-${W}x${H}.json`), JSON.stringify(live));
   }
-  console.log(`wrote  wallpapers/engine/${file}-{a,b,c}-${W}x${H}.png${MOVING ? ` + ${file}-${W}x${H}.json` : ''}`);
+  console.log(`wrote  wallpapers/engine/${file}-{a,b,c}(-light)-${W}x${H}.png${MOVING ? ` + ${file}-${W}x${H}.json` : ''}`);
 }
 if (SCENE === 'orrery' && !MOVING) fs.writeFileSync(path.join(OUT, 'DATE'), `${date}\n`);
 cleanup();
