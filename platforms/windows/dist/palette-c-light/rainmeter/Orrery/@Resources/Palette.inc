@@ -20,5 +20,5 @@ OrbitMid=10,11,12,107
 OrbitHi=10,11,12,242
 OrbitLabel=85,90,94
 OrbitLabelBright=47,51,54
-Version=V1
+Version=V1.1
 Mode=light

@@ -147,7 +147,7 @@ export const render = ({ now, frame, ac, still, paused }) => {
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
       {MODE === 'engine' && typeof D !== 'undefined' && D ? engineScene(days, W, H) : flatScene(W, H, days)}
       {/* bottom right: CHRONO has the bottom left, and the ORBIT panel is left out with a moving wallpaper */}
-      <text x={W - m} y={H - m - 18 * u} textAnchor="end" fontSize={12 * u} fill={C.header} letterSpacing="0.04em">// ORRERY OS V1 — {MODE === 'engine' ? 'ENGINE' : 'ORBIT'}</text>
+      <text x={W - m} y={H - m - 18 * u} textAnchor="end" fontSize={12 * u} fill={C.header} letterSpacing="0.04em">// ORRERY OS V1.1 — {MODE === 'engine' ? 'ENGINE' : 'ORBIT'}</text>
       <text x={W - m} y={H - m} textAnchor="end" fontSize={12 * u} fill={C.muted} letterSpacing="0.04em">{date} · {still ? 'TIME-LAPSE PAUSED · REDUCED MOTION' : ac ? 'TIME-LAPSE · 1 YEAR = 4 MIN' : 'TIME-LAPSE PAUSED ON BATTERY'}</text>
     </svg>
   );

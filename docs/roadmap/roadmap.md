@@ -1,4 +1,4 @@
-# Roadmap — Orrery OS V1
+# Roadmap — Orrery OS (V1, V1.1 released 2026-12-23)
 
 Each phase ends with something that runs and can be seen. Every platform ships a guided setup like
 `platforms/windows/Install Orrery.cmd` (D14).
@@ -61,7 +61,7 @@ Hyprland/Waybar kept out of V1 (`--hyprland`).
 macOS (terminal, Starship, Übersicht widgets, wallpapers, icons) · iOS / iPadOS (widgets, wallpapers, tinted icons,
 lock-screen clock style) · watchOS (Orrery watch app + complications).
 
-## Phase 8 — Integration & polish → V1.1
+## Phase 8 — Integration & polish → V1.1 (released 2026-12-23; Orrery Health continues after it)
 Shared settings on SOL (D17: palette, type, location, units, bookmarks; host code stays per machine), read by every
 surface; installers asking the same questions; performance; accessibility (text contrast ≥ 4.5:1, reduced motion);
 release **V1.1** (D16: V10 is the next redesign).

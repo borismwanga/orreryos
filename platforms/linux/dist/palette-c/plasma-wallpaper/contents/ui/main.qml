@@ -337,7 +337,7 @@ WallpaperItem {
         spacing: 4 * root.u
         Text {
             anchors.right: parent.right
-            text: "// ORRERY OS V1 — " + (root.mode === "engine" ? "ENGINE" : "ORBIT"); color: "#929292"
+            text: "// ORRERY OS V1.1 — " + (root.mode === "engine" ? "ENGINE" : "ORBIT"); color: "#929292"
             font.family: "OpenMono Nerd"; font.pixelSize: Math.round(12 * root.u)
         }
         Text {

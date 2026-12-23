@@ -1,13 +1,14 @@
 <p align="center"><img src="assets/brand/png/tile-a-256.png" width="96" alt="Orrery OS mark"></p>
 
-# ORRERY OS — V1
+# ORRERY OS — V1.1
 
 One identity across every screen: desktops, the browser, the home server and Apple devices. The look comes from
 spacecraft computers, engineering workstations and astronomical instruments. **Precision · clarity · consistency ·
 functionality.** Nothing on a panel is invented: live data, or a clear OFF / STALE / NO.SIGNAL.
 
-**Status:** Phases 1–6 done (identity, Windows, web, Home + Control, Engine, Debian). Phase 7, Apple, in progress:
-the Mac is installed, the iPhone / iPad widgets are built. See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) and the
+**Status:** **V1.1** (2026-12-23): light mode that follows each device, light icons, shared settings on the home
+server, one guided setup per platform, OpenMono, WCAG AA contrast, reduced motion, lighter moving wallpapers. What
+changed and what's known: [`CHANGELOG.md`](CHANGELOG.md). Progress: [`PROJECT_STATUS.md`](PROJECT_STATUS.md), the
 [roadmap](docs/roadmap/roadmap.md).
 
 ## Three palettes, everywhere

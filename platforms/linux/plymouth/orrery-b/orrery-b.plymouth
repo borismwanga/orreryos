@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Orrery B
-Description=Orrery OS V1 — the ARM mark draws itself on, then turns until boot ends (palette B)
+Description=Orrery OS V1.1 — the ARM mark draws itself on, then turns until boot ends (palette B)
 ModuleName=script
 
 [script]

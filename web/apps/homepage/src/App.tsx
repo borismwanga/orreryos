@@ -3,7 +3,7 @@ import { Panel, KV, Rule, StatusDot, Orrery, useNow, useTimeLapse } from '@orrer
 import { load, save, parseImport, effectivePalette, effectiveHost, MAX_NOTES, SYSTEM, type Settings, type Shortcut, type Note } from './config';
 import { useWeather, useProbes, useTopSites, useShared, useGeocode, conditions, windArrow, type Shared } from './data';
 
-const VERSION = 'V1';
+const VERSION = 'V1.1';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 function isoWeek(d: Date) {

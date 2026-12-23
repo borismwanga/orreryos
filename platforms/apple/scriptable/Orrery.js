@@ -135,7 +135,7 @@ const PALETTES = {
     }
   }
 };
-const VERSION = 'V1';
+const VERSION = 'V1.1';
 
 // ── parameter ───────────────────────────────────────────────────────────────
 const opt = { palette: '', host: '0xP61', url: 'http://home.sol.lan', show: '', settings: 'http://192.168.1.41:3012/api/settings' };

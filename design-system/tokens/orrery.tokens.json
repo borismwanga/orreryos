@@ -1,6 +1,6 @@
 {
   "$description": "Orrery OS design tokens — the single source of truth. Edit here, then run `node design-system/build/build.mjs`. Colour values are hex (#RRGGBB) or rgba() for translucent web-only highlights.",
-  "version": "V1",
+  "version": "V1.1",
 
   "palette": {
     "a": {

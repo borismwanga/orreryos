@@ -69,7 +69,7 @@ Dots: 6 px, filled for live/warn/fault, hollow ring for `NO.SIGNAL`. Colour is n
 ## 6. Identity
 - **Host code:** `0x` + form letter + screen size for a single built-in screen (`L13` `T11` `P61` `W46`), index otherwise
   (`D01` `S01` `U01`), Proxmox VMID for a VM (`V100`). Every panel header carries the host it describes.
-- **Version:** `ORRERY OS V1`. Releases count in binary: V1, V10, V11, V100 …
+- **Version:** `ORRERY OS V1.1` (from the tokens' `version`). Releases count in binary: V1, V10, V11, V100 …
 - **Product names:** ORRERY OS (the whole), ORRERY WEB (homepage), ORRERY CONTROL (server), ORRERY ENGINE (assets),
   NOMAD (USB unit). Always uppercase in UI.
 

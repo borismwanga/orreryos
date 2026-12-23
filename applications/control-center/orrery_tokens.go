@@ -4,7 +4,7 @@ package main
 
 import "image/color"
 
-const orreryVersion = "V1"
+const orreryVersion = "V1.1"
 
 // orreryDefaultPalette is used when ORRERY_PALETTE is unset or unknown.
 const orreryDefaultPalette = "a"

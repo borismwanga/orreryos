@@ -1,13 +1,14 @@
-# PROJECT STATUS — Orrery OS V1
+# PROJECT STATUS — Orrery OS V1.1
 
 _Last updated: 2026-12-23_
 
 ## Current phase
-**Phase 8 — Integration & polish → V1.1: in progress.** Phases 1–7 done (Apple except the watch app).
-Planned in Phase 8: **Orrery Health** (D18, proposed; waiting for the owner's inputs below).
+**V1.1 released 2026-12-23** (Phase 8, integration & polish; `CHANGELOG.md`, tag `v1.1`). Phases 1–7 done (Apple
+except the watch app). Still open after V1.1: the Linux run on 0xL13 (light mode tested only in simulation) and
+**Orrery Health** (D18, proposed; waiting for the owner's inputs below), which continues after V1.1.
 
 ## Rules (owner-confirmed)
-- **Version:** V1. Releases count in binary: V1, V10, V11, V100 …, each a redesign; small updates are V1.1, V10.1 … (D10, D16).
+- **Version:** V1.1 (2026-12-23). Releases count in binary: V1, V10, V11, V100 …, each a redesign; small updates are V1.1, V10.1 … (D10, D16).
 - **Palettes:** A strict mono (default), B blue, C mono + signal — all three on every device. Type: mono default, mono + Inter optional.
 - **Host code per machine:** `0xL13` laptop 13" · `0xT11` · `0xP61` · `0xW46` · `0xD01` Windows PC (multi-monitor) · `0xM13` Mac (Uranus) · `0xS01` Proxmox host · `0xV100` Debian VM · `0xU01` NOMAD.
 - **Platforms:** Linux, macOS, Windows 11, browser homepage, server homepage, iOS, iPadOS, watchOS (design first, build later; only what Apple lets us control).

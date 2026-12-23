@@ -1,5 +1,5 @@
 /* GENERATED from design-system/tokens/orrery.tokens.json by design-system/build/build.mjs. Do not edit. */
-/* Orrery OS V1. Palette: set data-palette="a|b|c" (default a). Type: data-type="mono|sans" (default mono).
+/* Orrery OS V1.1. Palette: set data-palette="a|b|c" (default a). Type: data-type="mono|sans" (default mono).
    Mode: light follows the system; data-mode="dark" or "light" on <html> forces one. */
 
 :root, [data-palette="a"] {
