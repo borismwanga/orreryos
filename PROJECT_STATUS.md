@@ -80,15 +80,17 @@ All decisions: `docs/architecture/decisions.md`.
 Phase 7 (Apple) is built except the watch; Phase 8 (Integration & polish, then V10) is next.
 
 Loose ends, on the devices (owner):
-1. Re-run the setup on 0xL13 (`setup.sh … --wallpaper engine --moving`: 10 fps, caption bottom right). Earth: done.
+1. ~~Re-run the setups~~ done on Earth, 0xL13 and 0xM13 (2026-12-23).
 2. Look and confirm: the Mac's folder icons; the iPhone / iPad Scriptable widgets (not installed yet).
 3. Screenshots for the README: Earth's desktop, the Mac's desktop.
 4. Orrery Control: an AdGuard login and an Uptime Kuma API key in the stack (also gives Ariel's monitor a place).
    In Kuma: an HTTP monitor for Ariel (`http://192.168.1.46:8740/health`).
 
 Still to build:
-5. ~~`mark` as a moving wallpaper~~ built (`engine/turntable.mjs`, 48 frames per palette): tested on Earth
-   (Rainmeter `MarkTurn`, ~13 % of a core); **Linux and macOS not yet tested** (laptop and Mac offline 2026-12-23).
+5. ~~`mark` as a moving wallpaper~~ built (`engine/turntable.mjs`, 48 frames per palette) and tested on all three:
+   Earth (Rainmeter `MarkTurn`, ~13 % of a core), 0xL13 (Plasma, ~7 %, frames scaled once with ImageMagick),
+   0xM13 (Übersicht, ~9 % with the ORBIT panel; still on battery). Each machine is back on its moving engine.
+   On the Mac the ORBIT panel and the 2D moving orrery now compute positions (5 / 10 fps) instead of CSS animation.
 6. Apple Watch: complications need a watch app (Xcode on the Mac); the watch face stays a Photos face for now.
 7. Next version: fix Earth's Wake-on-LAN (see Known issues).
 

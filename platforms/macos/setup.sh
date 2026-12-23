@@ -258,6 +258,10 @@ if [ "$MOVING" = 1 ]; then
     run cp "$T"/frame-*.png "$UB_WIDGETS/orrery/turn/"
   fi
 elif [ -e "$M" ]; then record_file "$M"; run rm -f "$M"; fi
+# the turning mark's frames, when the mark isn't the moving wallpaper any more
+if [ -d "$UB_WIDGETS/orrery/turn" ] && ! { [ "$MOVING" = 1 ] && [ "$WALL" = mark ]; }; then
+  record_file "$UB_WIDGETS/orrery/turn"; run rm -rf "$UB_WIDGETS/orrery/turn"
+fi
 put_raw_text() { record_file "$2"; run mkdir -p "$(dirname "$2")"; if [ "$DRY" = 1 ]; then echo "  DRY  write $2"; else printf '%s\n' "$1" > "$2"; fi; }
 # kitty reads extra command-line options from this file when started from the Dock or Finder: open centred
 put_raw_text "--position=$KITTY_POS" "$HOME/.config/kitty/macos-launch-services-cmdline"
