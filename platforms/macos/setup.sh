@@ -27,6 +27,8 @@ CHOICES="$STATE/choices"
 UB_WIDGETS="$HOME/Library/Application Support/Übersicht/widgets"
 AGENT="$HOME/Library/LaunchAgents/org.orreryos.ubersicht.plist"
 
+# the shared settings on SOL (D17), read by the panels: plain HTTP on the LAN (the settings aren't secret)
+SETTINGS_URL="${ORRERY_SETTINGS_URL:-http://192.168.1.41:3012/api/settings}"
 PALETTE="" HOST="" WALL="" MOVING="" YES=0 DRY=0 UNINSTALL=0 DOCK=1 ICONS=1 TERMDEF=1 KEEP_ORBIT=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -72,7 +74,7 @@ put() {           # text file, with the machine's values filled in
   record_file "$2"
   run mkdir -p "$(dirname "$2")"
   if [ "$DRY" = 1 ]; then echo "  DRY  write $2"; return; fi
-  sed -e "s|__HOST__|$HOST|g" -e "s|__KITTY_W__|$KITTY_W|g" -e "s|__KITTY_H__|$KITTY_H|g" "$1" > "$2"
+  sed -e "s|__HOST__|$HOST|g" -e "s|__KITTY_W__|$KITTY_W|g" -e "s|__KITTY_H__|$KITTY_H|g" -e "s|__SETTINGS_URL__|$SETTINGS_URL|g" "$1" > "$2"
 }
 put_text() {      # several sources concatenated into one file
   local dest="$1"; shift

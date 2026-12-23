@@ -1,16 +1,35 @@
 // Orrery — CHRONO panel (bottom left), palette B. GENERATED from design-system tokens (platforms/macos/src).
 // Clock (every second) and one wttr.in reading every 30 min, like the Linux CHRONO. A failed reading keeps the last
 // one and says how old it is; with no reading at all the rows show --.
+// Where, in which units and 12/24 h: the shared settings on SOL (D17), read every 30 min; SOL unreachable: the last
+// ones (none yet: located by IP, °C, 24 h). A changed place or unit is fetched at once.
 import { run } from 'uebersicht';
 
-const WEATHER = "curl -s --max-time 6 'https://wttr.in/?format=%l|%C|%t|%w|%h'";
-let lastTry = 0;
+const SETTINGS_URL = '__SETTINGS_URL__';
+let lastTry = 0, lastSettings = 0, query = '?m', clock = '24h';
+
+// wttr.in: m = °C and km/h, u = °F and mph, M = wind in m/s
+function fromSettings(s) {
+  const loc = s.location || {}, units = s.units || {};
+  const where = loc.lat != null && loc.lon != null ? `${loc.lat},${loc.lon}` : encodeURIComponent(loc.name || '');
+  return { query: `${where}?${units.temperature === 'F' ? 'u' : 'm'}${units.wind === 'm/s' ? 'M' : ''}`, clock: units.clock === '12h' ? '12h' : '24h' };
+}
+const weather = q => `curl -s --max-time 6 'https://wttr.in/${q.split('?')[0]}?format=%l|%C|%t|%w|%h&${q.split('?')[1]}'`;
 
 export const command = dispatch => {
   dispatch({ type: 'TICK', now: Date.now() });
+  if (Date.now() - lastSettings > 30 * 60 * 1000) {
+    lastSettings = Date.now();
+    run(`curl -s --max-time 5 '${SETTINGS_URL}'`).then(out => {
+      const next = fromSettings(JSON.parse(out));
+      if (next.query !== query) lastTry = 0;     // a new place or unit: fetch it now
+      query = next.query; clock = next.clock;
+      dispatch({ type: 'SETTINGS', clock });
+    }).catch(() => {});
+  }
   if (Date.now() - lastTry > 30 * 60 * 1000) {
     lastTry = Date.now();
-    run(WEATHER).then(out => dispatch({ type: 'WEATHER', out })).catch(() => {});
+    run(weather(query)).then(out => dispatch({ type: 'WEATHER', out })).catch(() => {});
   }
 };
 export const refreshFrequency = 1000;
@@ -21,10 +40,11 @@ export const className = `
   -webkit-font-smoothing: antialiased; white-space: pre; pointer-events: none;
 `;
 
-export const initialState = { now: Date.now(), w: null, at: 0 };
+export const initialState = { now: Date.now(), w: null, at: 0, clock: '24h' };
 
 export const updateState = (e, s) => {
   if (e.type === 'TICK') return { ...s, now: e.now };
+  if (e.type === 'SETTINGS') return { ...s, clock: e.clock };
   if (e.type === 'WEATHER') {
     const f = String(e.out || '').trim().split('|');
     // a real reading: five fields, no HTML or error text
@@ -45,7 +65,7 @@ const doy = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()
 
 const Row = ({ k, c, children }) => <div><span style={ { color: '#56636f' } }>{k.padEnd(13)}</span><span style={ { color: c } }>{children}</span></div>;
 
-export const render = ({ now, w, at }) => {
+export const render = ({ now, w, at, clock }) => {
   const d = new Date(now);
   const tz = (d.toLocaleTimeString('en-GB', { timeZoneName: 'short' }).split(' ')[1] || '').toUpperCase();
   const age = at ? Math.floor((now - at) / 60000) : 0;
@@ -55,7 +75,7 @@ export const render = ({ now, w, at }) => {
       <div style={ { color: '#56636f' } }>// CHRONO.__HOST__</div>
       <div style={ { color: '#87919a' } }>──────────────────────────────</div>
       <div style={ { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' } }>
-        <span style={ { color: '#7dabca', fontSize: '38px', lineHeight: '1.15' } }>{two(d.getHours())}:{two(d.getMinutes())}</span>
+        <span style={ { color: '#7dabca', fontSize: '38px', lineHeight: '1.15' } }>{two(clock === '12h' ? (d.getHours() % 12 || 12) : d.getHours())}:{two(d.getMinutes())}</span>
         <span style={ { color: '#87919a', fontSize: '13px' } }>{two(d.getSeconds())}</span>
       </div>
       <div>{DAYS[d.getDay()]}, {two(d.getDate())} {MONTHS[d.getMonth()]} {d.getFullYear()}</div>
