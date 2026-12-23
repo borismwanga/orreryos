@@ -1,12 +1,13 @@
 // Orrery — ORBIT panel (bottom right), palette {{palette|upper}}. GENERATED from design-system tokens (platforms/macos/src).
 // Mercury → Jupiter at their real heliocentric mean longitudes and the Moon around Earth (the elements of
 // conky/orbital.lua and web/packages/ui/src/ephemeris.ts). From today's real positions it runs as a time-lapse,
-// 1 year = 4 min; the caption shows the simulated date, so it never passes for live data. The motion is CSS
-// animation (the compositor turns each planet's group); only the caption is re-rendered, once a second.
+// 1 year = 4 min; the caption shows the simulated date, so it never passes for live data. Positions are computed
+// 5 times a second, like conky's ORBIT (update_interval 0.2): CSS animation of SVG made WebKit repaint the panel at
+// 60 fps (~8 % of an M1 core).
 // Earth carries the accent (D13: "you are here").
 
 export const command = dispatch => dispatch({ type: 'TICK', now: Date.now() });
-export const refreshFrequency = 1000;
+export const refreshFrequency = 200;
 
 export const className = `
   bottom: 20px; right: 20px; width: 380px; height: 380px;
@@ -29,24 +30,6 @@ const C = {
   signal: '{{accent}}', label: '{{orbitLabel}}', labelB: '{{orbitLabelBright}}',
 };
 
-// one keyframe pair per body: screen angles grow clockwise, the sky's counter-clockwise, hence the minus signs
-const secs = days => days / YEAR * SECONDS_PER_YEAR;
-let css = '';
-const spin = (name, from, period, cx, cy) => {
-  css += `@keyframes ${name} { from { transform: rotate(${(-from).toFixed(3)}deg) } to { transform: rotate(${(-from - 360).toFixed(3)}deg) } }
-.${name} { transform-origin: ${cx}px ${cy}px; animation: ${name} ${secs(period).toFixed(3)}s linear infinite; }
-@keyframes ${name}-up { from { transform: rotate(${from.toFixed(3)}deg) } to { transform: rotate(${(from + 360).toFixed(3)}deg) } }\n`;
-};
-const up = (name, period, cx, cy) => { css += `.${name}-up { transform-origin: ${cx}px ${cy}px; animation: ${name}-up ${secs(period).toFixed(3)}s linear infinite; }\n`; };
-for (const [n, L0, T, ring] of PLANETS) {
-  spin(`o-${n}`, norm(L0 + 360 / T * DAYS0), T, CX, CY);
-  up(`o-${n}`, T, CX + R * ring, CY);          // the label turns back so it stays upright
-}
-// the Moon: relative to Earth's group, it turns at the synodic rate (29.53 days)
-const earth = PLANETS[2], EX = CX + R * earth[3];
-const moonRel = norm((218.32 + 13.176396 * DAYS0) - (earth[1] + 360 / earth[2] * DAYS0));
-spin('o-MOON', moonRel, 1 / (13.176396 / 360 - 1 / 365.256), EX, CY);
-
 const ticks = Array.from({ length: 72 }, (_, i) => {
   const a = i / 72 * 2 * Math.PI, l = i % 6 === 0 ? 6 : 3, r = R + 12;
   return <line key={i} x1={CX + Math.cos(a) * (r - l)} y1={CY + Math.sin(a) * (r - l)} x2={CX + Math.cos(a) * r} y2={CY + Math.sin(a) * r} stroke={C.dim} strokeWidth="0.5" />;
@@ -65,16 +48,20 @@ const Static = () => (
   </g>
 );
 
-const Bodies = () => (
+const norm360 = d => ((d % 360) + 360) % 360;
+const Bodies = ({ days }) => (
   <g>
-    {PLANETS.map(([n, , , ring, size]) => {
-      const x = CX + R * ring, isEarth = n === 'EARTH', col = isEarth ? C.signal : C.hi;
+    {PLANETS.map(([n, L0, T, ring, size]) => {
+      const L = norm360(L0 + 360 / T * days) * Math.PI / 180;
+      const x = CX + Math.cos(L) * R * ring, y = CY - Math.sin(L) * R * ring;   // the sky turns counter-clockwise
+      const isEarth = n === 'EARTH', col = isEarth ? C.signal : C.hi;
+      const m = norm360(218.32 + 13.176396 * days) * Math.PI / 180;
       return (
-        <g key={n} className={`o-${n}`}>
-          <circle cx={x} cy={CY} r={size} fill={col} />
-          <g className={`o-${n}-up`}><Txt x={x + size + 4} y={CY - size - 3} fill={isEarth ? C.signal : C.label}>{n}</Txt></g>
-          {isEarth && <circle cx={x} cy={CY} r="11" fill="none" stroke={C.dim} strokeWidth="0.4" />}
-          {isEarth && <g className="o-MOON"><circle cx={x + 11} cy={CY} r="1.4" fill={C.hi} /></g>}
+        <g key={n}>
+          <circle cx={x} cy={y} r={size} fill={col} />
+          <Txt x={x + size + 4} y={y - size - 3} fill={isEarth ? C.signal : C.label}>{n}</Txt>
+          {isEarth && <circle cx={x} cy={y} r="11" fill="none" stroke={C.dim} strokeWidth="0.4" />}
+          {isEarth && <circle cx={x + Math.cos(m) * 11} cy={y - Math.sin(m) * 11} r="1.4" fill={C.hi} />}
         </g>
       );
     })}
@@ -89,9 +76,8 @@ export const render = ({ now }) => {
   const date = new Date(J2000 + days * 86400000).toISOString().slice(0, 10);
   return (
     <svg width={W} height={W} viewBox={`0 0 ${W} ${W}`}>
-      <style>{css}</style>
       <Static />
-      <Bodies />
+      <Bodies days={days} />
       <Txt x={10} y={16} size={9} fill={C.label}>// ORBIT.__HOST__ — ORRERY</Txt>
       <Txt x={10} y={W - 10} size={8} fill={C.label}>{date} · 1 YEAR = 4 MIN</Txt>
     </svg>

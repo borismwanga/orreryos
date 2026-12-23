@@ -3,11 +3,11 @@
 //   engine  the wallpaper image holds the engine's orbits and Sun (engine/wallpapers.mjs --moving); this layer draws
 //           the planets, the Moon and Saturn's ring through the engine camera's projection, like the Windows skin
 //           Moving3D and the Plasma plugin. Re-rendered 10 times a second.
-//   orrery  the 2D orrery (the ORBIT panel's drawing at full size), turned by CSS animation.
+//   orrery  the 2D orrery (the ORBIT panel's drawing at full size), positions computed 10 times a second.
 //   mark    the 3D ARM mark turning slowly (48 Engine renders in turn/, engine/turntable.mjs), 6 frames a second.
 // Both start from today's real positions (mean longitudes) and run as a time-lapse, 1 year = 4 min; the caption
 // shows the simulated date, so it never passes for live data. Earth carries the accent (D13).
-// On battery everything stands still (as on Linux): the turning mark costs WebKit ~14 % of a core on an M1.
+// On battery everything stands still (as on Linux): nothing changes, so WebKit repaints nothing.
 const MODE = '__MODE__';
 import { run } from 'uebersicht';
 
@@ -20,7 +20,7 @@ export const command = dispatch => {
     run('pmset -g ps | head -1').then(out => dispatch({ type: 'POWER', ac: !/Battery Power/.test(out) })).catch(() => {});
   }
 };
-export const refreshFrequency = MODE === 'engine' ? 100 : MODE === 'mark' ? 160 : 1000;
+export const refreshFrequency = MODE === 'mark' ? 160 : 100;
 export const className = `top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1;
   font-family: 'JetBrains Mono', ui-monospace, monospace;`;
 
@@ -87,50 +87,34 @@ const PLANETS = [
   ['MERCURY', 252.25, 87.969, 0.20, 2.4], ['VENUS', 181.98, 224.701, 0.31, 3.2], ['EARTH', 100.46, 365.256, 0.44, 4.0],
   ['MARS', 355.43, 686.98, 0.60, 3.2], ['JUPITER', 34.40, 4332.59, 0.84, 5.6],
 ];
-const secs = days => days / YEAR * SECONDS_PER_YEAR;
-function flatCss(CX, CY, R) {   // one keyframe pair per body; screen angles grow clockwise, the sky's counter-clockwise
-  let css = '';
-  const spin = (n, from, period, cx, cy) => {
-    css += `@keyframes ${n} { from { transform: rotate(${(-from).toFixed(3)}deg) } to { transform: rotate(${(-from - 360).toFixed(3)}deg) } }
-.${n} { transform-origin: ${cx}px ${cy}px; animation: ${n} ${secs(period).toFixed(3)}s linear infinite; }
-@keyframes ${n}-up { from { transform: rotate(${from.toFixed(3)}deg) } to { transform: rotate(${(from + 360).toFixed(3)}deg) } }\n`;
-  };
-  for (const [n, L0, T, ring] of PLANETS) {
-    spin(`m-${n}`, norm(L0 + 360 / T * DAYS0), T, CX, CY);
-    css += `.m-${n}-up { transform-origin: ${CX + R * ring}px ${CY}px; animation: m-${n}-up ${secs(T).toFixed(3)}s linear infinite; }\n`;
-  }
-  const e = PLANETS[2];
-  spin('m-MOON', norm((218.32 + 13.176396 * DAYS0) - (e[1] + 360 / e[2] * DAYS0)), 1 / (13.176396 / 360 - 1 / 365.256), CX + R * e[3], CY);
-  return css;
-}
-function flatScene(W, H) {
+function flatScene(W, H, days) {
   const R = Math.min(W, H) * 0.46, CX = W / 2, CY = H / 2, u = Math.max(1, R / 500), outer = R * 1.12;
   const ticks = Array.from({ length: 72 }, (_, i) => {
     const a = i / 72 * 2 * Math.PI, l = (i % 6 === 0 ? 12 : 6) * u;
     return <line key={`t${i}`} x1={CX + Math.cos(a) * (outer - l)} y1={CY + Math.sin(a) * (outer - l)} x2={CX + Math.cos(a) * outer} y2={CY + Math.sin(a) * outer} stroke={C.dim} strokeWidth={0.6 * u} />;
   });
   return [
-    <style key="css">{flatCss(CX, CY, R)}</style>,
     <circle key="frame" cx={CX} cy={CY} r={outer} fill="none" stroke={C.faint} strokeWidth={0.6 * u} />, ...ticks,
     ...PLANETS.map(p => <circle key={`o${p[0]}`} cx={CX} cy={CY} r={R * p[3]} fill="none" stroke={C.dim} strokeWidth={0.8 * u} strokeDasharray={`${2 * u} ${6 * u}`} />),
     <circle key="sun" cx={CX} cy={CY} r={7 * u} fill={C.hi} />,
     <circle key="sunring" cx={CX} cy={CY} r={13 * u} fill="none" stroke={C.mid} strokeWidth={0.6 * u} />,
     <text key="sunl" x={CX + 17 * u} y={CY + 3.5 * u} fontSize={10 * u} fill={C.labelB}>SUN</text>,
-    ...PLANETS.map(([n, , , ring, size]) => {
-      const x = CX + R * ring, earth = n === 'EARTH', s = size * u;
+    ...PLANETS.map(([n, L0, T, ring, size]) => {
+      const L = norm(L0 + 360 / T * days) * Math.PI / 180;
+      const x = CX + Math.cos(L) * R * ring, y = CY - Math.sin(L) * R * ring, earth = n === 'EARTH', s = size * u;
+      const m = norm(218.32 + 13.176396 * days) * Math.PI / 180;
       return (
-        <g key={n} className={`m-${n}`}>
-          <circle cx={x} cy={CY} r={s} fill={earth ? C.signal : C.hi} />
-          <g className={`m-${n}-up`}><text x={x + s + 5 * u} y={CY - s - 4 * u} fontSize={10 * u} fill={earth ? C.signal : C.label}>{n}</text></g>
-          {earth && <circle cx={x} cy={CY} r={16 * u} fill="none" stroke={C.dim} strokeWidth={0.5 * u} />}
-          {earth && <g className="m-MOON"><circle cx={x + 16 * u} cy={CY} r={2 * u} fill={C.hi} /></g>}
+        <g key={n}>
+          <circle cx={x} cy={y} r={s} fill={earth ? C.signal : C.hi} />
+          <text x={x + s + 5 * u} y={y - s - 4 * u} fontSize={10 * u} fill={earth ? C.signal : C.label}>{n}</text>
+          {earth && <circle cx={x} cy={y} r={16 * u} fill="none" stroke={C.dim} strokeWidth={0.5 * u} />}
+          {earth && <circle cx={x + Math.cos(m) * 16 * u} cy={y - Math.sin(m) * 16 * u} r={2 * u} fill={C.hi} />}
         </g>
       );
     }),
   ];
 }
 
-// on battery the clock stops: the paused time is set aside so the time-lapse resumes where it stopped
 export const initialState = { now: T0, frame: 0, ac: true, paused: 0 };
 export const updateState = (e, s) => {
   if (e.type === 'POWER') return { ...s, ac: e.ac };
@@ -158,9 +142,8 @@ export const render = ({ now, frame, ac, paused }) => {
   const u = Math.min(W, H) / 1440, m = 40 * u * (MODE === 'engine' ? 1 : 1.4);
   const date = new Date(J2000 + days * 86400000).toISOString().slice(0, 10);
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={ { animationPlayState: ac ? 'running' : 'paused' } }>
-      {!ac && <style>{'.m-MERCURY,.m-VENUS,.m-EARTH,.m-MARS,.m-JUPITER,.m-MOON,[class$="-up"] { animation-play-state: paused !important; }'}</style>}
-      {MODE === 'engine' && typeof D !== 'undefined' && D ? engineScene(days, W, H) : flatScene(W, H)}
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+      {MODE === 'engine' && typeof D !== 'undefined' && D ? engineScene(days, W, H) : flatScene(W, H, days)}
       {/* bottom right: CHRONO has the bottom left, and the ORBIT panel is left out with a moving wallpaper */}
       <text x={W - m} y={H - m - 18 * u} textAnchor="end" fontSize={12 * u} fill={C.header} letterSpacing="0.04em">// ORRERY OS V1 — {MODE === 'engine' ? 'ENGINE' : 'ORBIT'}</text>
       <text x={W - m} y={H - m} textAnchor="end" fontSize={12 * u} fill={C.muted} letterSpacing="0.04em">{date} · {ac ? 'TIME-LAPSE · 1 YEAR = 4 MIN' : 'TIME-LAPSE PAUSED ON BATTERY'}</text>
