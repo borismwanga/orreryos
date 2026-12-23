@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# orrery-settings <key>: one value of the shared settings on SOL (D17, server/control/settings.go), for the panels.
+#   wttr      the wttr.in location and units, e.g. "Ghent?m" or "51.05,3.72?mM" ("?m" when no location: by IP)
+#   clock     24h | 12h
+#   palette   a | b | c
+# The copy (~/.cache/orrery/settings.json) is refreshed at most every 30 min from the URL in
+# ~/.config/orrery/settings.url (default http://192.168.1.41:3012/api/settings: plain HTTP on the LAN, the settings
+# aren't secret and the devices don't trust SOL's own certificate). SOL unreachable: the last copy; none: defaults.
+set -u
+KEY="${1:-wttr}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/orrery/settings.json"
+URL=$(cat "$HOME/.config/orrery/settings.url" 2>/dev/null || echo "http://192.168.1.41:3012/api/settings")
+mkdir -p "$(dirname "$CACHE")"
+age=$(( $(date +%s) - $(stat -c %Y "$CACHE" 2>/dev/null || echo 0) ))
+if (( age > 1800 )); then
+  exec 9>"$CACHE.lock"
+  if flock -n 9; then
+    if curl -s --max-time 5 "$URL" -o "$CACHE.tmp" && grep -q '"version"' "$CACHE.tmp"; then mv "$CACHE.tmp" "$CACHE"
+    else rm -f "$CACHE.tmp"; touch -d "-25 minutes" "$CACHE" 2>/dev/null || true; fi   # try again in 5 min
+  fi
+fi
+python3 - "$CACHE" "$KEY" <<'EOF' 2>/dev/null || { case "$KEY" in clock) echo 24h ;; palette) echo a ;; *) echo "?m" ;; esac; }
+import json, sys, urllib.parse
+try:
+    s = json.load(open(sys.argv[1]))
+except Exception:
+    s = {}
+key = sys.argv[2]
+units, loc = s.get("units", {}), s.get("location", {})
+if key == "clock":
+    print(units.get("clock", "24h"))
+elif key == "palette":
+    print(s.get("palette", "a"))
+else:   # wttr.in: m = °C and km/h, u = °F and mph, M = wind in m/s
+    where = f'{loc["lat"]},{loc["lon"]}' if loc.get("lat") is not None else urllib.parse.quote(loc.get("name", ""))
+    flags = ("u" if units.get("temperature") == "F" else "m") + ("M" if units.get("wind") == "m/s" else "")
+    print(f"{where}?{flags}")
+EOF

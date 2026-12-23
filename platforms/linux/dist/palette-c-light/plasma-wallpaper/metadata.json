@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Id": "org.orreryos.orrery",
+        "Name": "Orrery C (moving)",
+        "Description": "Orrery OS moving orrery: Mercury to Jupiter and the Moon from today's real positions, as a time-lapse (1 year = 4 min).",
+        "Authors": [ { "Name": "Orrery OS" } ],
+        "Icon": "preferences-desktop-wallpaper",
+        "Version": "1",
+        "License": "MIT",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

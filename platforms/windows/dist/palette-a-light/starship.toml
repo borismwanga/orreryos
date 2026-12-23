@@ -1,0 +1,68 @@
+# Orrery — monochrome FUI prompt
+add_newline = false
+
+format = """
+[// ](fg:#62625f)$username[@](fg:#62625f)$hostname[ — ](fg:#62625f)$directory$git_branch$git_status$cmd_duration
+[▸](fg:#0a0a0a) """
+
+[username]
+show_always = true
+format = "[$user]($style)"
+style_user = "fg:#30302e"
+style_root = "fg:#0a0a0a bold"
+
+[hostname]
+ssh_only = false
+format = "[$hostname]($style)"
+style = "fg:#30302e"
+
+[directory]
+format = "[$path]($style)"
+style = "fg:#0a0a0a"
+truncation_length = 3
+truncation_symbol = "…/"
+truncate_to_repo = false
+
+[git_branch]
+format = "[ — ](fg:#62625f)[$branch]($style)"
+style = "fg:#454542"
+symbol = ""
+
+[git_status]
+format = "[$all_status$ahead_behind]($style)"
+style = "fg:#575754"
+conflicted = " x"
+ahead = " ↑${count}"
+behind = " ↓${count}"
+diverged = " ↕"
+untracked = " ?"
+stashed = " s"
+modified = " *"
+staged = " +"
+renamed = " >"
+deleted = " -"
+
+[cmd_duration]
+format = "[ — ](fg:#62625f)[${duration}]($style)"
+style = "fg:#62625f"
+min_time = 1000
+
+[character]
+success_symbol = "[▸](fg:#0a0a0a)"
+error_symbol = "[▸](fg:#c42b2b)"
+vimcmd_symbol = "[◂](fg:#0a0a0a)"
+
+[time]
+disabled = true
+
+[battery]
+disabled = true
+
+[package]
+disabled = true
+
+[nodejs]
+disabled = true
+
+[python]
+disabled = true

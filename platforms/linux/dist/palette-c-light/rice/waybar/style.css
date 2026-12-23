@@ -1,0 +1,55 @@
+* {
+    font-family: "OpenMono Nerd", monospace;
+    font-size: 11px;
+    font-weight: 400;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+}
+
+window#waybar {
+    background: rgba(241, 243, 244, 0.78);
+    color: #1b1d1f;
+    border-bottom: 1px solid rgba(27, 29, 31, 0.08);
+}
+
+#workspaces { padding: 0 4px; }
+#workspaces button {
+    color: #8a9095;
+    padding: 0 6px;
+    background: transparent;
+}
+#workspaces button.active { color: #0a0b0c; }
+#workspaces button.urgent { color: #c42b2b; }
+#workspaces button:hover    { color: #1b1d1f; background: transparent; }
+
+#window {
+    color: #555a5e;
+    padding: 0 8px;
+    font-style: italic;
+}
+
+#clock {
+    color: #0a0b0c;
+    padding: 0 10px;
+    letter-spacing: 1px;
+}
+
+#pulseaudio,
+#network,
+#battery {
+    color: #1b1d1f;
+    padding: 0 8px;
+}
+
+#battery.warning  { color: #8a6100; }
+#battery.critical { color: #c42b2b; }
+#network.disconnected { color: #8a9095; }
+
+#tray {
+    padding: 0 6px;
+}
+#tray > .passive          { -gtk-icon-effect: dim; }
+#tray > .needs-attention  { -gtk-icon-effect: highlight; }

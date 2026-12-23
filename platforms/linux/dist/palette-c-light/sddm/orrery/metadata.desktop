@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=Orrery
+Description=Orrery OS login: mono clock, one panel, the orrery behind
+Author=Orrery OS
+Type=sddm-theme
+Version=1
+Website=https://github.com/borismwanga/orreryos
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=translations
+Theme-Id=orrery
+Theme-API=2.0
+QtVersion=6

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Launch one Conky config, replacing any prior instance of the same config.
+# Usage: conky-launch [config-name]   (default: orrery.conf)
+#
+# Idempotent: re-running with the same arg kills the previous window for
+# that config before starting a fresh one. Prevents stacking when both
+# XDG autostart and KDE session restore fire on login.
+
+CONF="${1:-orrery.conf}"
+CONF_PATH="$HOME/.config/conky/$CONF"
+
+# Force X11 backend (harmless on X11 sessions, required under Wayland).
+unset WAYLAND_DISPLAY
+export XDG_SESSION_TYPE=x11
+export GDK_BACKEND=x11
+[ -z "$DISPLAY" ] && export DISPLAY=:0
+
+pkill -f "conky -c $CONF_PATH" 2>/dev/null
+sleep 0.3
+
+exec /usr/bin/conky -c "$CONF_PATH"

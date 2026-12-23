@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60" viewBox="0 0 40 60">
+<!-- Orrery window frame (Aurorae, palette B): 1 px, accent on the focused window, line colour otherwise.
+     GENERATED from design-system tokens. Every element is a 1 x 1 piece of a 9-patch. -->
+<rect id="decoration-topleft" x="10" y="0" width="1" height="1" fill="#2c6690"/>
+<rect id="decoration-top" x="14" y="0" width="1" height="1" fill="#2c6690"/>
+<rect id="decoration-topright" x="18" y="0" width="1" height="1" fill="#2c6690"/>
+<rect id="decoration-left" x="10" y="4" width="1" height="1" fill="#2c6690"/>
+<rect id="decoration-center" x="14" y="4" width="1" height="1" fill="none"/>
+<rect id="decoration-right" x="18" y="4" width="1" height="1" fill="#2c6690"/>
+<rect id="decoration-bottomleft" x="10" y="8" width="1" height="1" fill="#2c6690"/>
+<rect id="decoration-bottom" x="14" y="8" width="1" height="1" fill="#2c6690"/>
+<rect id="decoration-bottomright" x="18" y="8" width="1" height="1" fill="#2c6690"/>
+<rect id="decoration-inactive-topleft" x="10" y="20" width="1" height="1" fill="#c9d5df"/>
+<rect id="decoration-inactive-top" x="14" y="20" width="1" height="1" fill="#c9d5df"/>
+<rect id="decoration-inactive-topright" x="18" y="20" width="1" height="1" fill="#c9d5df"/>
+<rect id="decoration-inactive-left" x="10" y="24" width="1" height="1" fill="#c9d5df"/>
+<rect id="decoration-inactive-center" x="14" y="24" width="1" height="1" fill="none"/>
+<rect id="decoration-inactive-right" x="18" y="24" width="1" height="1" fill="#c9d5df"/>
+<rect id="decoration-inactive-bottomleft" x="10" y="28" width="1" height="1" fill="#c9d5df"/>
+<rect id="decoration-inactive-bottom" x="14" y="28" width="1" height="1" fill="#c9d5df"/>
+<rect id="decoration-inactive-bottomright" x="18" y="28" width="1" height="1" fill="#c9d5df"/>
+</svg>

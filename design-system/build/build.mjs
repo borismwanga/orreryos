@@ -5,7 +5,8 @@
 //
 // Source: design-system/tokens/orrery.tokens.json
 // Targets:
-//   design-system/dist/tokens.css               CSS custom properties, [data-palette] / [data-type] switches
+//   design-system/dist/tokens.css               CSS custom properties, [data-palette] / [data-type] / [data-mode] switches;
+//                                               light mode follows the system (prefers-color-scheme) unless data-mode says
 //   design-system/dist/tokens.json              resolved flat tokens per palette
 //   applications/control-center/orrery_tokens.go
 //   platforms/{linux,windows,macos}/dist/palette-{a,b,c}/  rendered from platforms/{linux,windows,macos,shared}/src ({{token|filter}} templates)
@@ -36,16 +37,23 @@ function resolvePalette(id) {
   return { color, ansi: p.ansi || base.ansi };
 }
 
-// flat map used by templates: color names, ansi.N, state, orbitAlpha.*, version
-function flat(id) {
-  const { color, ansi } = resolvePalette(id);
-  const out = { ...color, version: src.version, palette: id };
+// flat map used by templates: color names, ansi.N, state, orbitAlpha.*, version, mode.
+// mode 'light' (V1.1, D19): the palette's own light block over its dark colours; light state and orbit opacities.
+const nums = o => Object.entries(o).filter(([k, v]) => !k.startsWith('$') && typeof v === 'number');
+function flat(id, mode = 'dark') {
+  const dark = resolvePalette(id), light = src.palette[id].light;
+  const color = { ...dark.color };
+  if (mode === 'light') for (const [k, t] of Object.entries(light.color)) color[k] = val(t);
+  const ansi = mode === 'light' ? light.ansi : dark.ansi;
+  const out = { ...color, version: src.version, palette: id, mode };
   ansi.forEach((c, i) => (out[`ansi.${i}`] = c));
-  for (const k of ['warn', 'danger']) out[k] = val(src.state[k]);
-  for (const [k, v] of Object.entries(src.orbitAlpha)) if (!k.startsWith('$')) out[`orbitAlpha.${k}`] = v;
+  const state = mode === 'light' ? src.state.light : src.state;
+  for (const k of ['warn', 'danger']) out[k] = val(state[k]);
+  for (const [k, v] of nums(mode === 'light' ? src.orbitAlpha.light : src.orbitAlpha)) out[`orbitAlpha.${k}`] = v;
   return out;
 }
 const PAL = Object.fromEntries(IDS.map(id => [id, flat(id)]));
+const PAL_LIGHT = Object.fromEntries(IDS.map(id => [id, flat(id, 'light')]));
 
 // ── colour formats ───────────────────────────────────────────────────────────
 
@@ -119,13 +127,15 @@ const kebab = s => s.replace(/[A-Z]/g, m => '-' + m.toLowerCase()).replace(/\./g
 
 // ── target: CSS ──────────────────────────────────────────────────────────────
 
-function cssVars(id) {
-  const t = PAL[id], lines = [];
+function cssVars(id, set = PAL) {
+  const t = set[id], lines = [];
   for (const [k, v] of Object.entries(t)) {
-    if (k === 'version' || k === 'palette' || k.startsWith('ansi.') || k.startsWith('orbitAlpha.')) continue;
+    if (k === 'version' || k === 'palette' || k === 'mode' || k.startsWith('ansi.') || k.startsWith('orbitAlpha.')) continue;
     lines.push(`  --o-${kebab(k)}: ${v};`);
   }
   lines.push(`  --o-orbit-rgb: ${FILTERS.rgb(t.orbit)};`);
+  for (const [k, v] of Object.entries(t)) if (k.startsWith('orbitAlpha.')) lines.push(`  --o-orbit-alpha-${k.slice(11)}: ${v};`);
+  lines.push(`  color-scheme: ${t.mode};`);
   return lines.join('\n');
 }
 {
@@ -134,10 +144,21 @@ function cssVars(id) {
     .map(([k, v]) => `  --o-${group}-${kebab(k)}: ${typeof v === 'number' ? v + unit : v};`).join('\n');
   const paletteBlocks = IDS.map(id =>
     `${id === DEFAULT_PALETTE ? `:root, ` : ''}[data-palette="${id}"] {\n${cssVars(id)}\n}`).join('\n\n');
+  // light mode: on <html>, by the system's setting unless data-mode="dark"; data-mode="light" forces it
+  const sel = (id, cond) => `html${cond}[data-palette="${id}"]` + (id === DEFAULT_PALETTE ? `, html${cond}:not([data-palette])` : '');
+  const lightAuto = IDS.map(id => `  ${sel(id, ':not([data-mode="dark"])')} {\n${cssVars(id, PAL_LIGHT).replace(/^/gm, '  ')}\n  }`).join('\n\n');
+  const lightForced = IDS.map(id => `${sel(id, '[data-mode="light"]')} {\n${cssVars(id, PAL_LIGHT)}\n}`).join('\n\n');
   const css = `/* ${BANNER} */
-/* Orrery OS ${src.version}. Palette: set data-palette="a|b|c" (default ${DEFAULT_PALETTE}). Type: data-type="mono|sans" (default ${DEFAULT_TYPE}). */
+/* Orrery OS ${src.version}. Palette: set data-palette="a|b|c" (default ${DEFAULT_PALETTE}). Type: data-type="mono|sans" (default ${DEFAULT_TYPE}).
+   Mode: light follows the system; data-mode="dark" or "light" on <html> forces one. */
 
 ${paletteBlocks}
+
+@media (prefers-color-scheme: light) {
+${lightAuto}
+}
+
+${lightForced}
 
 :root {
   --o-font-mono: ${stack('mono')};
@@ -146,7 +167,6 @@ ${paletteBlocks}
 ${scalar('size', 'px')}
 ${scalar('space', 'px')}
 ${Object.entries(src.motion).filter(([k]) => !k.startsWith('$')).map(([k, v]) => `  --o-motion-${kebab(k)}: ${typeof v === 'number' ? v + 'ms' : v};`).join('\n')}
-${Object.entries(src.orbitAlpha).filter(([k]) => !k.startsWith('$')).map(([k, v]) => `  --o-orbit-alpha-${k}: ${v};`).join('\n')}
 }
 
 ${Object.keys(src.type).map(id => `[data-type="${id}"] { --o-font-read: var(--o-font-${src.type[id].read}); }`).join('\n')}
@@ -158,13 +178,14 @@ ${Object.keys(src.type).map(id => `[data-type="${id}"] { --o-font-read: var(--o-
   emit('design-system/dist/tokens.css', css);
   emit('design-system/dist/tokens.json', JSON.stringify({
     $comment: BANNER, version: src.version, defaultPalette: DEFAULT_PALETTE, defaultType: DEFAULT_TYPE, palettes: PAL,
+    palettesLight: PAL_LIGHT,
   }, null, 2) + '\n');
 }
 
 // ── target: Go (NOMAD Control Center) ────────────────────────────────────────
 
 {
-  const names = Object.keys(PAL[DEFAULT_PALETTE]).filter(k => !k.includes('.') && k !== 'version' && k !== 'palette');
+  const names = Object.keys(PAL[DEFAULT_PALETTE]).filter(k => !k.includes('.') && k !== 'version' && k !== 'palette' && k !== 'mode');
   const field = k => k[0].toUpperCase() + k.slice(1);
   const nrgba = c => { const [r, g, b, a] = rgba(c); return `color.NRGBA{0x${hex2(r).toUpperCase()}, 0x${hex2(g).toUpperCase()}, 0x${hex2(b).toUpperCase()}, 0x${hex2(Math.round(a * 255)).toUpperCase()}}`; };
   const w = Math.max(...names.map(n => n.length));
@@ -207,14 +228,14 @@ ${IDS.map(id => `\t"${id}": {\n${names.map(n => `\t\t${(field(n) + ':').padEnd(w
   const BINARY = /\.(png|ico|ttf|otf|woff2?)$/i;
   for (const t of TREES) {
     const srcDir = path.join(ROOT, t.src);
-    for (const id of IDS) {
+    for (const [suffix, set] of [['', PAL], ['-light', PAL_LIGHT]]) for (const id of IDS) {
       for (const f of fs.readdirSync(srcDir, { recursive: true })) {
         const rel = f.split(path.sep).join('/');
         const p = path.join(srcDir, f);
         if (fs.statSync(p).isDirectory()) continue;
-        const out = `${t.dist}/palette-${id}/${t.into}${rel}`;
+        const out = `${t.dist}/palette-${id}${suffix}/${t.into}${rel}`;
         if (BINARY.test(rel) || COPY_ONLY.some(d => rel.startsWith(d))) { emit(out, fs.readFileSync(p)); continue; }
-        emit(out, render(fs.readFileSync(p, 'utf8'), PAL[id], `${t.src}/${rel}`));
+        emit(out, render(fs.readFileSync(p, 'utf8'), set[id], `${t.src}/${rel}`));
       }
     }
   }
@@ -226,8 +247,8 @@ ${IDS.map(id => `\t"${id}": {\n${names.map(n => `\t\t${(field(n) + ':').padEnd(w
 {
   const KEYS = ['black', 'red', 'green', 'yellow', 'blue', 'purple', 'cyan', 'white',
     'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightPurple', 'brightCyan', 'brightWhite'];
-  const scheme = id => {
-    const t = PAL[id], s = { name: `Orrery ${id.toUpperCase()}`, background: t.bg, foreground: t.text,
+  const scheme = (id, set = PAL) => {
+    const t = set[id], s = { name: `Orrery ${id.toUpperCase()}${set === PAL_LIGHT ? ' Light' : ''}`, background: t.bg, foreground: t.text,
       cursorColor: t.accent, selectionBackground: t.selection };
     KEYS.forEach((k, i) => (s[k] = t[`ansi.${i}`]));
     return s;
@@ -250,7 +271,7 @@ ${IDS.map(id => `\t"${id}": {\n${names.map(n => `\t\t${(field(n) + ':').padEnd(w
       tabTitle: 'orrery',
       bellStyle: 'none',
     }],
-    schemes: IDS.map(scheme),
+    schemes: [...IDS.map(id => scheme(id)), ...IDS.map(id => scheme(id, PAL_LIGHT))],
   };
   emit('platforms/windows/dist/terminal/orrery.json', JSON.stringify(fragment, null, 2) + '\n');
 }

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Id": "org.orreryos.splash",
+        "Name": "Orrery C",
+        "Description": "Orrery OS splash after login: the ARM mark drawing itself on and turning, as at boot.",
+        "Authors": [ { "Name": "Orrery OS" } ],
+        "Category": "Plasma Look And Feel",
+        "Version": "1",
+        "License": "MIT",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-APIVersion": "2"
+}

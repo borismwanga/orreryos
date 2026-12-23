@@ -31,7 +31,35 @@
         "orbitLabelBright": { "$type": "color", "$value": "#D9D9D9" }
       },
       "ansi": ["#1A1A1A", "#8A8A8A", "#B0B0B0", "#D0D0D0", "#707070", "#909090", "#A8A8A8", "#D8D8D8",
-               "#404040", "#A0A0A0", "#C8C8C8", "#E0E0E0", "#909090", "#B0B0B0", "#C0C0C0", "#F0F0F0"]
+               "#404040", "#A0A0A0", "#C8C8C8", "#E0E0E0", "#909090", "#B0B0B0", "#C0C0C0", "#F0F0F0"],
+      "light": {
+        "$description": "Light mode (V1.1, D19): instrument paper. Same roles as dark; every text role >= 4.5:1.",
+        "color": {
+          "bg": { "$type": "color", "$value": "#F4F4F2" },
+          "surface": { "$type": "color", "$value": "#FBFBFA" },
+          "hover": { "$type": "color", "$value": "#EAEAE8" },
+          "selection": { "$type": "color", "$value": "#DADAD7" },
+          "line": { "$type": "color", "$value": "#D3D3D0" },
+          "disabled": { "$type": "color", "$value": "#B8B8B5" },
+          "faint": { "$type": "color", "$value": "#8E8E8B" },
+          "muted": { "$type": "color", "$value": "#62625F" },
+          "link": { "$type": "color", "$value": "#575754" },
+          "header": { "$type": "color", "$value": "#575754" },
+          "key": { "$type": "color", "$value": "#454542" },
+          "value2": { "$type": "color", "$value": "#30302E" },
+          "text": { "$type": "color", "$value": "#1C1C1B" },
+          "bright": { "$type": "color", "$value": "#0A0A0A" },
+          "accent": { "$type": "color", "$value": "#0A0A0A" },
+          "accentInk": { "$type": "color", "$value": "#F4F4F2" },
+          "fill": { "$type": "color", "$value": "#454542" },
+          "ok": { "$type": "color", "$value": "#0A0A0A" },
+          "highlight": { "$type": "color", "$value": "rgba(10, 10, 10, 0.07)" },
+          "orbit": { "$type": "color", "$value": "#0A0A0A" },
+          "orbitLabel": { "$type": "color", "$value": "#575754" },
+          "orbitLabelBright": { "$type": "color", "$value": "#2C2C2A" }
+        },
+        "ansi": ["#1C1C1B", "#5E5E5B", "#4A4A47", "#3A3A38", "#6A6A67", "#555552", "#4E4E4B", "#62625F", "#0A0A0A", "#525250", "#404040", "#30302E", "#5A5A57", "#454542", "#3E3E3C", "#2C2C2A"]
+      }
     },
 
     "b": {
@@ -61,7 +89,35 @@
         "orbitLabelBright": { "$type": "color", "$value": "#B4BDC4" }
       },
       "ansi": ["#282E33", "#888F93", "#A9AFB4", "#C4CBCF", "#72787D", "#8D9498", "#A2A8AD", "#CBD2D6",
-               "#494F53", "#9BA2A6", "#BEC4C8", "#D2D9DD", "#8D9498", "#A9AFB4", "#B7BDC1", "#E0E6EB"]
+               "#494F53", "#9BA2A6", "#BEC4C8", "#D2D9DD", "#8D9498", "#A9AFB4", "#B7BDC1", "#E0E6EB"],
+      "light": {
+        "$description": "Light mode (V1.1, D19): instrument paper. Same roles as dark; every text role >= 4.5:1.",
+        "color": {
+          "bg": { "$type": "color", "$value": "#EDF2F6" },
+          "surface": { "$type": "color", "$value": "#F7FAFC" },
+          "hover": { "$type": "color", "$value": "#E1E9EF" },
+          "selection": { "$type": "color", "$value": "#CFDDE8" },
+          "line": { "$type": "color", "$value": "#C9D5DF" },
+          "disabled": { "$type": "color", "$value": "#A9B8C4" },
+          "faint": { "$type": "color", "$value": "#8395A3" },
+          "muted": { "$type": "color", "$value": "#55687A" },
+          "link": { "$type": "color", "$value": "#2C6690" },
+          "header": { "$type": "color", "$value": "#566572" },
+          "key": { "$type": "color", "$value": "#475663" },
+          "value2": { "$type": "color", "$value": "#2E3B47" },
+          "text": { "$type": "color", "$value": "#14202B" },
+          "bright": { "$type": "color", "$value": "#0A121B" },
+          "accent": { "$type": "color", "$value": "#2C6690" },
+          "accentInk": { "$type": "color", "$value": "#F7FAFC" },
+          "fill": { "$type": "color", "$value": "#2C6690" },
+          "ok": { "$type": "color", "$value": "#2C6690" },
+          "highlight": { "$type": "color", "$value": "rgba(44, 102, 144, 0.12)" },
+          "orbit": { "$type": "color", "$value": "#2C6690" },
+          "orbitLabel": { "$type": "color", "$value": "#566572" },
+          "orbitLabelBright": { "$type": "color", "$value": "#2E3B47" }
+        },
+        "ansi": ["#14202B", "#56636E", "#43505B", "#35424D", "#5F6C77", "#4D5A65", "#46535E", "#55687A", "#0A121B", "#4A5762", "#3B4853", "#2E3B47", "#536069", "#475663", "#3F4C57", "#26333E"]
+      }
     },
 
     "c": {
@@ -76,6 +132,34 @@
         "selection":        { "$type": "color", "$value": "#1C2A33" },
         "accent":           { "$type": "color", "$value": "#7DABCA" },
         "highlight":        { "$type": "color", "$value": "rgba(125, 171, 202, 0.13)" }
+      },
+      "light": {
+        "$description": "Light mode (V1.1, D19): instrument paper. Same roles as dark; every text role >= 4.5:1.",
+        "color": {
+          "bg": { "$type": "color", "$value": "#F1F3F4" },
+          "surface": { "$type": "color", "$value": "#F9FAFA" },
+          "hover": { "$type": "color", "$value": "#E6E9EB" },
+          "selection": { "$type": "color", "$value": "#D3E0EA" },
+          "line": { "$type": "color", "$value": "#D0D5D9" },
+          "disabled": { "$type": "color", "$value": "#B5BBC0" },
+          "faint": { "$type": "color", "$value": "#8A9095" },
+          "muted": { "$type": "color", "$value": "#5E6367" },
+          "link": { "$type": "color", "$value": "#555A5E" },
+          "header": { "$type": "color", "$value": "#555A5E" },
+          "key": { "$type": "color", "$value": "#43474A" },
+          "value2": { "$type": "color", "$value": "#2F3336" },
+          "text": { "$type": "color", "$value": "#1B1D1F" },
+          "bright": { "$type": "color", "$value": "#0A0B0C" },
+          "accent": { "$type": "color", "$value": "#2C6690" },
+          "accentInk": { "$type": "color", "$value": "#F9FAFA" },
+          "fill": { "$type": "color", "$value": "#43474A" },
+          "ok": { "$type": "color", "$value": "#0A0B0C" },
+          "highlight": { "$type": "color", "$value": "rgba(44, 102, 144, 0.11)" },
+          "orbit": { "$type": "color", "$value": "#0A0B0C" },
+          "orbitLabel": { "$type": "color", "$value": "#555A5E" },
+          "orbitLabelBright": { "$type": "color", "$value": "#2F3336" }
+        },
+        "ansi": ["#1B1D1F", "#5C6064", "#484C50", "#383C40", "#666A6E", "#53575B", "#4C5054", "#5E6367", "#0A0B0C", "#505458", "#3E4246", "#2F3336", "#585C60", "#43474A", "#3C4044", "#2A2E31"]
       }
     }
   },
@@ -83,12 +167,18 @@
   "state": {
     "$description": "Hue is only for state, identical in every palette.",
     "warn":   { "$type": "color", "$value": "#E6C97A", "$description": "attention soon" },
-    "danger": { "$type": "color", "$value": "#FF5555", "$description": "act now — the one red, everywhere" }
+    "danger": { "$type": "color", "$value": "#FF5555", "$description": "act now — the one red, everywhere" },
+    "light": {
+      "$description": "Light mode: the same two states, dark enough to read on paper (>= 4.5:1).",
+      "warn":   { "$type": "color", "$value": "#8A6100" },
+      "danger": { "$type": "color", "$value": "#C42B2B" }
+    }
   },
 
   "orbitAlpha": {
     "$description": "Opacity steps for orrery line work over `orbit` (from orbital.lua).",
-    "faint": 0.06, "dim": 0.12, "mid": 0.35, "hi": 0.95
+    "faint": 0.06, "dim": 0.12, "mid": 0.35, "hi": 0.95,
+    "light": { "$description": "On paper: a little stronger, so the faint line work still shows.", "faint": 0.09, "dim": 0.18, "mid": 0.42, "hi": 0.95 }
   },
 
   "font": {

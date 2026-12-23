@@ -1,0 +1,23 @@
+; Orrery palette c — rendered by design-system/build/build.mjs. Colours are R,G,B(,A).
+[Variables]
+Bg=241,243,244
+Surface=249,250,250
+Line=208,213,217
+Muted=94,99,103
+Header=85,90,94
+Key=67,71,74
+Value2=47,51,54
+Text=27,29,31
+Bright=10,11,12
+Accent=44,102,144
+AccentHi=44,102,144,242
+Fill=67,71,74
+Warn=138,97,0
+Danger=196,43,43
+OrbitFaint=10,11,12,23
+OrbitDim=10,11,12,46
+OrbitMid=10,11,12,107
+OrbitHi=10,11,12,242
+OrbitLabel=85,90,94
+OrbitLabelBright=47,51,54
+Version=V1

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Launch Plank on Plasma 6 Wayland by forcing it through XWayland.
+# Plank refuses to start when XDG_SESSION_TYPE=wayland or WAYLAND_DISPLAY is set.
+unset WAYLAND_DISPLAY
+export XDG_SESSION_TYPE=x11
+export GDK_BACKEND=x11
+[ -z "$DISPLAY" ] && export DISPLAY=:0
+exec /usr/bin/plank "$@"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Conky Orbital (Orrery)
+Comment=Orrery ORBIT panel: Mercury to Jupiter at their real positions (conky + cairo)
+Exec=sh -c "sleep 12 && exec /home/boris/.local/bin/conky-launch orbital.conf"
+Icon=conky
+Terminal=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel

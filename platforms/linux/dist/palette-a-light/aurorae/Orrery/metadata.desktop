@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Orrery
+Comment=Orrery OS: no title bar, a 1 px frame (accent on the focused window)
+X-KDE-PluginInfo-Name=Orrery
+X-KDE-PluginInfo-Author=Orrery OS
+X-KDE-PluginInfo-Version=1
+X-KDE-PluginInfo-License=MIT
+X-Plasma-API=declarativeappletscript
